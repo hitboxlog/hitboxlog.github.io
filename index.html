@@ -107,6 +107,12 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .stat small { color: var(--muted); font: 13px var(--sc); letter-spacing: .02em; }
 .wk, .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .cal { gap: 8px 7px; padding: 0 4px 4px 0; }
+.calwrap { display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px; gap: 6px; align-items: stretch; margin: 0 -10px; }
+.calmid { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.calwrap .side { border: 0; background: color-mix(in srgb, var(--card2) 55%, transparent); color: var(--ink); border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0; margin-top: 24px; }
+.calwrap .side svg { width: 22px; height: 22px; }
+.calwrap .side:hover { background: var(--card2); color: var(--ink); }
+.calwrap .side:active { transform: scale(.94); }
 .wk span { text-align: center; font: 14px var(--sc); color: var(--muted); }
 /* each day is a block: a lit top face and a darker side extruded down-right; future days are empty slots */
 .cd { --cb: var(--fog); --cs: color-mix(in srgb, var(--cb) 60%, #2b1f12); --ring: 0 0 0 0 transparent;
@@ -277,15 +283,16 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
 
 <section id="view-cal" class="view" aria-labelledby="calTitle" hidden>
 <div class="calhead">
-    <button id="calPrev" class="ib" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <h1 id="calTitle"></h1>
     <button id="calToday" class="btn sm" hidden>Today</button>
-    <button id="calNext" class="ib" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
   <div class="calsum" id="calSum"></div>
   <p class="evline" id="calEv" hidden></p>
-  <div class="wk" id="calWk" aria-hidden="true"></div>
-  <div class="cal" id="calGrid"></div>
+  <div class="calwrap">
+    <button id="calPrev" class="side" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="calmid"><div class="wk" id="calWk" aria-hidden="true"></div><div class="cal" id="calGrid"></div></div>
+    <button id="calNext" class="side" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
   <div class="legend" aria-hidden="true">Fog <i></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Explored &nbsp; <span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started &nbsp; <span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> finished</div>
   <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
   <div id="dayList"></div>
@@ -782,6 +789,14 @@ function renderDay() {
 }
 
 $("calGrid").addEventListener("click", function (e) { var b = e.target.closest(".cd[data-d]"); if (!b) return; selDay = b.dataset.d; renderCal(); });
+(function calSwipe() {
+  var g = $("calGrid"), x0 = null, y0 = 0;
+  g.addEventListener("touchstart", function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  g.addEventListener("touchend", function (e) {
+    if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) $(dx < 0 ? "calNext" : "calPrev").click();
+  }, { passive: true });
+})();
 $("calPrev").addEventListener("click", function () { calM--; if (calM < 0) { calM = 11; calY--; } renderCal(); });
 $("calNext").addEventListener("click", function () { calM++; if (calM > 11) { calM = 0; calY++; } renderCal(); });
 $("calToday").addEventListener("click", function () { var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); selDay = todayKey(); renderCal(); });
