@@ -114,6 +114,8 @@ main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background
 .calmid { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .calwrap .side { border: 0; background: color-mix(in srgb, var(--card2) 55%, transparent); color: var(--ink); border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0; margin-top: 24px; }
 .calwrap .side svg { width: 22px; height: 22px; }
+/* Ribbons: the month arrows keep one size however long the list is, and stay in view while scrolling */
+.rbwrap .side { align-self: start; height: 120px; position: sticky; top: 76px; }
 .calwrap .side:hover { background: var(--card2); color: var(--ink); }
 .calwrap .side:active { transform: scale(.94); }
 .wk span { text-align: center; font: 14px var(--sc); color: var(--muted); }
