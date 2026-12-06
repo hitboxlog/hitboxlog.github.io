@@ -903,6 +903,7 @@ function attachCloud(user) {
     else if (!x.artUrl && artUrl) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
     if (x.weekStart === 0 || x.weekStart === 1) { settings.weekStart = x.weekStart; lsSet("hb-settings", settings); renderAll(); }
     if (x.psnUrl && (x.psnUrl !== psn.url || x.psnKey !== psn.key)) { psnSet(x.psnUrl, x.psnKey, false); psnPaint(); }
+    if (Array.isArray(x.psnGone) && x.psnGone.some(function (id) { return (psn.gone || []).indexOf(id) < 0; })) { psn.gone = (psn.gone || []).concat(x.psnGone.filter(function (id) { return (psn.gone || []).indexOf(id) < 0; })); lsSet("hb-psn", psn); }
     else if (!x.psnUrl && psn.url) cloud.settings.set({ psnUrl: psn.url, psnKey: psn.key }, { merge: true }).catch(function () {});
   }).catch(function () {});
   renderSyncUI(user); setPend();
@@ -1618,7 +1619,10 @@ $("lgForm").addEventListener("submit", function (e) {
   $("dlgLog").close(); selDay = date; var d = parseYmd(date); calY = d.getFullYear(); calM = d.getMonth(); renderAll();
   toast(old ? "Session updated" : unknown ? "Logged, time unknown" : "Logged " + fmtMins(mins));
 });
-$("lgDel").addEventListener("click", function () { if (!lgEditing) return; delMany("sessions", [lgEditing]); $("dlgLog").close(); toast("Session deleted"); });
+$("lgDel").addEventListener("click", function () { if (!lgEditing) return;
+  var gone = sessions.find(function (x) { return x.id === lgEditing; });
+  if (gone && /^(ps5|pc|playcounter)$/.test(gone.src || "")) psnForget([gone.id].concat(gone.pc || []));
+  delMany("sessions", [lgEditing]); $("dlgLog").close(); toast("Session deleted"); });
 /* a session on a backlog or paused game means you're playing it */
 function promote(ids) {
   var ch = []; ids.forEach(function (id) { var g = gameById(id); if (g && (g.status === "backlog" || g.status === "paused" || g.status === "wishlist")) { var c = Object.assign({}, g); c.status = "playing"; if (!c.startedAt) c.startedAt = todayKey(); ch.push(c); } });
@@ -1794,7 +1798,7 @@ function showPcRows(p, title, srcName) {
 function pcMap() { var map = {}; $("imRows").querySelectorAll("select[data-k]").forEach(function (sel) { map[sel.dataset.k] = sel.value; }); return map; }
 /* Work out, game by game and day by day, what an import would do. Nothing is saved here. */
 function pcPlan(map, also) {
-  var seen = {}; sessions.forEach(function (s) { seen[s.id] = 1; (s.pc || []).forEach(function (id) { seen[id] = 1; }); });
+  var seen = {}; ((psn && psn.gone) || []).forEach(function (id) { seen[id] = 1; }); sessions.forEach(function (s) { seen[s.id] = 1; (s.pc || []).forEach(function (id) { seen[id] = 1; }); });
   var plan = { add: [], fill: [], kept: [], dup: 0, by: {} };
   Object.keys(pcData.groups).forEach(function (k) {
     var gid = map[k], grp = pcData.groups[k], st = plan.by[k] = { add: 0, fill: 0, kept: 0, dup: 0, lines: [] };
@@ -1905,6 +1909,10 @@ function psnSet(url, key, toCloud) {
   psn.url = String(url || "").trim().replace(/\/+$/, ""); psn.key = String(key || "").trim(); lsSet("hb-psn", psn);
   if (toCloud !== false && cloud) cloud.settings.set({ psnUrl: psn.url, psnKey: psn.key }, { merge: true }).catch(function () {});
 }
+function psnForget(ids) {
+  psn.gone = (psn.gone || []).concat(ids.filter(function (id) { return (psn.gone || []).indexOf(id) < 0; })).slice(-3000); lsSet("hb-psn", psn);
+  if (cloud) cloud.settings.set({ psnGone: psn.gone }, { merge: true }).catch(function () {});
+}
 function psnRows(list) {
   var rows = [];
   (list || []).forEach(function (x) {
@@ -1931,7 +1939,7 @@ function psnPull(manual) {
     var rows = psnRows(j.sessions), groups = pcGroups(rows), map = {}, pend = [];
     Object.keys(groups).forEach(function (k) { var m = pcMatchGame(groups[k].rows[0]); if (m) map[k] = m.id; else { map[k] = "skip"; if ((psn.skip || []).indexOf(k) < 0) pend = pend.concat(groups[k].rows); } });
     var keepData = pcData; pcData = { p: { rows: rows }, groups: groups, keys: Object.keys(groups) };
-    var seen = {}; sessions.forEach(function (x) { seen[x.id] = 1; (x.pc || []).forEach(function (id) { seen[id] = 1; }); });
+    var seen = {}; (psn.gone || []).forEach(function (id) { seen[id] = 1; }); sessions.forEach(function (x) { seen[x.id] = 1; (x.pc || []).forEach(function (id) { seen[id] = 1; }); });
     psnState.pending = pend.filter(function (r) { return !seen[r.id]; });
     var res = pcCommit(map, false, true); pcData = keepData;
     if (res.add || res.fill) {

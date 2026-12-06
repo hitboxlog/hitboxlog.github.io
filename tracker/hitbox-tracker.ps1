@@ -330,8 +330,8 @@ function Fmt([double]$secs) { $m = [int][Math]::Floor($secs / 60); if ($m -ge 60
 function Tick {
   $now = Get-Date
   $dt = ($now - $script:lastTick).TotalSeconds; $script:lastTick = $now
-  $gap = $dt -gt 60                                  # the PC slept, or the tracker was held up: that time never counts
-  $step = [Math]::Min($dt, 10)
+  $gap = ($dt -gt 60) -or ($dt -lt 0)               # the PC slept, the tracker was held up, or the clock was set back: that time never counts
+  $step = [Math]::Max(0, [Math]::Min($dt, 10))
   if ([HbWin]::PadUsed()) { $script:lastPad = $now }
   if ([HbPad]::Last -gt $script:lastPad) { $script:lastPad = [HbPad]::Last }
   $idle = [Math]::Min([HbWin]::IdleSeconds(), ($now - $script:lastPad).TotalSeconds)
