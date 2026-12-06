@@ -253,6 +253,20 @@ try {
     Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-ItemProperty $_.PSPath; if ($p.path) { $script:GameRoots.Add(($p.path.TrimEnd('\') + '\').ToLower()) } }
   }
 } catch {}
+# Games installed in their own folder (Battle.net, Riot, Rockstar, standalone installers): Windows' list of installed
+# programs says who published them, so anything from a games publisher counts as a game folder.
+$script:Publishers = 'Blizzard|Riot Games|Rockstar|Electronic Arts|Ubisoft|CD PROJEKT|Bethesda|Valve|Epic Games|miHoYo|HoYoverse|COGNOSPHERE|Square Enix|BANDAI NAMCO|CAPCOM|SEGA|Activision|Bungie|Paradox|Grinding Gear|Digital Extremes|Wargaming|Krafton|NetEase|Mojang|Innersloth|Supercell|FromSoftware|Larian'
+$script:GameNames = @{}
+try {
+  foreach ($k in @('HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+    Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.Publisher -match $script:Publishers -and $_.InstallLocation -and $_.DisplayName -notmatch 'launcher|battle\.net|app$|client|redistributable|anticheat|anti-cheat|origin|ea app|ubisoft connect|epic games launcher|steam$' } | ForEach-Object {
+      $loc = ($_.InstallLocation.Trim('"').TrimEnd('\') + '\').ToLower()
+      if ($loc.Length -gt 6 -and $loc -notmatch '^[a-z]:\\(program files( \(x86\))?\\)?$') { $script:GameRoots.Add($loc); $script:GameNames[$loc] = $_.DisplayName }
+    }
+  }
+} catch {}
+# Programs you added yourself from the tray icon ("Add a game it doesn't see")
+$script:ExtraExes = @{}; foreach ($x in @($cfg.extraExes)) { if ($x) { $script:ExtraExes[([string]$x).ToLower()] = $true } }
 $script:Ignore = @{}
 $script:NameCache = @{}
 
@@ -275,6 +289,7 @@ function Get-GameName([string]$path) {
     if (-not $name) { $name = $dir }
   }
   if (-not $name) { foreach ($loc in $script:EpicNames.Keys) { if ($lp.StartsWith($loc)) { $name = $script:EpicNames[$loc]; break } } }
+  if (-not $name) { foreach ($loc in $script:GameNames.Keys) { if ($lp.StartsWith($loc)) { $name = $script:GameNames[$loc]; break } } }
   if (-not $name) {
     foreach ($r in $script:GameRoots) { $j = $lp.IndexOf($r); if ($j -ge 0) { $rest = $path.Substring($j + $r.Length).Split('\'); if ($rest.Length -gt 1 -and $rest[0]) { $name = $rest[0] } else { $name = $path.Substring(0, $j + $r.Length).TrimEnd('\').Split('\')[-1] }; break } }
   }
@@ -288,6 +303,7 @@ function Test-Game([string]$path, [bool]$fullscreen) {
   $lp = $path.ToLower(); $exe = [IO.Path]::GetFileNameWithoutExtension($lp)
   if ($exe -match $script:NotGame) { return $false }
   if ($script:Ignore.ContainsKey($exe)) { return $false }
+  if ($script:ExtraExes.ContainsKey($exe)) { return $true }
   foreach ($r in $script:GameRoots) { if ($lp.Contains($r)) { return $true } }
   # anywhere else: a full-screen program that isn't Windows itself or an everyday app counts, and Hitbox asks about it once
   if ($fullscreen -and -not $lp.StartsWith(($env:WINDIR + '\').ToLower()) -and $exe -notmatch $script:NotFullscreenGame) { return $true }
@@ -439,6 +455,9 @@ $miStatus = $menu.Items.Add('Waiting for a game'); $miStatus.Enabled = $false
 [void]$menu.Items.Add('-')
 $miPause = $menu.Items.Add('Pause tracking')
 $miOpen = $menu.Items.Add('Open Hitbox')
+$miAdd = New-Object System.Windows.Forms.ToolStripMenuItem("Add a game it doesn't see")
+[void]$menu.Items.Add($miAdd)
+[void]$miAdd.DropDownItems.Add('(open the game first)')
 $miLog = $menu.Items.Add('Open tracker folder')
 [void]$menu.Items.Add('-')
 $miQuit = $menu.Items.Add('Quit')
@@ -451,6 +470,29 @@ $miPause.add_Click({
   Write-Log $(if ($script:paused) { 'paused' } else { 'resumed' })
 })
 $miOpen.add_Click({ Start-Process 'https://hitboxlog.github.io' })
+# list running programs with a window, so a game the tracker doesn't recognise can be added with one click
+$miAdd.add_DropDownOpening({
+  $miAdd.DropDownItems.Clear()
+  $seen = @{}
+  Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | Sort-Object ProcessName | ForEach-Object {
+    $p = $null; try { $p = [HbWin]::PathOf([uint32]$_.Id) } catch {}
+    if (-not $p) { return }
+    $exe = [IO.Path]::GetFileNameWithoutExtension($p).ToLower()
+    if ($seen[$exe] -or $p.ToLower().StartsWith(($env:WINDIR + '\').ToLower()) -or $exe -match $script:NotFullscreenGame -or $exe -eq 'powershell') { return }
+    $seen[$exe] = $true
+    $it = New-Object System.Windows.Forms.ToolStripMenuItem(($_.MainWindowTitle + '  (' + $exe + '.exe)'))
+    $it.Tag = $exe
+    if ($script:ExtraExes.ContainsKey($exe) -or (Test-Game $p $false)) { $it.Checked = $true; $it.Enabled = $false }
+    $it.add_Click({ param($sender, $e)
+      $x = [string]$sender.Tag; $script:ExtraExes[$x] = $true
+      try { $c = Get-Content $ConfigPath -Raw | ConvertFrom-Json; $list = @($c.extraExes) + $x | Where-Object { $_ } | Select-Object -Unique
+        $c | Add-Member -NotePropertyName extraExes -NotePropertyValue @($list) -Force; ($c | ConvertTo-Json) | Set-Content -Path $ConfigPath -Encoding UTF8 } catch { Write-Log ('could not save: ' + $_.Exception.Message) }
+      Write-Log ('added by hand: ' + $x); $tray.ShowBalloonTip(3000, 'Hitbox', ($x + '.exe will be tracked as a game.'), 'Info')
+    })
+    [void]$miAdd.DropDownItems.Add($it)
+  }
+  if ($miAdd.DropDownItems.Count -eq 0) { [void]$miAdd.DropDownItems.Add('(no other programs open)') }
+})
 $miLog.add_Click({ Start-Process explorer.exe $Home2 })
 $quit = {
   foreach ($s in @($script:open.Values)) { if (($s.active) -ge $script:minSecs) { Close-Session $s } }

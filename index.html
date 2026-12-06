@@ -173,6 +173,33 @@ button.cd:active { transform: translateY(1px); box-shadow: var(--ring), 0 1px 0 
 .cd .ev i svg, .evk svg { width: 10px; height: 10px; }
 .ev-s { color: var(--started); } .ev-f { color: var(--finished); }
 .evline { font-size: 14px; color: var(--muted); margin: -6px 0 0; }
+/* calendar day list: a route of waypoints, each a card backed by the game's poster */
+.route { display: flex; flex-direction: column; }
+.stop { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; }
+.stop .rail { display: flex; flex-direction: column; align-items: center; }
+.stop .pin { width: 18px; height: 18px; margin-top: 16px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--c); box-shadow: 0 1px 2px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; color: #fff; flex: 0 0 auto; }
+.stop .pin svg { width: 10px; height: 10px; transform: rotate(45deg); }
+.stop .trail { flex: 1; min-height: 10px; border-left: 2px dotted color-mix(in srgb, var(--ink) 35%, transparent); margin: 4px 0 -2px; }
+.stop.last .trail { display: none; }
+.ccard { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; border: 0; border-left: 4px solid color-mix(in srgb, var(--c) 60%, #fff); color: #fff; text-align: left; font: inherit; box-shadow: 0 2px 8px rgba(30,15,10,.25); }
+button.ccard { cursor: pointer; width: 100%; grid-template-columns: 38px minmax(0, 1fr); }
+.ccard::before { content: ""; position: absolute; inset: -20px; z-index: -2; background: var(--art) center/cover; filter: blur(14px) saturate(1.15); }
+.ccard::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(24,12,16,.9), rgba(24,12,16,.6)); }
+.ccard .cv { width: 38px; height: 56px; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.ccard .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ccard .t b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ccard small { color: rgba(255,255,255,.72); font-size: 12.5px; }
+.ccard .stname { font: 12.5px var(--sc); color: color-mix(in srgb, var(--c) 45%, #fff); }
+.ccard .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.ccard .evtag { color: #fff; font-size: 12.5px; }
+.ccard .evtag .evk { color: color-mix(in srgb, var(--c) 40%, #fff); }
+.ccard .snote { color: rgba(255,255,255,.8); }
+.ccard .num { font-size: 17px; font-variant-numeric: lining-nums; }
+.ccard .acts { display: flex; gap: 6px; align-items: center; }
+.ccard .rbjump { color: #fff; background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.25); }
+.ccard .btn.sm { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.28); box-shadow: none; }
+.journey { margin: 2px 0 0 32px; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); color: var(--muted); font: 13.5px var(--sc); }
+@media (max-width: 520px) { .ccard { grid-template-columns: 34px minmax(0, 1fr) auto; } .ccard .acts { grid-column: 2 / -1; justify-self: start; } .ccard .cv { width: 34px; height: 50px; } }
 .item.lg { background: var(--tex, none), color-mix(in srgb, var(--c) 22%, var(--card)); border-top-color: color-mix(in srgb, var(--c) 30%, var(--line));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent); }
 .item.lg:hover, div.item.lg:hover { background: var(--tex, none), color-mix(in srgb, var(--c) 30%, var(--card)); }
@@ -1166,16 +1193,32 @@ function renderDay() {
   $("dayTot").textContent = tot ? fmtMins(tot) : "";
   var evs = [];
   games.forEach(function (g) { if (g.startedAt === selDay && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite" && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 1 }); });
-  var evHtml = evs.map(function (x) {
-    return '<button class="item lg ' + (x.f ? (x.g.status === "dropped" ? "s-dropped" : "s-finished") : "s-started") + '" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? (x.g.status === "dropped" ? "ev-d" : "ev-f") : "ev-s") + '"><span class="evk">' + (x.f ? (x.g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
-  }).join("");
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
-  $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
-    var g = gameById(s.gameId) || { name: "Removed game" };
-    var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && list.filter(function (x) { return x.gameId === g.id; }).pop() === s;
-    var stTag = g.startedAt === s.date && list.filter(function (x) { return x.gameId === g.id; })[0] === s ? '<span class="evtag ev-s"><span class="evk">' + FLAG_SVG + "</span>Started</span>" : "";
-    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + stTag + (fin ? '<span class="evtag ' + (g.status === "dropped" ? "ev-d" : "ev-f") + '"><span class="evk">' + (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + srcTag(s) + "</small>" + (s.note ? '<span class="snote">' + esc(s.note) + "</span>" : "") + '</span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
-  }).join("") + "</div>";
+  /* the day as a route: each session is a waypoint (pin in its status colour) with a card backed by the game's own poster */
+  function art(g) { return g.cover ? 'url(&quot;' + esc(thumb(g.cover)) + '&quot;)' : "linear-gradient(135deg, hsl(" + hueOf(g.name) + " 40% 38%), hsl(" + ((hueOf(g.name) + 50) % 360) + " 40% 24%))"; }
+  function tag(cls, svg, txt) { return '<span class="evtag ' + cls + '"><span class="evk">' + svg + "</span>" + txt + "</span>"; }
+  var stops = evs.map(function (x) {
+    var g = x.g, cls = x.f ? (g.status === "dropped" ? "s-dropped" : "s-finished") : "s-started";
+    return '<div class="stop ' + cls + '"><div class="rail"><span class="pin">' + (x.f ? (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : FLAG_SVG) + '</span><span class="trail"></span></div>' +
+      '<button class="ccard" style="--art:' + art(g) + '" data-game="' + esc(g.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b>" +
+      (x.f ? tag(g.status === "dropped" ? "ev-d" : "ev-f", g.status === "dropped" ? CROSS_SVG : CHECK_SVG, g.status === "dropped" ? "Dropped" : "Finished") : tag("ev-s", FLAG_SVG, "Started")) + "</span></button></div>";
+  });
+  list.forEach(function (s) {
+    var g = gameById(s.gameId) || { name: "Removed game" }, mine = list.filter(function (x) { return x.gameId === g.id; });
+    var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && mine[mine.length - 1] === s;
+    var tags = (g.startedAt === s.date && mine[0] === s ? tag("ev-s", FLAG_SVG, "Started") : "") + (fin ? tag(g.status === "dropped" ? "ev-d" : "ev-f", g.status === "dropped" ? CROSS_SVG : CHECK_SVG, ST_NAME[g.status]) : "");
+    var when = s.noTime ? (s.start ? "From " + s.start + " · length unknown" : "Time not logged") : s.start ? s.start + "–" + endTime(s.start, s.mins) : "Time not set";
+    stops.push('<div class="stop s-' + (fin ? g.status : so) + '"><div class="rail"><span class="pin"></span><span class="trail"></span></div>' +
+      '<div class="ccard" style="--art:' + art(g) + '">' + coverHTML(g, "", !!g.id) +
+      '<span class="t"><b>' + esc(g.name) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : '<span class="stname">' + ST_NAME[so] + "</span>") +
+      "<small>" + esc(when) + srcTag(s) + "</small>" + (s.note ? '<span class="snote">' + esc(s.note) + "</span>" : "") + "</span>" +
+      '<span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" +
+      '<span class="acts"><button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' +
+      '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button></span></div></div>');
+  });
+  var nG = {}; list.forEach(function (x) { nG[x.gameId] = 1; }); nG = Object.keys(nG).length;
+  if (stops.length) stops[stops.length - 1] = stops[stops.length - 1].replace('<div class="stop ', '<div class="stop last ');
+  $("dayList").innerHTML = '<div class="route">' + stops.join("") + (tot ? '<div class="journey">Day\'s journey: ' + fmtMins(tot) + " · " + nG + " game" + (nG === 1 ? "" : "s") + "</div>" : "") + "</div>";
 }
 
 $("dayList").addEventListener("click", function (e) {
