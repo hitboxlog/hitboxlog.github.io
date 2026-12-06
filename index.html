@@ -207,7 +207,7 @@ button.cd:active { transform: translateY(1px); box-shadow: var(--ring), 0 1px 0 
 .cv.lg { width: 84px; height: 126px; border-radius: 6px; font-size: 22px; }
 .cv { width: 40px; height: 60px; }
 /* posters lean towards the pointer, with a sheen and a printed edge, like Cinecopia's */
-.tile .art, .cv.lg, .pk-prev { --edge: var(--poster-edge); transform-style: preserve-3d; will-change: transform;
+.tile .art, .cv.lg, .pk-prev { --edge: var(--poster-edge); transform-style: preserve-3d;
   transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1));
   box-shadow: calc(3px + var(--mx, 0) * -4px) calc(3px + var(--my, 0) * -4px) 0 var(--edge), 0 8px 18px rgba(43,31,18,.18); }
 .tile .art::before, .cv.lg::before, .pk-prev::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; mix-blend-mode: soft-light;
@@ -218,7 +218,7 @@ button.cd:active { transform: translateY(1px); box-shadow: var(--ring), 0 1px 0 
 .cv[data-game]:hover { box-shadow: 0 0 0 2px var(--acc); }
 div.item:hover { background: transparent; }
 .item .btn.sm { flex: 0 0 auto; }
-.tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; }
+.tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; will-change: transform; }
 @media (prefers-reduced-motion: no-preference) { .tile .art, .cv.lg, .pk-prev { transition: transform .3s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s; } }
 .ghero { align-items: flex-end; }
 
@@ -813,7 +813,14 @@ function stats() {
 function gs(id) { return stats()[id] || { mins: 0, n: 0, first: "", last: "" }; }
 
 /* ---------- Covers ---------- */
-function thumb(url) { return url ? String(url).replace("/media/games/", "/media/resize/420/-/games/").replace("/media/screenshots/", "/media/resize/420/-/screenshots/") : ""; }
+/* Show posters at about the size they're drawn: huge images shrunk to a small tile look harsh and over-sharp on ordinary
+   (non-retina) computer screens. The saved cover stays full size; only the copy we display is smaller. */
+var LOWDPR = (window.devicePixelRatio || 1) < 1.75;
+function thumb(url) {
+  if (!url) return ""; var u = String(url).replace("/media/games/", "/media/resize/420/-/games/").replace("/media/screenshots/", "/media/resize/420/-/screenshots/");
+  if (LOWDPR) u = u.replace("/library_600x900_2x.jpg", "/library_600x900.jpg").replace("/t_cover_big_2x/", "/t_cover_big/");
+  return u;
+}
 function hueOf(s) { return hash32(String(s || ""), 7) % 360; }
 function initials(n) { var w = String(n || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
 function posStyle(g) { return g && g.coverPos != null ? ' style="object-position:' + Number(g.coverPos) + '% 50%"' : ""; }
