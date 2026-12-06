@@ -1,0 +1,13 @@
+# PS5 service for Hitbox. Deploy with: npx wrangler deploy -c worker/psn-wrangler.toml
+# Secrets (never in this file): npx wrangler secret put NPSSO -c worker/psn-wrangler.toml
+#                               npx wrangler secret put KEY -c worker/psn-wrangler.toml
+name = "hitbox-psn"
+main = "hitbox-psn-worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "PSN"
+id = "PASTE_YOUR_KV_NAMESPACE_ID"
