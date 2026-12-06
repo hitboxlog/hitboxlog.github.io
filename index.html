@@ -315,10 +315,10 @@ div.item:hover { background: transparent; }
 .tile .art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 30px var(--display); color: #f4ead3; }
 
 /* coloured mat: a frame in the game's status colour, drawn over the cover */
-.tile .art::after, .rfa::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; box-shadow: inset 0 0 0 5px var(--c), inset 0 0 0 6px rgba(0,0,0,.22); }
-.wall.big .tile .art::after { box-shadow: inset 0 0 0 7px var(--c), inset 0 0 0 8px rgba(0,0,0,.22); }
+.tile .art::after, .rfa::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; box-shadow: inset 0 0 0 2px var(--c), inset 0 0 0 3px rgba(0,0,0,.18); }
+.wall.big .tile .art::after { box-shadow: inset 0 0 0 2.5px var(--c), inset 0 0 0 3.5px rgba(0,0,0,.18); }
 .rfa { position: relative; border-bottom: 0 !important; }
-.rfa::after { box-shadow: inset 0 0 0 3px var(--c); }
+.rfa::after { box-shadow: inset 0 0 0 1px var(--c); }
 .tile .art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.18) saturate(.9); }
 .tile:hover .art { border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
 .tile b { font-weight: 600; font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
