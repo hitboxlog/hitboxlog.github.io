@@ -274,6 +274,9 @@ div.item:hover { background: transparent; }
 .rb-ecg .rb-hit:hover { fill: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-tip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 8px 11px; display: flex; flex-direction: column; gap: 1px; max-width: 240px; box-shadow: 0 8px 22px rgba(0,0,0,.3); font-size: 13px; line-height: 1.35; }
 .rb-tip b { font: 400 16px var(--display); } .rb-tip .rt-tot { font-weight: 600; font-variant-numeric: lining-nums; } .rb-tip small { opacity: .85; font-variant-numeric: lining-nums; }
+.rb-tip.pin { pointer-events: auto; }
+.rb-tip .rt-open { margin-top: 6px; border: 0; border-radius: 6px; padding: 7px 10px; font: 600 13px var(--f); background: var(--bg); color: var(--ink); cursor: pointer; }
+.rb-pick { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 3; }
 .rb-tip .rt-mk { display: flex; align-items: center; gap: 5px; font-weight: 600; } .rb-tip .rt-mk svg { width: 13px; height: 13px; }
 .rbjump { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .rbjump:hover { background: var(--card); box-shadow: 0 0 0 2px var(--c); }
@@ -1147,7 +1150,7 @@ function renderRibbons() {
   var list = all.filter(function (r) { return r.g.status !== "infinite"; }), inf = all.filter(function (r) { return r.g.status === "infinite" && Object.keys(r.days).length; });
   var maxM = list.reduce(function (m, r) { return Object.keys(r.days).reduce(function (mm, d) { return Math.max(mm, r.days[d].m); }, m); }, 60);
   var tot = all.reduce(function (a, r) { return a + r.mins; }, 0), nG = list.length + inf.length;
-  $("rbSum").textContent = nG ? nG + " game" + (nG === 1 ? "" : "s") + " · " + fmtHours(tot) + " played · tap a bar to open that day" : "";
+  $("rbSum").textContent = nG ? nG + " game" + (nG === 1 ? "" : "s") + " · " + fmtHours(tot) + " played · " + (matchMedia("(hover: none)").matches ? "tap a ribbon to see a day" : "click a day to open it") : "";
   if (!nG) { $("rbList").innerHTML = '<div class="empty"><span>No games this month.</span></div>'; return; }
   /* a faint guide line through each track (solid up to today, dotted after) and hairlines on the axis days */
   var tD = t.indexOf(pre) === 0 ? Number(t.slice(8)) : t > last ? days : 0, cut = tD ? x(tD) + w / 2 : 0;
@@ -1217,15 +1220,34 @@ function pulseHTML(inf, days, pre, maxM) {
   $("rbList").addEventListener("pointermove", function (e) { if (cur && !tip.hidden) place(e.clientX, e.clientY); });
   $("rbList").addEventListener("pointerout", function (e) { var el = e.target.closest && e.target.closest("[data-gid][data-day]"); if (el && (!e.relatedTarget || !el.contains(e.relatedTarget))) { cur = null; tip.hidden = true; } });
   $("rbList").addEventListener("focusin", function (e) { var el = e.target.closest && e.target.closest("[data-gid][data-day]"); if (!el) return; var r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); });
-  $("rbList").addEventListener("focusout", function () { tip.hidden = true; });
-  window.addEventListener("scroll", function () { tip.hidden = true; }, { passive: true });
+  $("rbList").addEventListener("focusout", function () { if (!tip.classList.contains("pin")) tip.hidden = true; });
+  window.addEventListener("scroll", function () { if (!tip.classList.contains("pin")) tip.hidden = true; }, { passive: true });
+  /* Phones: a tap anywhere on a ribbon picks the nearest played day and shows its details, with a button to open that day */
+  var lastPtr = "mouse";
+  $("rbList").addEventListener("pointerdown", function (e) { lastPtr = e.pointerType; }, true);
+  function unpin() { tip.classList.remove("pin"); tip.hidden = true; $("rbList").querySelectorAll(".rb-pick").forEach(function (x) { x.classList.remove("rb-pick"); }); }
+  $("rbList").addEventListener("click", function (e) {
+    if (lastPtr !== "touch" || e.target.closest("[data-qpause],[data-qkeep],.rb-name")) return;
+    var track = e.target.closest(".rb-tr, .rb-ecg"); if (!track) return;
+    e.stopPropagation(); e.preventDefault();
+    var best = null, bd = 30;
+    track.querySelectorAll("[data-day][data-gid]").forEach(function (el) { var r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - e.clientX); if (d < bd) { bd = d; best = el; } });
+    unpin(); if (!best) return;
+    var r = best.getBoundingClientRect(); best.classList.add("rb-pick");
+    show(best, r.left + r.width / 2, r.top);
+    tip.insertAdjacentHTML("beforeend", '<button class="rt-open" data-open="' + esc(best.dataset.day) + '">Open this day</button>');
+    tip.classList.add("pin"); place(r.left + r.width / 2, r.top);
+  }, true);
+  tip.addEventListener("click", function (e) { var b = e.target.closest("[data-open]"); if (!b) return; var d = b.dataset.open; unpin(); selDay = d; setView("cal"); });
+  document.addEventListener("click", function (e) { if (tip.classList.contains("pin") && !tip.contains(e.target) && !e.target.closest("#rbList .rb-tr, #rbList .rb-ecg")) unpin(); });
+  window.__rbUnpin = unpin;
 })();
 $("rbList").addEventListener("click", function (e) {
   var qp = e.target.closest("[data-qpause]"), qk = e.target.closest("[data-qkeep]");
   if (qp) { setStatus(qp.dataset.qpause, "paused"); toast("Paused"); return; }
   if (qk) { var c = Object.assign({}, gameById(qk.dataset.qkeep)); c.keptAt = todayKey(); put("games", c); toast("Kept as Playing"); return; }
   var b = e.target.closest("[data-day]"); if (!b) return; selDay = b.dataset.day; setView("cal"); });
-function rbMove(n) { calM += n; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderRibbons(); }
+function rbMove(n) { if (window.__rbUnpin) window.__rbUnpin(); calM += n; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderRibbons(); }
 $("rbPrev").addEventListener("click", function () { rbMove(-1); }); $("rbNext").addEventListener("click", function () { rbMove(1); });
 /* ← and → on the keyboard switch months on Ribbons too */
 document.addEventListener("keydown", function (e) {
