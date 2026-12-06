@@ -23,7 +23,7 @@
   --bg: #e9dcc0; --card: #f4ead3; --card2: #e0d1ae; --ink: #3b2f22; --muted: #7d6c55; --line: rgba(59,47,34,.2);
   --acc: #2f6b5e; --acc-ink: #f4ead3; --acc-soft: rgba(47,107,94,.13); --pin: #a8402f;
   --fog: #e2d5b8; --h1: #cdd0a0; --h2: #a3bb8b; --h3: #6f9a7a; --h4: #2f6b5e;
-  --playing: #2f6b5e; --paused: #a8701f; --backlog: #7d6c55; --finished: #3d5a8a; --dropped: #a8402f;
+  --playing: #2f6b5e; --paused: #a8701f; --backlog: #7d6c55; --wishlist: #8a4f7d; --finished: #3d5a8a; --dropped: #a8402f;
   --contour: rgba(59,47,34,.07); --shadow: 0 1px 0 rgba(59,47,34,.08), 0 6px 18px rgba(59,47,34,.10);
   color-scheme: light;
   --f: "Spectral", Georgia, "Times New Roman", serif; --mono: "Spectral", Georgia, serif; --display: "IM Fell English", Georgia, serif; --sc: "IM Fell English SC", Georgia, serif;
@@ -33,7 +33,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
   --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
   --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-  --playing: #8fcdb2; --paused: #e3ad57; --backlog: #a3937a; --finished: #9db6e3; --dropped: #e0785e;
+  --playing: #8fcdb2; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
   --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -42,7 +42,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
     --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
     --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-    --playing: #8fcdb2; --paused: #e3ad57; --backlog: #a3937a; --finished: #9db6e3; --dropped: #e0785e;
+    --playing: #8fcdb2; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
     --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -172,7 +172,7 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .tile .st { position: absolute; right: 6px; bottom: 6px; z-index: 1; font: 12px var(--sc); padding: 0 7px; border-radius: 4px; background: var(--card); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 /* status badges and pickers */
 .badge { font: 13.5px var(--sc); padding: 1px 9px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
-.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
+.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
 .seg { display: flex; gap: 4px; background: var(--card2); padding: 4px; border-radius: 8px; flex-wrap: wrap; }
 .seg button { flex: 1 1 auto; border: 0; background: transparent; border-radius: 5px; padding: 6px 8px; font: 15px var(--sc); color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--c, var(--ink)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
@@ -341,7 +341,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <div class="shead"><h2 id="srTitle">Add a game</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <input id="srQ" type="search" placeholder="Search for a game" aria-label="Search for a game" autocomplete="off">
   <div id="srAs" class="seg" role="group" aria-label="Add to">
-    <button data-st="backlog" aria-pressed="true" class="s-backlog">Backlog</button><button data-st="playing" aria-pressed="false" class="s-playing">Playing</button><button data-st="finished" aria-pressed="false" class="s-finished">Finished</button>
+    <button data-st="backlog" aria-pressed="true" class="s-backlog">Backlog</button><button data-st="playing" aria-pressed="false" class="s-playing">Playing</button><button data-st="wishlist" aria-pressed="false" class="s-wishlist">Wishlist</button><button data-st="finished" aria-pressed="false" class="s-finished">Finished</button>
   </div>
   <p id="srMsg" class="msg" style="margin:0"></p>
   <div id="srResults" class="results"></div>
@@ -396,8 +396,8 @@ function relDay(key) {
 }
 function endTime(start, mins) { if (!start) return ""; var p = start.split(":").map(Number), t = p[0] * 60 + p[1] + Math.round(mins); return pad(Math.floor(t / 60) % 24) + ":" + pad(t % 60); }
 
-var STATUSES = ["playing", "paused", "backlog", "finished", "dropped"];
-var ST_NAME = { playing: "Playing", paused: "Paused", backlog: "Backlog", finished: "Finished", dropped: "Dropped" };
+var STATUSES = ["playing", "paused", "backlog", "wishlist", "finished", "dropped"];
+var ST_NAME = { playing: "Playing", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 
 /* ---------- State (var: render functions run during start-up) ---------- */
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
@@ -782,7 +782,7 @@ function saveBacklogOrder(ids) {
 })();
 
 /* Library */
-var FILTERS = ["all", "playing", "backlog", "paused", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", backlog: "Up next", paused: "Paused", finished: "Finished", dropped: "Dropped" };
+var FILTERS = ["all", "playing", "backlog", "paused", "wishlist", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", backlog: "Up next", paused: "Paused", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 function tileHTML(g, o) {
   o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
   return '<button class="tile" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
@@ -815,6 +815,7 @@ function renderLibrary() {
       wallSection("paused", "Paused", by.paused.slice().sort(byLast), { limit: 8 }) +
       wallSection("finished", recent.length ? "Recently finished" : "Finished", recent.length ? recent : fin, { limit: 8 }) +
       (recent.length && fin.length > recent.length ? wallSection("older", "Finished earlier", fin.slice(recent.length), { limit: 8 }) : "") +
+      wallSection("wishlist", "Wishlist", by.wishlist.slice().sort(function (a, b) { return (b.addedAt || 0) - (a.addedAt || 0); }), { limit: 8 }) +
       wallSection("dropped", "Dropped", by.dropped.slice().sort(byLast), { limit: 8 });
     if (!by.playing.length) h = '<div class="empty"><span>Nothing marked as playing.</span>' + (by.backlog.length ? '<button class="btn sm" data-play="' + esc(backlogList()[0].id) + '">Start ' + esc(backlogList()[0].name) + "</button>" : '<button class="btn sm pri" data-act="add">Add a game</button>') + "</div>" + h;
     $("libList").innerHTML = h; return;
@@ -993,7 +994,7 @@ $("lgForm").addEventListener("submit", function (e) {
 $("lgDel").addEventListener("click", function () { if (!lgEditing) return; delMany("sessions", [lgEditing]); $("dlgLog").close(); toast("Session deleted"); });
 /* a session on a backlog or paused game means you're playing it */
 function promote(ids) {
-  var ch = []; ids.forEach(function (id) { var g = gameById(id); if (g && (g.status === "backlog" || g.status === "paused")) { var c = Object.assign({}, g); c.status = "playing"; if (!c.startedAt) c.startedAt = todayKey(); ch.push(c); } });
+  var ch = []; ids.forEach(function (id) { var g = gameById(id); if (g && (g.status === "backlog" || g.status === "paused" || g.status === "wishlist")) { var c = Object.assign({}, g); c.status = "playing"; if (!c.startedAt) c.startedAt = todayKey(); ch.push(c); } });
   putMany("games", ch); return ch.length;
 }
 
