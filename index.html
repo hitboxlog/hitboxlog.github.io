@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hitbox</title>
+<meta name="description" content="A log of what you play: backlog, sessions and a calendar of your gaming.">
+<meta name="theme-color" content="#f4f3f7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hitbox">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script>
+/* theme before paint: saved choice, else the system's */
+(function () { try { var t = localStorage.getItem("hb-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<style>
+:root {
+  --bg: #f4f3f7; --card: #ffffff; --card2: #ecebf2; --ink: #16151d; --muted: #6b6878; --line: rgba(22,21,29,.11);
+  --acc: #6d4aff; --acc-ink: #ffffff; --acc-soft: rgba(109,74,255,.12);
+  --h1: rgba(109,74,255,.16); --h2: rgba(109,74,255,.36); --h3: rgba(109,74,255,.62); --h4: #6d4aff;
+  --playing: #12a46b; --paused: #c98a07; --backlog: #6b6878; --finished: #6d4aff; --dropped: #d93a40;
+  --f: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --r: 12px; --tabh: 62px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0e0d14; --card: #17161f; --card2: #201f2b; --ink: #ecebf3; --muted: #9894a8; --line: rgba(255,255,255,.09);
+  --acc: #9b85ff; --acc-ink: #120f22; --acc-soft: rgba(155,133,255,.16);
+  --h1: rgba(155,133,255,.18); --h2: rgba(155,133,255,.38); --h3: rgba(155,133,255,.64); --h4: #9b85ff;
+  --playing: #2fd394; --paused: #f2b632; --backlog: #9894a8; --finished: #9b85ff; --dropped: #ff6b6f;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0d14; --card: #17161f; --card2: #201f2b; --ink: #ecebf3; --muted: #9894a8; --line: rgba(255,255,255,.09);
+    --acc: #9b85ff; --acc-ink: #120f22; --acc-soft: rgba(155,133,255,.16);
+    --h1: rgba(155,133,255,.18); --h2: rgba(155,133,255,.38); --h3: rgba(155,133,255,.64); --h4: #9b85ff;
+    --playing: #2fd394; --paused: #f2b632; --backlog: #9894a8; --finished: #9b85ff; --dropped: #ff6b6f;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.45 var(--f); -webkit-text-size-adjust: 100%; }
+body { padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 16px); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--acc); }
+h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 17px; font-weight: 700; margin: 0; }
+.muted { color: var(--muted); }
+.num { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; margin-right: auto; }
+.logo { width: 22px; height: 22px; position: relative; }
+.logo::before { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(var(--acc),var(--acc)) 0 0/7px 2.5px, linear-gradient(var(--acc),var(--acc)) 0 0/2.5px 7px,
+    linear-gradient(var(--acc),var(--acc)) 100% 0/7px 2.5px, linear-gradient(var(--acc),var(--acc)) 100% 0/2.5px 7px,
+    linear-gradient(var(--acc),var(--acc)) 0 100%/7px 2.5px, linear-gradient(var(--acc),var(--acc)) 0 100%/2.5px 7px,
+    linear-gradient(var(--acc),var(--acc)) 100% 100%/7px 2.5px, linear-gradient(var(--acc),var(--acc)) 100% 100%/2.5px 7px; background-repeat: no-repeat; }
+.logo::after { content: ""; position: absolute; inset: 6px; border-radius: 2px; background: var(--ink); }
+.ib { width: 38px; height: 38px; border-radius: 10px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; }
+.ib:hover { background: var(--card2); }
+.ib svg { width: 20px; height: 20px; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; }
+.sdot[data-s="ok"] { background: var(--playing); opacity: 1; }
+.sdot[data-s="pend"] { background: var(--paused); opacity: 1; }
+
+main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
+.view { display: flex; flex-direction: column; gap: 14px; }
+.banner { max-width: 560px; margin: 0 auto 8px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--acc-soft); border-radius: var(--r); font-size: 14px; }
+.banner span { flex: 1 1 200px; }
+
+/* buttons */
+.btn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 500; background: var(--card2); }
+.btn:hover { filter: brightness(.97); }
+.btn.pri { background: var(--acc); color: var(--acc-ink); }
+.btn.sm { padding: 6px 11px; font-size: 13px; }
+.btn.danger { background: transparent; color: var(--dropped); box-shadow: inset 0 0 0 1px currentColor; }
+.btn:disabled { opacity: .5; cursor: default; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* calendar */
+.calhead { display: flex; align-items: center; gap: 6px; }
+.calhead h1 { flex: 1; }
+.calsum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--card); border-radius: var(--r); padding: 9px 12px; }
+.stat b { display: block; font: 700 18px var(--mono); }
+.stat small { color: var(--muted); font-size: 12px; }
+.wk, .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.wk span { text-align: center; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.cd { position: relative; aspect-ratio: 1; border: 0; border-radius: 8px; background: var(--card); font: 500 13px var(--mono); display: flex; align-items: flex-start; justify-content: flex-start; padding: 5px 6px; color: var(--muted); }
+.cd.pad { background: transparent; }
+.cd.l1 { background: var(--h1); color: var(--ink); }
+.cd.l2 { background: var(--h2); color: var(--ink); }
+.cd.l3 { background: var(--h3); color: #fff; }
+.cd.l4 { background: var(--h4); color: var(--acc-ink); }
+:root[data-theme="dark"] .cd.l3 { color: var(--ink); }
+.cd.today { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.cd.future { opacity: .45; }
+.cd.sel::after { content: ""; position: absolute; inset: -4px; pointer-events: none;
+  background: linear-gradient(var(--ink),var(--ink)) 0 0/9px 2px, linear-gradient(var(--ink),var(--ink)) 0 0/2px 9px,
+    linear-gradient(var(--ink),var(--ink)) 100% 0/9px 2px, linear-gradient(var(--ink),var(--ink)) 100% 0/2px 9px,
+    linear-gradient(var(--ink),var(--ink)) 0 100%/9px 2px, linear-gradient(var(--ink),var(--ink)) 0 100%/2px 9px,
+    linear-gradient(var(--ink),var(--ink)) 100% 100%/9px 2px, linear-gradient(var(--ink),var(--ink)) 100% 100%/2px 9px; background-repeat: no-repeat; }
+.cd .dots { position: absolute; left: 6px; right: 6px; bottom: 5px; display: flex; gap: 2px; }
+.cd .dots i { flex: 0 0 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .75; }
+.legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); justify-content: flex-end; }
+.legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--card); }
+.dayhead { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.dayhead h2 { flex: 1; }
+.list { display: flex; flex-direction: column; background: var(--card); border-radius: var(--r); overflow: hidden; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; background: transparent; text-align: left; width: 100%; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item:hover { background: var(--card2); }
+.item .t { flex: 1; min-width: 0; }
+.item .t b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .t small { color: var(--muted); font-size: 12.5px; }
+.empty { background: var(--card); border-radius: var(--r); padding: 16px; color: var(--muted); font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sech { margin-top: 8px; display: flex; align-items: baseline; gap: 8px; }
+
+/* covers */
+.cv { flex: 0 0 auto; width: 40px; height: 52px; border-radius: 6px; overflow: hidden; background: var(--card2); display: flex; align-items: center; justify-content: center; font: 700 13px var(--f); color: #fff; }
+.cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cv.lg { width: 64px; height: 84px; border-radius: 8px; font-size: 18px; }
+
+/* playing cards */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pcard { border: 0; padding: 0; background: var(--card); border-radius: var(--r); overflow: hidden; text-align: left; display: flex; flex-direction: column; }
+.pcard .art { aspect-ratio: 16/10; background: var(--card2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 22px; color: #fff; }
+.pcard .art img { width: 100%; height: 100%; object-fit: cover; }
+.pcard .t { padding: 8px 10px 10px; }
+.pcard b { display: block; font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard small { color: var(--muted); font-size: 12px; }
+
+/* status badges and pickers */
+.badge { font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
+.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
+.seg { display: flex; gap: 4px; background: var(--card2); padding: 4px; border-radius: 11px; flex-wrap: wrap; }
+.seg button { flex: 1 1 auto; border: 0; background: transparent; border-radius: 8px; padding: 7px 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--c, var(--ink)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips button { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; background: var(--card); color: var(--muted); }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.chips .n { font-family: var(--mono); font-size: 11.5px; opacity: .8; margin-left: 4px; }
+
+input[type="search"], input[type="text"], input[type="date"], input[type="time"], input[type="number"], input[type="password"], select, textarea {
+  width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 9px 12px; min-height: 40px; }
+label.f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+label.f > span { font-weight: 500; }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* backlog */
+.bl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bl li { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 4px; background: var(--card); border-radius: var(--r); touch-action: pan-y; }
+.bl li.drag { box-shadow: 0 8px 24px rgba(0,0,0,.18); position: relative; z-index: 2; outline: 2px solid var(--acc); }
+.bl .pos { font: 700 12px var(--mono); color: var(--muted); width: 22px; text-align: right; }
+.bl .grip { touch-action: none; cursor: grab; border: 0; background: transparent; width: 30px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.bl .t { flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; padding: 0; }
+.bl .t b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl .t small { color: var(--muted); font-size: 12.5px; }
+.hint { margin: -6px 0 0; font-size: 13px; color: var(--muted); }
+
+/* settings */
+.setsec { background: var(--card); border-radius: var(--r); }
+.setsec > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.setsec > summary::-webkit-details-marker { display: none; }
+.setsec > summary b { font-weight: 700; }
+.setsec > summary small { grid-column: 1; color: var(--muted); font-size: 12.5px; }
+.setsec > summary::after { content: ""; grid-row: 1 / 3; grid-column: 2; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 4px 4px; }
+.setsec[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.setsec .in { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.msg { font-size: 13px; color: var(--muted); min-height: 1em; }
+code, pre { font-family: var(--mono); font-size: 12px; }
+pre { background: var(--card2); padding: 10px; border-radius: 8px; overflow-x: auto; margin: 0; }
+.foot { text-align: center; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+/* tabs */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { flex: 0 1 130px; height: var(--tabh); border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.tabs button svg { width: 22px; height: 22px; }
+.tabs button[aria-current="page"] { color: var(--ink); }
+.tabs button[aria-current="page"] svg { color: var(--acc); }
+
+/* dialogs as sheets */
+dialog { border: 0; padding: 0; background: var(--card); color: var(--ink); border-radius: 18px; width: min(520px, calc(100vw - 20px)); max-height: min(86vh, 760px); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(10,8,20,.5); }
+@media (max-width: 600px) { dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); } }
+.sheet { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 20px; }
+.shead { display: flex; align-items: center; gap: 10px; }
+.shead h2 { flex: 1; }
+.ghero { display: flex; gap: 14px; align-items: flex-start; }
+.ghero h2 { font-size: 20px; }
+.stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.stats4 .stat { background: var(--card2); padding: 8px 10px; }
+.stats4 .stat b { font-size: 14px; }
+.results { display: flex; flex-direction: column; max-height: 50vh; overflow-y: auto; border-radius: var(--r); background: var(--card2); }
+.results .item { border-top-color: var(--line); }
+.results .item:hover { background: var(--card); }
+.imp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.imp-row small { color: var(--muted); display: block; font-size: 12px; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 14px); z-index: 20; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: no-preference) { .cd, .pcard, .item { transition: background-color .15s; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>Hitbox</div>
+  <span id="syncDot" class="sdot" role="img" aria-label="Saved on this device only" title="Saved on this device only"></span>
+  <button id="addBtn" class="ib" aria-label="Add a game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="themeBtn" class="ib" aria-label="Switch theme"></button>
+</header>
+<div id="banner" class="banner" hidden><span>Sign in to keep your log on every device.</span><button id="bannerSignIn" class="btn sm pri">Sign in with Google</button><button id="bannerLater" class="btn sm">Later</button><span id="bannerMsg" class="msg" style="flex-basis:100%"></span></div>
+
+<main>
+<section id="view-cal" class="view" aria-labelledby="calTitle">
+  <div class="calhead">
+    <button id="calPrev" class="ib" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1 id="calTitle"></h1>
+    <button id="calToday" class="btn sm" hidden>Today</button>
+    <button id="calNext" class="ib" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="calsum" id="calSum"></div>
+  <div class="wk" id="calWk" aria-hidden="true"></div>
+  <div class="cal" id="calGrid"></div>
+  <div class="legend" aria-hidden="true">Less <i></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> More</div>
+  <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
+  <div id="dayList"></div>
+  <h2 class="sech">Playing <span id="playingN" class="num muted"></span></h2>
+  <div id="playingList" class="pgrid"></div>
+  <p id="pausedLine" class="muted" style="margin:0;font-size:14px"></p>
+</section>
+
+<section id="view-backlog" class="view" hidden>
+  <div class="calhead"><h1>Backlog</h1><span id="blCount" class="num muted"></span></div>
+  <p class="hint">Drag the handle to reorder. The top of the list is up next.</p>
+  <ol id="blList" class="bl"></ol>
+  <div id="blEmpty" class="empty" hidden><span>Your backlog is empty.</span><button class="btn sm pri" data-act="add">Add a game</button></div>
+</section>
+
+<section id="view-library" class="view" hidden>
+  <div class="calhead"><h1>Library</h1><span id="libCount" class="num muted"></span></div>
+  <input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games">
+  <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
+  <div id="libList"></div>
+</section>
+
+<section id="view-settings" class="view" hidden>
+  <h1>Settings</h1>
+  <details class="setsec" id="secAccount" open>
+    <summary><b>Account</b><small id="syncState">Not syncing</small></summary>
+    <div class="in">
+      <div class="row-btns"><button id="signInBtn" class="btn pri" hidden>Sign in with Google</button><button id="signOutBtn" class="btn" hidden>Sign out</button></div>
+      <p id="syncMsg" class="msg"></p>
+    </div>
+  </details>
+  <details class="setsec" id="secRawg">
+    <summary><b>Game search</b><small id="rawgState">No RAWG key yet</small></summary>
+    <div class="in">
+      <p style="margin:0">Search and covers come from RAWG. Paste your free API key from <a href="https://rawg.io/apidocs" target="_blank" rel="noopener">rawg.io/apidocs</a>. It's saved to your account, not in the app's code.</p>
+      <label class="f"><span>RAWG API key</span><input id="rawgKey" type="password" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers"></label>
+      <div class="row-btns"><button id="rawgSave" class="btn pri">Save key</button><button id="rawgTest" class="btn">Test</button></div>
+      <p id="rawgMsg" class="msg"></p>
+    </div>
+  </details>
+  <details class="setsec" id="secCal">
+    <summary><b>Calendar</b><small id="wsState">Week starts on Sunday</small></summary>
+    <div class="in">
+      <label class="f"><span>Week starts on</span><select id="weekStart"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+    </div>
+  </details>
+  <details class="setsec" id="secImport">
+    <summary><b>Import sessions</b><small>From a file (the PC script will use this)</small></summary>
+    <div class="in">
+      <p style="margin:0">Pick a <code>.json</code> or <code>.csv</code> file of play sessions. Sessions you've already imported are skipped, so importing the same file twice is safe.</p>
+      <pre>[{"game": "Phantom Blade Zero", "date": "2026-12-05",
+  "start": "20:10", "minutes": 143}]</pre>
+      <p style="margin:0" class="muted">CSV: a header row with <code>game,date,start,minutes</code>. Durations like <code>2h 23m</code> or <code>02:23:00</code> also work.</p>
+      <div class="row-btns"><label class="btn pri" for="impFile">Choose file</label><input id="impFile" type="file" accept=".json,.csv,application/json,text/csv" class="sr"></div>
+      <p id="impMsg" class="msg"></p>
+    </div>
+  </details>
+  <details class="setsec" id="secData">
+    <summary><b>Your data</b><small id="dataState"></small></summary>
+    <div class="in">
+      <div class="row-btns"><button id="bkDown" class="btn">Download backup</button><label class="btn" for="bkFile">Restore a backup</label><input id="bkFile" type="file" accept=".json,application/json" class="sr"></div>
+      <p id="bkMsg" class="msg"></p>
+    </div>
+  </details>
+  <p class="foot">Game data and covers from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="cal" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>Calendar</button>
+  <button data-tab="backlog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>Backlog</button>
+  <button data-tab="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Library</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<dialog id="dlgSearch" aria-labelledby="srTitle"><div class="sheet">
+  <div class="shead"><h2 id="srTitle">Add a game</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <input id="srQ" type="search" placeholder="Search for a game" aria-label="Search for a game" autocomplete="off">
+  <div id="srAs" class="seg" role="group" aria-label="Add to">
+    <button data-st="backlog" aria-pressed="true" class="s-backlog">Backlog</button><button data-st="playing" aria-pressed="false" class="s-playing">Playing</button><button data-st="finished" aria-pressed="false" class="s-finished">Finished</button>
+  </div>
+  <p id="srMsg" class="msg" style="margin:0"></p>
+  <div id="srResults" class="results"></div>
+  <p class="foot" style="margin:0">Data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
+</div></dialog>
+
+<dialog id="dlgGame" aria-labelledby="gTitle"><div class="sheet" id="gBody"></div></dialog>
+
+<dialog id="dlgLog" aria-labelledby="lgTitle"><form class="sheet" id="lgForm" novalidate>
+  <div class="shead"><h2 id="lgTitle">Log a session</h2><button type="button" class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label class="f"><span>Game</span><select id="lgGame" required></select></label>
+  <div class="frow"><label class="f"><span>Date</span><input id="lgDate" type="date" required></label><label class="f"><span>Started (optional)</span><input id="lgStart" type="time"></label></div>
+  <div class="frow"><label class="f"><span>Hours</span><input id="lgH" type="number" min="0" max="48" step="1" inputmode="numeric" value="1"></label><label class="f"><span>Minutes</span><input id="lgM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></label></div>
+  <p id="lgMsg" class="msg" style="margin:0;color:var(--dropped)"></p>
+  <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
+</form></dialog>
+
+<dialog id="dlgImport" aria-labelledby="imTitle"><div class="sheet">
+  <div class="shead"><h2 id="imTitle">Import sessions</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p id="imSum" style="margin:0"></p>
+  <div id="imRows"></div>
+  <div class="row-btns"><button id="imGo" class="btn pri">Import</button><button class="btn" data-close>Cancel</button></div>
+</div></dialog>
+
+<script>
+"use strict";
+/* ---------- Basics ---------- */
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function pad(n) { return String(n).padStart(2, "0"); }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function todayKey() { return ymd(new Date()); }
+function parseYmd(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function fmtMins(m) { m = Math.round(m || 0); var h = Math.floor(m / 60), r = m % 60; return h ? (r ? h + "h " + r + "m" : h + "h") : r + "m"; }
+function fmtHours(m) { var h = (m || 0) / 60; return h >= 10 ? Math.round(h) + "h" : (Math.round(h * 10) / 10) + "h"; }
+function clean(o) { return JSON.parse(JSON.stringify(o)); }
+function normName(s) { return String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\.exe$/, "").replace(/[^a-z0-9]+/g, ""); }
+function hash32(s, seed) { var h = seed >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function hashId(s) { return hash32(s, 2166136261).toString(36) + hash32(s.split("").reverse().join(""), 0x9747b28c).toString(36); }
+function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function dayName(key) {
+  var t = todayKey(); if (key === t) return "Today";
+  var y = new Date(); y.setDate(y.getDate() - 1); if (key === ymd(y)) return "Yesterday";
+  return parseYmd(key).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+function relDay(key) {
+  if (!key) return "not played yet";
+  var d = Math.round((parseYmd(todayKey()) - parseYmd(key)) / 864e5);
+  return d <= 0 ? "played today" : d === 1 ? "played yesterday" : d < 30 ? "played " + d + " days ago" : "last played " + parseYmd(key).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d > 300 ? "numeric" : undefined });
+}
+function endTime(start, mins) { if (!start) return ""; var p = start.split(":").map(Number), t = p[0] * 60 + p[1] + Math.round(mins); return pad(Math.floor(t / 60) % 24) + ":" + pad(t % 60); }
+
+var STATUSES = ["playing", "paused", "backlog", "finished", "dropped"];
+var ST_NAME = { playing: "Playing", paused: "Paused", backlog: "Backlog", finished: "Finished", dropped: "Dropped" };
+
+/* ---------- State (var: render functions run during start-up) ---------- */
+var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
+var settings = lsGet("hb-settings", { weekStart: 0 });
+var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; } catch (e) {}
+var view = "cal", calY = new Date().getFullYear(), calM = new Date().getMonth(), selDay = todayKey();
+var libFilter = "all", openGameId = null, statsCache = null;
+var cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false, bannerLater = false;
+var COL = {
+  games: { key: "hb-games", get: function () { return games; }, set: function (v) { games = v; } },
+  sessions: { key: "hb-sessions", get: function () { return sessions; }, set: function (v) { sessions = v; } }
+};
+try { bannerLater = sessionStorage.getItem("hb-banner-later") === "1"; } catch (e) {}
+
+function gameById(id) { for (var i = 0; i < games.length; i++) if (games[i].id === id) return games[i]; return null; }
+function stats() {
+  if (statsCache) return statsCache;
+  var s = {};
+  sessions.forEach(function (x) {
+    var g = s[x.gameId] || (s[x.gameId] = { mins: 0, n: 0, first: "", last: "" });
+    g.mins += x.mins || 0; g.n++;
+    if (!g.first || x.date < g.first) g.first = x.date;
+    if (!g.last || x.date > g.last) g.last = x.date;
+  });
+  return (statsCache = s);
+}
+function gs(id) { return stats()[id] || { mins: 0, n: 0, first: "", last: "" }; }
+
+/* ---------- Covers ---------- */
+function thumb(url) { return url ? String(url).replace("/media/games/", "/media/resize/420/-/games/").replace("/media/screenshots/", "/media/resize/420/-/screenshots/") : ""; }
+function hueOf(s) { return hash32(String(s || ""), 7) % 360; }
+function initials(n) { var w = String(n || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
+function coverHTML(g, cls) {
+  if (g && g.cover) return '<span class="cv ' + (cls || "") + '"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"></span>';
+  return '<span class="cv ' + (cls || "") + '" style="background:hsl(' + hueOf(g && g.name) + ' 45% 42%)" aria-hidden="true">' + esc(initials(g && g.name)) + "</span>";
+}
+function artHTML(g) {
+  if (g.cover) return '<span class="art"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"></span>';
+  return '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 45% 42%)" aria-hidden="true">' + esc(initials(g.name)) + "</span>";
+}
+
+/* ---------- Toast ---------- */
+var toastT = null;
+function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
+
+/* ---------- Writes: local first, then the account ---------- */
+function persist(name) { lsSet(COL[name].key, COL[name].get()); }
+function putMany(name, objs) {
+  if (!objs.length) return;
+  var list = COL[name].get(), idx = {}; list.forEach(function (x, i) { idx[x.id] = i; });
+  var now = Date.now();
+  objs.forEach(function (o) { o.updatedAt = now; if (idx[o.id] != null) list[idx[o.id]] = o; else { idx[o.id] = list.length; list.push(o); } });
+  persist(name); statsCache = null; renderAll();
+  if (cloud) cloudSet(name, objs); else notePendLocal(name, objs.map(function (o) { return o.id; }), false);
+}
+function put(name, obj) { putMany(name, [obj]); }
+function delMany(name, ids) {
+  if (!ids.length) return;
+  var drop = {}; ids.forEach(function (id) { drop[id] = 1; });
+  COL[name].set(COL[name].get().filter(function (x) { return !drop[x.id]; }));
+  persist(name); statsCache = null; renderAll();
+  if (cloud) cloudDel(name, ids); else notePendLocal(name, ids, true);
+}
+/* changes made while signed in but not connected (Firebase didn't load) go up on the next sign-in */
+function notePendLocal(name, ids, isDel) {
+  if (!localStorage.getItem("hb-owner")) return;
+  var p = lsGet("hb-pend", { sets: {}, dels: {} }); p.sets[name] = p.sets[name] || []; p.dels[name] = p.dels[name] || [];
+  ids.forEach(function (id) {
+    var a = isDel ? p.dels[name] : p.sets[name], b = isDel ? p.sets[name] : p.dels[name];
+    if (a.indexOf(id) < 0) a.push(id); var j = b.indexOf(id); if (j >= 0) b.splice(j, 1);
+  });
+  lsSet("hb-pend", p);
+}
+
+/* ---------- Cloud sync (Firebase) ---------- */
+var FB_VER = "10.12.2";
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD-YG5kOJdCSsly4DPVgjr_4kkzYQq75mA",
+  authDomain: "hitbox-f91bd.firebaseapp.com",
+  projectId: "hitbox-f91bd",
+  storageBucket: "hitbox-f91bd.firebasestorage.app",
+  messagingSenderId: "967097446971",
+  appId: "1:967097446971:web:41a462cd76381e075a621e"
+};
+/* Cheap sync (from Cinecopia): every write carries syncAt (server time). Lists are drawn from the on-device cache,
+   a small listener fetches only docs changed since the last visit, and a full check runs once a day.
+   Deletions can't show up in a "changed since" query, so deleted ids go into meta/sync for your other devices. */
+var SYNC_FULL_MS = 20 * 3600e3;
+var syncDels = [], syncSelfBig = false, unsubs = {}, cacheOnly = {}, fullBusy = {}, pendN = {};
+function syncGet(k) { return lsGet(k, null) || {}; }
+function syncSet(k, v) { lsSet(k, v); }
+function syncTs(ms) { return firebase.firestore.Timestamp.fromMillis(ms || 0); }
+function syncHi(docs, hi) { return docs.reduce(function (m, d) { var t = d.get("syncAt"); return t && t.toMillis ? Math.max(m, t.toMillis()) : m; }, hi || 0); }
+function stamp(data) { var o = Object.assign({}, data); o.syncAt = firebase.firestore.FieldValue.serverTimestamp(); return o; }
+function docOf(d) { var x = d.data(); delete x.syncAt; x.id = d.id; return x; }
+function skOf(name) { return "hb-sync-" + name + "-" + (cloud ? cloud.uid : ""); }
+function noteDeleted(name, ids) {
+  if (!cloud || !ids.length) return;
+  var FV = firebase.firestore.FieldValue, tagged = ids.map(function (id) { return name + "/" + id; });
+  var big = ids.length > 100 || syncDels.length + ids.length > 300;
+  if (big) syncSelfBig = true;
+  cloud.syncDoc.set(big ? { dels: [], bigAt: FV.serverTimestamp() } : { dels: FV.arrayUnion.apply(FV, tagged) }, { merge: true }).catch(function () {});
+}
+function noteRestored(name, ids) {
+  var back = ids.map(function (id) { return name + "/" + id; }).filter(function (t) { return syncDels.indexOf(t) >= 0; });
+  if (cloud && back.length) { var FV = firebase.firestore.FieldValue; cloud.syncDoc.set({ dels: FV.arrayRemove.apply(FV, back) }, { merge: true }).catch(function () {}); }
+}
+function cloudSet(name, objs) {
+  var c = cloud, col = c.cols[name], ids = objs.map(function (o) { return o.id; });
+  noteRestored(name, ids);
+  for (var i = 0; i < objs.length; i += 400) {
+    var b = fbDb.batch();
+    objs.slice(i, i + 400).forEach(function (o) { var d = clean(o); delete d.id; b.set(col.doc(o.id), stamp(d)); });
+    b.commit().catch(function (e) { syncMsg(e && e.code === "permission-denied" ? "Your account refused the save. Check the Firestore rules." : "Couldn't save to your account. It's kept on this device."); });
+  }
+}
+function cloudDel(name, ids) {
+  var col = cloud.cols[name];
+  for (var i = 0; i < ids.length; i += 400) { var b = fbDb.batch(); ids.slice(i, i + 400).forEach(function (id) { b.delete(col.doc(id)); }); b.commit().catch(function () {}); }
+  noteDeleted(name, ids);
+}
+function fullSync(name) {
+  if (fullBusy[name] || !cloud) return fullBusy[name];
+  var col = cloud.cols[name], sk = skOf(name);
+  fullBusy[name] = col.get().then(function (s) {
+    if (!s.metadata.fromCache && cloud && cloud.cols[name] === col) { var st = syncGet(sk); st.full = Date.now(); st.hi = syncHi(s.docs, st.hi); st.n = s.size; syncSet(sk, st); }
+  }).catch(function () {}).then(function () { fullBusy[name] = null; });
+  return fullBusy[name];
+}
+function serverSync(name, cacheShort) {
+  var sk = skOf(name), st = syncGet(sk), col = cloud && cloud.cols[name]; if (!col) return;
+  var go = (!st.full || Date.now() - st.full > SYNC_FULL_MS || cacheShort) ? fullSync(name) : Promise.resolve();
+  Promise.resolve(go).then(function () {
+    if (!cloud || cloud.cols[name] !== col || !cacheOnly[name]) return;
+    if (unsubs["d-" + name]) unsubs["d-" + name]();
+    unsubs["d-" + name] = col.where("syncAt", ">", syncTs(syncGet(sk).hi)).onSnapshot(function (s) {
+      if (s.metadata.fromCache) return; var x = syncGet(sk); x.hi = syncHi(s.docs, x.hi); syncSet(sk, x);
+    }, function () {});
+  });
+}
+function watchSyncDoc() {
+  if (unsubs.sd) unsubs.sd();
+  unsubs.sd = cloud.syncDoc.onSnapshot(function (d) {
+    var x = d.exists ? d.data() : {}; syncDels = Array.isArray(x.dels) ? x.dels : [];
+    if (d.metadata.hasPendingWrites || !cloud) return;
+    var big = x.bigAt && x.bigAt.toMillis ? x.bigAt.toMillis() : 0, k = "hb-sync-big-" + cloud.uid, s2 = syncGet(k);
+    if (big > (s2.big || 0)) { s2.big = big; syncSet(k, s2); if (syncSelfBig) syncSelfBig = false; else { fullSync("games"); fullSync("sessions"); return; } }
+    syncDels.forEach(function (t) {
+      var p = t.split("/"), name = p[0], id = p[1]; if (!COL[name]) return;
+      if (COL[name].get().some(function (o) { return o.id === id; })) cloud.cols[name].doc(id).get().catch(function () {});
+    });
+  }, function () {});
+}
+function setPend() {
+  var n = (pendN.games || 0) + (pendN.sessions || 0), d = $("syncDot"), s = cloud ? (n ? "pend" : "ok") : "";
+  d.dataset.s = s; var t = !cloud ? "Saved on this device only" : n ? "Saving to your account…" : "Synced with your account";
+  d.title = t; d.setAttribute("aria-label", t);
+}
+function listenCol(name, user, before, uploadAll, pend) {
+  var sk = skOf(name), st0 = syncGet(sk), first = true, col = cloud.cols[name];
+  cacheOnly[name] = fbPersist;
+  if (unsubs[name]) unsubs[name]();
+  unsubs[name] = col.onSnapshot(cacheOnly[name] ? { includeMetadataChanges: true, source: "cache" } : { includeMetadataChanges: true }, function (snap) {
+    pendN[name] = snap.docs.filter(function (d) { return d.metadata.hasPendingWrites; }).length; setPend();
+    if (cacheOnly[name] && !snap.metadata.fromCache) { cacheOnly[name] = false; if (unsubs["d-" + name]) { unsubs["d-" + name](); unsubs["d-" + name] = null; } }
+    if (!first && !snap.docChanges().length) return;
+    COL[name].set(snap.docs.map(docOf)); persist(name); statsCache = null; renderAll(); renderSyncUI(user);
+    if (cacheOnly[name]) { var st = syncGet(sk); st.n = snap.size; syncSet(sk, st); }
+    if (first) {
+      first = false;
+      if (cacheOnly[name]) serverSync(name, snap.size < (st0.n || 0));
+      var have = {}; COL[name].get().forEach(function (o) { have[o.id] = 1; });
+      var up = before.filter(function (o) { return !have[o.id] && (uploadAll || (pend.sets[name] || []).indexOf(o.id) >= 0); });
+      var upd = uploadAll ? [] : before.filter(function (o) { return have[o.id] && (pend.sets[name] || []).indexOf(o.id) >= 0; });
+      var dels = (pend.dels[name] || []).filter(function (id) { return have[id]; });
+      if (up.length || upd.length) cloudSet(name, up.concat(upd));
+      if (dels.length) cloudDel(name, dels);
+      if (up.length && uploadAll) syncMsg("Uploaded " + up.length + " " + (name === "games" ? "game" : "session") + (up.length === 1 ? "" : "s") + " from this device.");
+    }
+  }, function (err) { syncMsg(err && err.code === "permission-denied" ? "The database refused access. Paste the Firestore rules (see the setup notes)." : "Sync stopped. Reload to reconnect."); });
+}
+function attachCloud(user) {
+  var ud = fbDb.collection("users").doc(user.uid);
+  var owner = ""; try { owner = localStorage.getItem("hb-owner") || ""; } catch (e) {}
+  var uploadAll = !owner, before = { games: games.slice(), sessions: sessions.slice() }, pend = lsGet("hb-pend", { sets: {}, dels: {} });
+  if (owner && owner !== user.uid) { before = { games: [], sessions: [] }; pend = { sets: {}, dels: {} }; }
+  cloud = { uid: user.uid, cols: { games: ud.collection("games"), sessions: ud.collection("sessions") }, syncDoc: ud.collection("meta").doc("sync"), settings: ud.collection("meta").doc("settings") };
+  try { localStorage.setItem("hb-owner", user.uid); localStorage.removeItem("hb-pend"); } catch (e) {}
+  watchSyncDoc();
+  listenCol("games", user, before.games, uploadAll, pend);
+  listenCol("sessions", user, before.sessions, uploadAll, pend);
+  cloud.settings.get().then(function (d) {
+    var x = d.exists ? d.data() : {};
+    if (x.rawgKey && x.rawgKey !== rawgKeyVal) setRawgKey(x.rawgKey, false);
+    else if (!x.rawgKey && rawgKeyVal) cloud.settings.set({ rawgKey: rawgKeyVal }, { merge: true }).catch(function () {});
+    if (x.weekStart === 0 || x.weekStart === 1) { settings.weekStart = x.weekStart; lsSet("hb-settings", settings); renderAll(); }
+  }).catch(function () {});
+  renderSyncUI(user); setPend();
+}
+function detachCloud() {
+  Object.keys(unsubs).forEach(function (k) { if (unsubs[k]) unsubs[k](); }); unsubs = {};
+  cloud = null; pendN = {}; renderSyncUI(null); setPend();
+}
+function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { rej(new Error("load " + src)); }; document.head.appendChild(s); }); }
+function syncMsg(t) { $("syncMsg").textContent = t; $("bannerMsg").textContent = t; }
+function renderSyncUI(user) {
+  $("signInBtn").hidden = !!user || !fbAuth; $("signOutBtn").hidden = !user;
+  $("syncState").textContent = user ? "Syncing as " + (user.email || "your Google account") : "Not syncing. Your log is only on this device.";
+  $("banner").hidden = !!user || !authKnown || bannerLater || !fbAuth;
+}
+function startSync() {
+  var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+  var load = window.firebase ? Promise.resolve() : loadScript(base + "firebase-app-compat.js").then(function () { return Promise.all([loadScript(base + "firebase-auth-compat.js"), loadScript(base + "firebase-firestore-compat.js")]); });
+  load.then(function () {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    fbAuth = firebase.auth(); fbDb = firebase.firestore();
+    return fbDb.enablePersistence({ synchronizeTabs: true }).then(function () { fbPersist = true; }, function () { /* private mode: online-only */ });
+  }).then(function () {
+    fbAuth.getRedirectResult().catch(function (err) { syncMsg(signInError(err)); });
+    fbAuth.onAuthStateChanged(function (user) { authKnown = true; if (user) attachCloud(user); else detachCloud(); });
+  }).catch(function () { syncMsg("Couldn't load sync. Check your connection. Your log still works on this device."); });
+}
+function signInError(err) {
+  var c = err && err.code;
+  if (c === "auth/unauthorized-domain") return "This address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: " + location.hostname;
+  if (c === "auth/operation-not-allowed") return "Google sign-in isn't switched on. In Firebase → Authentication → Sign-in method, enable Google.";
+  if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return "";
+  return c ? "Sign-in failed (" + c + ")." : "";
+}
+function signIn() {
+  if (!fbAuth) { syncMsg("Still loading sync… try again in a moment."); return; }
+  var provider = new firebase.auth.GoogleAuthProvider();
+  fbAuth.signInWithPopup(provider).then(function () { syncMsg(""); }, function (err) {
+    if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) { fbAuth.signInWithRedirect(provider); return; }
+    syncMsg(signInError(err));
+  });
+}
+$("signInBtn").addEventListener("click", signIn);
+$("bannerSignIn").addEventListener("click", signIn);
+$("bannerLater").addEventListener("click", function () { bannerLater = true; try { sessionStorage.setItem("hb-banner-later", "1"); } catch (e) {} $("banner").hidden = true; });
+/* Signing out leaves nothing of yours on this device: wait for every change to reach your account first */
+$("signOutBtn").addEventListener("click", function () {
+  if (!fbAuth) return; var btn = $("signOutBtn"); btn.disabled = true; syncMsg("Signing out…");
+  Promise.race([fbDb.waitForPendingWrites(), new Promise(function (_, no) { setTimeout(function () { no("slow"); }, 8000); })]).then(function () {
+    return fbAuth.signOut().catch(function () {});
+  }).then(function () {
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("hb-") === 0 && k !== "hb-theme") localStorage.removeItem(k); }); } catch (e) {}
+    return fbDb.terminate().then(function () { return fbDb.clearPersistence(); }).catch(function () {});
+  }).then(function () { try { sessionStorage.setItem("hb-signedout", "1"); } catch (e) {} location.reload(); },
+  function () { btn.disabled = false; syncMsg("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again."); });
+});
+try { if (sessionStorage.getItem("hb-signedout")) { sessionStorage.removeItem("hb-signedout"); setTimeout(function () { syncMsg("Signed out. Your log is safe in your account."); }, 300); } } catch (e) {}
+
+/* ---------- RAWG ---------- */
+function setRawgKey(k, toCloud) {
+  rawgKeyVal = (k || "").trim(); try { localStorage.setItem("hb-rawg", rawgKeyVal); } catch (e) {}
+  if (toCloud !== false && cloud) cloud.settings.set({ rawgKey: rawgKeyVal }, { merge: true }).catch(function () {});
+  renderSettings();
+}
+function rawg(path, params) {
+  if (!rawgKeyVal) return Promise.reject(new Error("nokey"));
+  var u = new URL("https://api.rawg.io/api/" + path); u.searchParams.set("key", rawgKeyVal);
+  Object.keys(params || {}).forEach(function (k) { u.searchParams.set(k, params[k]); });
+  return fetch(u.toString()).then(function (r) { if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "badkey" : "http"); return r.json(); });
+}
+$("rawgSave").addEventListener("click", function () { setRawgKey($("rawgKey").value); $("rawgMsg").textContent = rawgKeyVal ? "Saved." : "Key removed."; });
+$("rawgTest").addEventListener("click", function () {
+  if ($("rawgKey").value.trim() !== rawgKeyVal) setRawgKey($("rawgKey").value);
+  $("rawgMsg").textContent = "Testing…";
+  rawg("games", { search: "hades", page_size: 1 }).then(function () { $("rawgMsg").textContent = "Works."; }, function (e) {
+    $("rawgMsg").textContent = e.message === "nokey" ? "Paste a key first." : e.message === "badkey" ? "RAWG didn't accept that key." : "Couldn't reach RAWG. Check your connection.";
+  });
+});
+
+/* ---------- Views ---------- */
+function setView(v) {
+  view = v; try { localStorage.setItem("hb-tab", v); } catch (e) {}
+  ["cal", "backlog", "library", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
+  document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  renderAll(); window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.tab); }); });
+function renderAll() {
+  if (view === "cal") renderCal(); else if (view === "backlog") renderBacklog(); else if (view === "library") renderLibrary(); else renderSettings();
+  if (openGameId && $("dlgGame").open) renderGame(openGameId);
+}
+
+/* Calendar */
+function level(m) { return !m ? 0 : m < 30 ? 1 : m < 90 ? 2 : m < 180 ? 3 : 4; }
+function renderCal() {
+  var ws = settings.weekStart === 1 ? 1 : 0, t = todayKey();
+  var first = new Date(calY, calM, 1), days = new Date(calY, calM + 1, 0).getDate(), lead = (first.getDay() - ws + 7) % 7;
+  $("calTitle").textContent = first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  var now = new Date(); $("calToday").hidden = calY === now.getFullYear() && calM === now.getMonth();
+  var names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], wk = "";
+  for (var i = 0; i < 7; i++) wk += "<span>" + names[(i + ws) % 7].slice(0, 2) + "</span>";
+  $("calWk").innerHTML = wk;
+  var pre = calY + "-" + pad(calM + 1) + "-", byDay = {}, gamesByDay = {}, monthMins = 0, perGame = {};
+  sessions.forEach(function (s) {
+    if (s.date.indexOf(pre) !== 0) return;
+    byDay[s.date] = (byDay[s.date] || 0) + (s.mins || 0); monthMins += s.mins || 0;
+    (gamesByDay[s.date] = gamesByDay[s.date] || {})[s.gameId] = 1;
+    perGame[s.gameId] = (perGame[s.gameId] || 0) + (s.mins || 0);
+  });
+  var h = "";
+  for (i = 0; i < lead; i++) h += '<span class="cd pad"></span>';
+  for (var d = 1; d <= days; d++) {
+    var k = pre + pad(d), m = byDay[k] || 0, n = gamesByDay[k] ? Object.keys(gamesByDay[k]).length : 0, dots = "";
+    for (var j = 0; j < Math.min(n, 4); j++) dots += "<i></i>";
+    h += '<button class="cd l' + level(m) + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
+      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : "nothing played")) + '">' + d + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
+  }
+  $("calGrid").innerHTML = h;
+  var top = Object.keys(perGame).sort(function (a, b) { return perGame[b] - perGame[a]; })[0], tg = top && gameById(top);
+  $("calSum").innerHTML = '<div class="stat"><b>' + fmtHours(monthMins) + '</b><small>played</small></div><div class="stat"><b>' + Object.keys(byDay).length + '</b><small>days</small></div><div class="stat" style="min-width:0"><b style="font:700 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0">' + (tg ? esc(tg.name) : "—") + "</b><small>most played</small></div>";
+  renderDay();
+  renderPlaying();
+}
+function renderDay() {
+  $("dayTitle").textContent = dayName(selDay);
+  var list = sessions.filter(function (s) { return s.date === selDay; }).sort(function (a, b) { return (a.start || "99").localeCompare(b.start || "99"); });
+  var tot = list.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
+  $("dayTot").textContent = tot ? fmtMins(tot) : "";
+  if (!list.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Nothing played.") + "</span></div>"; return; }
+  $("dayList").innerHTML = '<div class="list">' + list.map(function (s) {
+    var g = gameById(s.gameId) || { name: "Removed game" };
+    return '<button class="item" data-sess="' + esc(s.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : "") + '</small></span><span class="num">' + fmtMins(s.mins) + "</span></button>";
+  }).join("") + "</div>";
+}
+function renderPlaying() {
+  var pl = games.filter(function (g) { return g.status === "playing"; }).sort(function (a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || a.name.localeCompare(b.name); });
+  $("playingN").textContent = pl.length ? pl.length : "";
+  $("playingList").innerHTML = pl.length ? pl.map(function (g) {
+    var s = gs(g.id); return '<button class="pcard" data-game="' + esc(g.id) + '">' + artHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + relDay(s.last) + (s.mins ? " · " + fmtHours(s.mins) : "") + "</small></span></button>";
+  }).join("") : '<div class="empty" style="grid-column:1/-1"><span>Nothing marked as playing.</span><button class="btn sm pri" data-act="add">Add a game</button></div>';
+  var pz = games.filter(function (g) { return g.status === "paused"; });
+  $("pausedLine").innerHTML = pz.length ? "Paused: " + pz.map(function (g) { return '<a href="#" data-game="' + esc(g.id) + '">' + esc(g.name) + "</a>"; }).join(", ") : "";
+}
+$("calGrid").addEventListener("click", function (e) { var b = e.target.closest(".cd[data-d]"); if (!b) return; selDay = b.dataset.d; renderCal(); });
+$("calPrev").addEventListener("click", function () { calM--; if (calM < 0) { calM = 11; calY--; } renderCal(); });
+$("calNext").addEventListener("click", function () { calM++; if (calM > 11) { calM = 0; calY++; } renderCal(); });
+$("calToday").addEventListener("click", function () { var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); selDay = todayKey(); renderCal(); });
+$("dayLog").addEventListener("click", function () { openLog(null, null, selDay <= todayKey() ? selDay : todayKey()); });
+
+/* Backlog */
+function backlogList() { return games.filter(function (g) { return g.status === "backlog"; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.addedAt || 0) - (b.addedAt || 0); }); }
+var GRIP = '<svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>';
+function renderBacklog() {
+  var bl = backlogList();
+  $("blCount").textContent = bl.length ? bl.length + " game" + (bl.length === 1 ? "" : "s") : "";
+  $("blEmpty").hidden = bl.length > 0;
+  $("blList").innerHTML = bl.map(function (g, i) {
+    return '<li data-id="' + esc(g.id) + '"><button class="grip" aria-label="Move ' + esc(g.name) + '. Use arrow keys to move up or down.">' + GRIP + '</button><span class="pos">' + (i + 1) + "</span>" + coverHTML(g) +
+      '<button class="t" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + "</b><small>" + (g.year ? esc(g.year) + " · " : "") + "added " + new Date(g.addedAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + '</small></button><button class="btn sm" data-play="' + esc(g.id) + '">Play</button></li>';
+  }).join("");
+}
+function saveBacklogOrder(ids) {
+  var changed = [];
+  ids.forEach(function (id, i) { var g = gameById(id); if (g && g.order !== (i + 1) * 1000) { var c = Object.assign({}, g); c.order = (i + 1) * 1000; changed.push(c); } });
+  putMany("games", changed);
+}
+(function backlogDrag() {
+  var list = $("blList"), drag = null;
+  list.addEventListener("pointerdown", function (e) {
+    var grip = e.target.closest(".grip"); if (!grip) return;
+    var li = grip.closest("li"); e.preventDefault(); grip.setPointerCapture(e.pointerId);
+    drag = { li: li, grip: grip, y0: e.clientY, moved: false }; li.classList.add("drag");
+  });
+  list.addEventListener("pointermove", function (e) {
+    if (!drag) return; var li = drag.li, dy = e.clientY - drag.y0;
+    if (Math.abs(dy) > 3) drag.moved = true;
+    li.style.transform = "translateY(" + dy + "px)";
+    var prev = li.previousElementSibling, next = li.nextElementSibling;
+    if (next && dy > next.offsetHeight / 2 + 3) { list.insertBefore(next, li); drag.y0 += next.offsetHeight + 6; li.style.transform = "translateY(" + (e.clientY - drag.y0) + "px)"; }
+    else if (prev && -dy > prev.offsetHeight / 2 + 3) { list.insertBefore(li, prev); drag.y0 -= prev.offsetHeight + 6; li.style.transform = "translateY(" + (e.clientY - drag.y0) + "px)"; }
+  });
+  function end() {
+    if (!drag) return; var li = drag.li, moved = drag.moved; drag = null; li.classList.remove("drag"); li.style.transform = "";
+    if (moved) saveBacklogOrder(Array.prototype.map.call(list.children, function (x) { return x.dataset.id; }));
+  }
+  list.addEventListener("pointerup", end); list.addEventListener("pointercancel", end);
+  list.addEventListener("keydown", function (e) {
+    var grip = e.target.closest(".grip"); if (!grip || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    e.preventDefault(); var ids = backlogList().map(function (g) { return g.id; }), id = grip.closest("li").dataset.id, i = ids.indexOf(id), j = e.key === "ArrowUp" ? i - 1 : i + 1;
+    if (j < 0 || j >= ids.length) return; ids.splice(i, 1); ids.splice(j, 0, id); saveBacklogOrder(ids);
+    var g2 = list.querySelector('li[data-id="' + id + '"] .grip'); if (g2) g2.focus();
+  });
+  list.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-play]"); if (!p) return; e.stopPropagation(); setStatus(p.dataset.play, "playing");
+  });
+})();
+
+/* Library */
+function renderLibrary() {
+  var q = normName($("libQ").value), counts = { all: games.length };
+  STATUSES.forEach(function (s) { counts[s] = 0; }); games.forEach(function (g) { counts[g.status] = (counts[g.status] || 0) + 1; });
+  $("libCount").textContent = games.length ? games.length + " game" + (games.length === 1 ? "" : "s") : "";
+  $("libChips").innerHTML = ["all"].concat(STATUSES).map(function (s) {
+    return '<button data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + (s === "all" ? "All" : ST_NAME[s]) + '<span class="n">' + (counts[s] || 0) + "</span></button>";
+  }).join("");
+  var list = games.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0); });
+  list.sort(function (a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || (b.addedAt || 0) - (a.addedAt || 0); });
+  if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
+  $("libList").innerHTML = list.length ? '<div class="list">' + list.map(function (g) {
+    var s = gs(g.id);
+    return '<button class="item" data-game="' + esc(g.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.n ? fmtMins(s.mins) + " · " + s.n + " session" + (s.n === 1 ? "" : "s") : g.year ? esc(g.year) : "No sessions yet") + '</small></span><span class="badge s-' + g.status + '">' + ST_NAME[g.status] + "</span></button>";
+  }).join("") + "</div>" : '<div class="empty"><span>No games match.</span></div>';
+}
+$("libChips").addEventListener("click", function (e) { var b = e.target.closest("[data-f]"); if (!b) return; libFilter = b.dataset.f; renderLibrary(); });
+$("libQ").addEventListener("input", renderLibrary);
+
+/* Settings */
+function renderSettings() {
+  if (document.activeElement !== $("rawgKey")) $("rawgKey").value = rawgKeyVal;
+  $("rawgState").textContent = rawgKeyVal ? "RAWG key saved" : "No RAWG key yet";
+  $("weekStart").value = String(settings.weekStart === 1 ? 1 : 0);
+  $("wsState").textContent = "Week starts on " + (settings.weekStart === 1 ? "Monday" : "Sunday");
+  $("dataState").textContent = games.length + " game" + (games.length === 1 ? "" : "s") + " · " + sessions.length + " session" + (sessions.length === 1 ? "" : "s");
+}
+$("weekStart").addEventListener("change", function () {
+  settings.weekStart = Number($("weekStart").value); lsSet("hb-settings", settings);
+  if (cloud) cloud.settings.set({ weekStart: settings.weekStart }, { merge: true }).catch(function () {});
+  renderSettings();
+});
+
+/* ---------- Clicks anywhere: open a game, add a game ---------- */
+document.addEventListener("click", function (e) {
+  var a = e.target.closest("[data-act='add']"); if (a) { openSearch({ kind: "add" }); return; }
+  var g = e.target.closest("[data-game]"); if (g && !e.target.closest("[data-play]")) { e.preventDefault(); openGame(g.dataset.game); return; }
+  var s = e.target.closest("[data-sess]"); if (s) { openLog(null, s.dataset.sess); }
+});
+document.querySelectorAll("dialog").forEach(function (d) {
+  d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+});
+$("addBtn").addEventListener("click", function () { openSearch({ kind: "add" }); });
+
+/* ---------- Status changes ---------- */
+function setStatus(id, st) {
+  var g = gameById(id); if (!g || g.status === st) return;
+  var c = Object.assign({}, g); c.status = st;
+  if (st === "backlog") c.order = backlogList().reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1000;
+  if (st === "finished" && !c.finishedAt) c.finishedAt = todayKey();
+  if (st === "playing" && !c.startedAt) c.startedAt = todayKey();
+  put("games", c); toast(g.name + " → " + ST_NAME[st]);
+}
+
+/* ---------- Game sheet ---------- */
+function openGame(id) { openGameId = id; renderGame(id); if (!$("dlgGame").open) $("dlgGame").showModal(); }
+$("dlgGame").addEventListener("close", function () { openGameId = null; });
+var rmArmed = null;
+function renderGame(id) {
+  var g = gameById(id), body = $("gBody");
+  if (!g) { if ($("dlgGame").open) $("dlgGame").close(); return; }
+  var s = gs(id), list = sessions.filter(function (x) { return x.gameId === id; }).sort(function (a, b) { return b.date.localeCompare(a.date) || (b.start || "").localeCompare(a.start || ""); });
+  var show = body.dataset.all === id ? list : list.slice(0, 12);
+  function fd(k) { return k ? parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) : "—"; }
+  body.innerHTML =
+    '<div class="shead"><span style="flex:1"></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    '<div class="ghero" style="margin-top:-30px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId ? "" : "Not matched on RAWG"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
+    '<div class="seg" role="group" aria-label="Status">' + STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("") + "</div>" +
+    '<div class="stats4"><div class="stat"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></div><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" +
+    '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gMatch">' + (g.rawgId ? "Change cover" : "Find on RAWG") + "</button></div>" +
+    '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="PhantomBladeZero.exe, PBZ"></label>' +
+    '<p class="muted" style="margin:-6px 0 0;font-size:12.5px">How AppCounter names this game. Imports with these names land here. Separate with commas.</p>' +
+    (list.length ? '<h2 style="font-size:15px">Sessions</h2><div class="list" style="background:var(--card2)">' + show.map(function (x) {
+      return '<button class="item" data-sess="' + esc(x.id) + '"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + (x.src === "import" ? " · imported" : "") + '</small></span><span class="num">' + fmtMins(x.mins) + "</span></button>";
+    }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
+    '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
+  body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
+  $("gLog").addEventListener("click", function () { openLog(id); });
+  $("gMatch").addEventListener("click", function () { openSearch({ kind: "link", gameId: id }, g.name); });
+  $("gAlias").addEventListener("change", function () {
+    var c = Object.assign({}, gameById(id)); c.aliases = $("gAlias").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); put("games", c); toast("Saved");
+  });
+  if ($("gAll")) $("gAll").addEventListener("click", function () { body.dataset.all = id; renderGame(id); });
+  $("gRemove").addEventListener("click", function () {
+    if (rmArmed !== id) { rmArmed = id; renderGame(id); setTimeout(function () { if (rmArmed === id) { rmArmed = null; if (openGameId === id) renderGame(id); } }, 4000); return; }
+    rmArmed = null; var name = g.name;
+    delMany("sessions", list.map(function (x) { return x.id; })); delMany("games", [id]);
+    $("dlgGame").close(); toast("Removed " + name);
+  });
+}
+
+/* ---------- Search / add ---------- */
+var srMode = { kind: "add" }, srAs = "backlog", srT = null, srSeq = 0, srItems = [];
+function openSearch(mode, q) {
+  srMode = mode; $("srTitle").textContent = mode.kind === "link" ? "Find the cover" : "Add a game";
+  $("srAs").hidden = mode.kind === "link"; $("srQ").value = q || ""; $("srResults").innerHTML = ""; $("srMsg").textContent = "";
+  if (!$("dlgSearch").open) $("dlgSearch").showModal();
+  $("srQ").focus(); if (q) doSearch();
+  else if (!rawgKeyVal) $("srMsg").textContent = "Add your RAWG key in Settings to search with covers. You can still add a game by name.";
+}
+$("srAs").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (!b) return; srAs = b.dataset.st; $("srAs").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); });
+$("srQ").addEventListener("input", function () { clearTimeout(srT); srT = setTimeout(doSearch, 350); });
+$("srQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(srT); doSearch(); } });
+function manualRow(q) { return srMode.kind === "add" && q ? '<button class="item" data-pick="manual">' + coverHTML({ name: q }) + '<span class="t"><b>Add “' + esc(q) + '”</b><small>Without RAWG data. You can find the cover later.</small></span></button>' : ""; }
+function doSearch() {
+  var q = $("srQ").value.trim(), seq = ++srSeq; srItems = [];
+  if (!q) { $("srResults").innerHTML = ""; $("srMsg").textContent = ""; return; }
+  if (!rawgKeyVal) { $("srResults").innerHTML = manualRow(q); $("srMsg").textContent = "No RAWG key yet, so there's no search. Add the key in Settings."; return; }
+  $("srMsg").textContent = "Searching…";
+  rawg("games", { search: q, page_size: 12, search_precise: "true" }).then(function (r) {
+    if (seq !== srSeq) return;
+    srItems = (r.results || []).map(function (x) { return { rawgId: x.id, name: x.name, year: x.released ? x.released.slice(0, 4) : "", cover: x.background_image || "", platforms: (x.platforms || []).map(function (p) { return p.platform && p.platform.name; }).filter(Boolean).slice(0, 3).join(", ") }; });
+    $("srMsg").textContent = srItems.length ? "" : "No matches on RAWG.";
+    $("srResults").innerHTML = srItems.map(function (x, i) {
+      var have = srMode.kind === "add" && games.find(function (g) { return g.rawgId === x.rawgId; });
+      return '<button class="item" data-pick="' + i + '">' + coverHTML(x) + '<span class="t"><b>' + esc(x.name) + "</b><small>" + esc([x.year, x.platforms].filter(Boolean).join(" · ")) + "</small></span>" + (have ? '<span class="badge s-' + have.status + '">' + ST_NAME[have.status] + "</span>" : "") + "</button>";
+    }).join("") + manualRow(q);
+  }, function (e) {
+    if (seq !== srSeq) return;
+    $("srMsg").textContent = e.message === "badkey" ? "RAWG didn't accept your key. Check it in Settings." : "Couldn't reach RAWG. Check your connection.";
+    $("srResults").innerHTML = manualRow(q);
+  });
+}
+$("srResults").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-pick]"); if (!b) return;
+  var x = b.dataset.pick === "manual" ? { name: $("srQ").value.trim() } : srItems[Number(b.dataset.pick)];
+  if (!x || !x.name) return;
+  if (srMode.kind === "link") {
+    var g = gameById(srMode.gameId); if (!g) return; var c = Object.assign({}, g);
+    if (normName(x.name) !== normName(g.name)) { c.aliases = (c.aliases || []).concat(g.name).filter(function (v, i, a) { return a.indexOf(v) === i; }); }
+    c.name = x.name; c.rawgId = x.rawgId; c.cover = x.cover; c.year = x.year || c.year || "";
+    put("games", c); $("dlgSearch").close(); toast("Cover updated"); return;
+  }
+  var dup = x.rawgId && games.find(function (g) { return g.rawgId === x.rawgId; });
+  if (dup) { $("dlgSearch").close(); openGame(dup.id); return; }
+  var ng = addGame(x, srAs); $("dlgSearch").close(); toast("Added " + ng.name + " to " + ST_NAME[srAs]);
+});
+function addGame(x, status) {
+  var g = { id: newId(), name: x.name, status: status || "backlog", addedAt: Date.now() };
+  if (x.rawgId) g.rawgId = x.rawgId; if (x.cover) g.cover = x.cover; if (x.year) g.year = x.year; if (x.aliases) g.aliases = x.aliases;
+  if (g.status === "backlog") g.order = backlogList().reduce(function (m, b) { return Math.max(m, b.order || 0); }, 0) + 1000;
+  if (g.status === "playing") g.startedAt = todayKey();
+  if (g.status === "finished") g.finishedAt = todayKey();
+  put("games", g); return g;
+}
+
+/* ---------- Log / edit a session ---------- */
+var lgEditing = null;
+function openLog(gameId, sessId, date) {
+  var s = sessId ? sessions.find(function (x) { return x.id === sessId; }) : null;
+  if (sessId && !s) return;
+  if (!games.length) { openSearch({ kind: "add" }); toast("Add a game first"); return; }
+  lgEditing = s ? s.id : null; gameId = s ? s.gameId : gameId;
+  var order = games.slice().sort(function (a, b) { var ra = STATUSES.indexOf(a.status), rb = STATUSES.indexOf(b.status); return ra - rb || a.name.localeCompare(b.name); });
+  if (!gameId) { var pl = order.filter(function (g) { return g.status === "playing"; }).sort(function (a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || ""); }); gameId = (pl[0] || order[0]).id; }
+  $("lgGame").innerHTML = order.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === gameId ? " selected" : "") + ">" + esc(g.name) + (g.status === "playing" ? "" : " (" + ST_NAME[g.status].toLowerCase() + ")") + "</option>"; }).join("");
+  $("lgDate").value = s ? s.date : (date || todayKey()); $("lgDate").max = todayKey();
+  $("lgStart").value = s ? s.start || "" : "";
+  var m = s ? s.mins : 60; $("lgH").value = Math.floor(m / 60); $("lgM").value = m % 60;
+  $("lgTitle").textContent = s ? "Edit session" : "Log a session"; $("lgDel").hidden = !s; $("lgMsg").textContent = "";
+  if (!$("dlgLog").open) $("dlgLog").showModal();
+}
+$("lgForm").addEventListener("input", function () { $("lgMsg").textContent = ""; });
+$("lgForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var gid = $("lgGame").value, date = $("lgDate").value, h = Number($("lgH").value || 0), m = Number($("lgM").value || 0), mins = Math.round(h * 60 + m);
+  if (!gameById(gid)) { $("lgMsg").textContent = "Pick a game."; return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("lgMsg").textContent = "Enter a date."; return; }
+  if (date > todayKey()) { $("lgMsg").textContent = "That date hasn't happened yet."; return; }
+  if (!(mins > 0) || h < 0 || m < 0) { $("lgMsg").textContent = "Enter how long you played."; return; }
+  if (mins > 24 * 60) { $("lgMsg").textContent = "That's more than a day. Split it into sessions."; return; }
+  var old = lgEditing && sessions.find(function (x) { return x.id === lgEditing; });
+  var s = old ? Object.assign({}, old) : { id: newId(), src: "manual", createdAt: Date.now() };
+  s.gameId = gid; s.date = date; s.mins = mins; if ($("lgStart").value) s.start = $("lgStart").value; else delete s.start;
+  put("sessions", s); promote([gid]);
+  $("dlgLog").close(); selDay = date; var d = parseYmd(date); calY = d.getFullYear(); calM = d.getMonth(); renderAll();
+  toast(old ? "Session updated" : "Logged " + fmtMins(mins));
+});
+$("lgDel").addEventListener("click", function () { if (!lgEditing) return; delMany("sessions", [lgEditing]); $("dlgLog").close(); toast("Session deleted"); });
+/* a session on a backlog or paused game means you're playing it */
+function promote(ids) {
+  var ch = []; ids.forEach(function (id) { var g = gameById(id); if (g && (g.status === "backlog" || g.status === "paused")) { var c = Object.assign({}, g); c.status = "playing"; if (!c.startedAt) c.startedAt = todayKey(); ch.push(c); } });
+  putMany("games", ch); return ch.length;
+}
+
+/* ---------- Import sessions ---------- */
+function parseDuration(v) {
+  if (typeof v === "number") return v;
+  var s = String(v || "").trim(); if (!s) return NaN;
+  if (/^\d+(\.\d+)?$/.test(s)) return Number(s);
+  var hms = s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/); if (hms) return Number(hms[1]) * 60 + Number(hms[2]) + (hms[3] ? Number(hms[3]) / 60 : 0);
+  var h = s.match(/(\d+(?:\.\d+)?)\s*h/i), m = s.match(/(\d+)\s*m(?!s)/i), sec = s.match(/(\d+)\s*s/i);
+  if (h || m || sec) return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0) + (sec ? Number(sec[1]) / 60 : 0);
+  return NaN;
+}
+function parseDateTime(dv, tv) {
+  var s = String(dv || "").trim(), date = "", start = "";
+  var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?/);
+  if (iso) { date = iso[1] + "-" + iso[2] + "-" + iso[3]; if (iso[4]) start = pad(iso[4]) + ":" + iso[5]; }
+  else { var dm = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})(?:\s+(\d{1,2}):(\d{2}))?/); if (dm) { var y = dm[3].length === 2 ? "20" + dm[3] : dm[3]; date = y + "-" + pad(dm[2]) + "-" + pad(dm[1]); if (dm[4]) start = pad(dm[4]) + ":" + dm[5]; } }
+  var t = String(tv || "").trim().match(/^(\d{1,2}):(\d{2})/); if (t) start = pad(t[1]) + ":" + t[2];
+  return { date: date, start: start };
+}
+function csvRows(text) {
+  var rows = [], row = [], cur = "", q = false;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(cur); cur = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; } else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (x) { return x.trim(); }); });
+}
+function pick(o, keys) { for (var i = 0; i < keys.length; i++) { var k = Object.keys(o).find(function (x) { return x.toLowerCase().trim() === keys[i]; }); if (k != null && o[k] !== "" && o[k] != null) return o[k]; } return undefined; }
+function parseImport(text) {
+  var raw;
+  var t = text.replace(/^﻿/, "").trim();
+  if (t[0] === "[" || t[0] === "{") { var j = JSON.parse(t); raw = Array.isArray(j) ? j : (j.sessions || j.items || []); }
+  else { var rows = csvRows(t), head = rows.shift() || []; raw = rows.map(function (r) { var o = {}; head.forEach(function (h, i) { o[h] = r[i]; }); return o; }); }
+  var out = [], bad = 0;
+  raw.forEach(function (o) {
+    if (!o || typeof o !== "object") { bad++; return; }
+    var name = pick(o, ["game", "name", "title", "app", "application", "process"]);
+    var dt = parseDateTime(pick(o, ["date", "day", "started", "start_time", "starttime", "datetime"]), pick(o, ["start", "time", "from"]));
+    var secs = pick(o, ["seconds", "secs"]), mins = secs != null ? Number(secs) / 60 : parseDuration(pick(o, ["minutes", "mins", "duration", "length", "played"]));
+    if (!name || !dt.date || !(mins > 0)) { bad++; return; }
+    out.push({ name: String(name).trim(), date: dt.date, start: dt.start, mins: Math.round(mins) });
+  });
+  return { rows: out, bad: bad };
+}
+function matchGame(name) {
+  var n = normName(name); if (!n) return null;
+  return games.find(function (g) { return normName(g.name) === n || (g.aliases || []).some(function (a) { return normName(a) === n; }); }) || null;
+}
+var impData = null;
+$("impFile").addEventListener("change", function () {
+  var f = $("impFile").files[0]; $("impFile").value = ""; if (!f) return;
+  f.text().then(function (text) {
+    var p; try { p = parseImport(text); } catch (e) { $("impMsg").textContent = "Couldn't read that file. Is it JSON or CSV?"; return; }
+    if (!p.rows.length) { $("impMsg").textContent = "No sessions found in that file." + (p.bad ? " " + p.bad + " row" + (p.bad === 1 ? "" : "s") + " were missing a game, date or duration." : ""); return; }
+    $("impMsg").textContent = ""; showImport(p);
+  });
+});
+function showImport(p) {
+  var groups = {};
+  p.rows.forEach(function (r) { var k = normName(r.name); var g = groups[k] || (groups[k] = { key: k, name: r.name, n: 0, mins: 0 }); g.n++; g.mins += r.mins; });
+  var keys = Object.keys(groups).sort(function (a, b) { return groups[b].mins - groups[a].mins; });
+  var opts = games.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+  impData = { rows: p.rows, groups: groups };
+  var unmatched = keys.filter(function (k) { return !matchGame(groups[k].name); }).length;
+  $("imSum").textContent = p.rows.length + " session" + (p.rows.length === 1 ? "" : "s") + " for " + keys.length + " game" + (keys.length === 1 ? "" : "s") + "." + (unmatched ? " Choose where the unknown names go." : "") + (p.bad ? " Skipping " + p.bad + " unreadable row" + (p.bad === 1 ? "" : "s") + "." : "");
+  $("imRows").innerHTML = keys.map(function (k) {
+    var g = groups[k], m = matchGame(g.name);
+    return '<div class="imp-row"><div><b>' + esc(g.name) + "</b><small>" + g.n + " session" + (g.n === 1 ? "" : "s") + " · " + fmtMins(g.mins) + '</small></div><select data-k="' + esc(k) + '" aria-label="Where ' + esc(g.name) + ' goes">' +
+      '<option value="new"' + (m ? "" : " selected") + ">Add as a new game</option><option value=\"skip\">Skip</option>" +
+      opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (m && m.id === o.id ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select></div>";
+  }).join("");
+  $("dlgImport").showModal();
+}
+$("imGo").addEventListener("click", function () {
+  if (!impData) return;
+  var map = {}, newGames = [], aliasUp = {};
+  $("imRows").querySelectorAll("select[data-k]").forEach(function (sel) {
+    var k = sel.dataset.k, g = impData.groups[k], v = sel.value;
+    if (v === "skip") return;
+    if (v === "new") { var x = addGame({ name: g.name }, "playing"); newGames.push(x); map[k] = x.id; return; }
+    map[k] = v; var gm = gameById(v);
+    if (gm && normName(gm.name) !== k && !(gm.aliases || []).some(function (a) { return normName(a) === k; })) { var c = aliasUp[v] || Object.assign({}, gm); c.aliases = (c.aliases || []).concat(g.name); aliasUp[v] = c; }
+  });
+  putMany("games", Object.keys(aliasUp).map(function (k) { return aliasUp[k]; }));
+  var have = {}; sessions.forEach(function (s) { have[s.id] = 1; });
+  var add = [], dup = 0, touched = {};
+  impData.rows.forEach(function (r) {
+    var k = normName(r.name), gid = map[k]; if (!gid) return;
+    var id = "i" + hashId(k + "|" + r.date + "|" + r.start + "|" + r.mins);
+    if (have[id]) { dup++; return; } have[id] = 1;
+    var s = { id: id, gameId: gid, date: r.date, mins: r.mins, src: "import", createdAt: Date.now() }; if (r.start) s.start = r.start;
+    add.push(s); touched[gid] = 1;
+  });
+  putMany("sessions", add);
+  var recent = Object.keys(touched).filter(function (gid) { return add.some(function (s) { return s.gameId === gid && (parseYmd(todayKey()) - parseYmd(s.date)) / 864e5 <= 30; }); });
+  promote(recent);
+  $("dlgImport").close(); impData = null;
+  var msg = "Imported " + add.length + " session" + (add.length === 1 ? "" : "s") + (dup ? " (" + dup + " already here)" : "") + (newGames.length ? ", added " + newGames.length + " game" + (newGames.length === 1 ? "" : "s") : "") + ".";
+  $("impMsg").textContent = msg; toast(msg);
+});
+
+/* ---------- Backup ---------- */
+$("bkDown").addEventListener("click", function () {
+  var blob = new Blob([JSON.stringify({ app: "hitbox", v: 1, at: new Date().toISOString(), games: games, sessions: sessions }, null, 1)], { type: "application/json" });
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "hitbox-backup-" + todayKey() + ".json"; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); $("bkMsg").textContent = "Backup downloaded.";
+});
+$("bkFile").addEventListener("change", function () {
+  var f = $("bkFile").files[0]; $("bkFile").value = ""; if (!f) return;
+  f.text().then(function (text) {
+    var j; try { j = JSON.parse(text); } catch (e) { j = null; }
+    if (!j || j.app !== "hitbox" || !Array.isArray(j.games) || !Array.isArray(j.sessions)) { $("bkMsg").textContent = "That isn't a Hitbox backup."; return; }
+    var okG = j.games.filter(function (g) { return g && g.id && g.name && STATUSES.indexOf(g.status) >= 0; }), okS = j.sessions.filter(function (s) { return s && s.id && s.gameId && s.date && s.mins > 0; });
+    putMany("games", okG.map(clean)); putMany("sessions", okS.map(clean));
+    $("bkMsg").textContent = "Restored " + okG.length + " games and " + okS.length + " sessions. Anything already here was kept.";
+  });
+});
+
+/* ---------- Theme ---------- */
+(function themeToggle() {
+  var root = document.documentElement, btn = $("themeBtn"), meta = document.querySelector('meta[name="theme-color"]');
+  var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+  function current() { return root.getAttribute("data-theme") || (mq && mq.matches ? "dark" : "light"); }
+  var SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>';
+  var MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>';
+  function paint() { var t = current(); btn.innerHTML = t === "dark" ? SUN : MOON; btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme"); if (meta) meta.setAttribute("content", t === "dark" ? "#0e0d14" : "#f4f3f7"); }
+  btn.addEventListener("click", function () { var n = current() === "dark" ? "light" : "dark"; root.setAttribute("data-theme", n); try { localStorage.setItem("hb-theme", n); } catch (e) {} paint(); });
+  if (mq && mq.addEventListener) mq.addEventListener("change", paint);
+  paint();
+})();
+
+/* ---------- Start ---------- */
+(function start() {
+  var t = null; try { t = localStorage.getItem("hb-tab"); } catch (e) {}
+  setView(["cal", "backlog", "library", "settings"].indexOf(t) >= 0 ? t : "cal");
+  setPend(); renderSyncUI(null); startSync();
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+  /* the calendar's "today" moves at midnight */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { statsCache = null; renderAll(); } });
+})();
+</script>
+</body>
+</html>
