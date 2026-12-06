@@ -23,7 +23,8 @@
   --bg: #e9dcc0; --card: #f4ead3; --card2: #e0d1ae; --ink: #3b2f22; --muted: #7d6c55; --line: rgba(59,47,34,.2);
   --acc: #2f6b5e; --acc-ink: #f4ead3; --acc-soft: rgba(47,107,94,.13); --pin: #a8402f;
   --fog: #e2d5b8; --h1: #cdd0a0; --h2: #a3bb8b; --h3: #6f9a7a; --h4: #2f6b5e;
-  --playing: #2f6b5e; --started: #5d9a2c; --infinite: #2c6a86; --paused: #a8701f; --backlog: #7d6c55; --wishlist: #8a4f7d; --finished: #3d5a8a; --dropped: #a8402f;
+  --playing: #1b8f86; --started: #76a832; --infinite: #2f6db5; --paused: #d9661f; --backlog: #8c7b66; --wishlist: #a1458a; --finished: #c4952a; --dropped: #a8302a;
+  --tw: rgba(255,255,255,.34); --tk: rgba(59,47,34,.09);
   --contour: rgba(59,47,34,.07); --shadow: 0 1px 0 rgba(59,47,34,.08), 0 6px 18px rgba(59,47,34,.10);
   color-scheme: light;
   --f: "Spectral", Georgia, "Times New Roman", serif; --mono: "Spectral", Georgia, serif; --display: "IM Fell English", Georgia, serif; --sc: "IM Fell English SC", Georgia, serif;
@@ -33,7 +34,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
   --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
   --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-  --playing: #8fcdb2; --started: #a6d977; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
+  --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22);
   --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -42,7 +43,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
     --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
     --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-    --playing: #8fcdb2; --started: #a6d977; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
+    --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22);
     --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -139,7 +140,7 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .cd.sel.has-f { --ring: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--finished); }
 @media (prefers-reduced-motion: no-preference) { .cd { transition: transform .18s cubic-bezier(.2,.9,.3,1.3), box-shadow .18s; } }
 .cd .dots { position: absolute; left: 6px; right: 6px; bottom: 5px; display: flex; gap: 2px; }
-.cd .dots i { flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--c, currentColor); box-shadow: 0 0 0 1.2px var(--card); }
+.cd .dots i { flex: 0 0 7px; height: 7px; border-radius: 50%; background: var(--c, currentColor); box-shadow: 0 0 0 1.2px var(--card); }
 .legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); justify-content: flex-end; }
 .legend { font: 13px var(--sc); }
 .cd .ev { position: absolute; bottom: 3px; right: 3px; display: flex; gap: 2px; }
@@ -148,12 +149,15 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .ev-s { color: var(--started); } .ev-f { color: var(--finished); }
 .cd.has-f { --ring: inset 0 0 0 2px var(--finished); }
 .evline { font-size: 14px; color: var(--muted); margin: -6px 0 0; }
-.item.lg { background: color-mix(in srgb, var(--c) 22%, var(--card)); border-top-color: color-mix(in srgb, var(--c) 30%, var(--line)); }
-.item.lg:hover, div.item.lg:hover { background: color-mix(in srgb, var(--c) 30%, var(--card)); }
+.item.lg { background: var(--tex, none), color-mix(in srgb, var(--c) 22%, var(--card)); border-top-color: color-mix(in srgb, var(--c) 30%, var(--line));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent); }
+.item.lg:hover, div.item.lg:hover { background: var(--tex, none), color-mix(in srgb, var(--c) 30%, var(--card)); }
 .item.lg small { color: color-mix(in srgb, var(--c) 35%, var(--ink)); }
 .item.lg .btn.sm { background: color-mix(in srgb, var(--card) 85%, transparent); }
-.item.lg .lgtag { font: 13px var(--sc); color: var(--c); display: block; line-height: 1.2; }
-.item .evtag { font: 13px var(--sc); color: var(--c); display: inline-flex; align-items: center; gap: 5px; }
+.item.lg .lgtag { font: 13px var(--sc); color: color-mix(in srgb, var(--c) 75%, var(--ink)); display: flex; align-items: center; gap: 5px; line-height: 1.2; }
+.item.lg .lgtag::before { content: ""; width: 10px; height: 10px; border-radius: 2px; flex: 0 0 auto; display: inline-block;
+  background: var(--tex, none), color-mix(in srgb, var(--c) 45%, var(--card)); box-shadow: inset 0 0 0 1px var(--c); }
+.item .evtag { font: 13px var(--sc); color: color-mix(in srgb, var(--c) 75%, var(--ink)); display: inline-flex; align-items: center; gap: 5px; }
 .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--fog); box-shadow: 1px 1px 0 rgba(43,31,18,.35), 2px 2px 0 rgba(43,31,18,.25); margin-right: 2px; }
 .dayhead { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
@@ -219,7 +223,17 @@ div.item:hover { background: transparent; }
 .tile .st { position: absolute; right: 6px; bottom: 6px; z-index: 1; font: 12px var(--sc); padding: 0 7px; border-radius: 4px; background: var(--card); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 /* status badges and pickers */
 .badge { font: 13.5px var(--sc); padding: 1px 9px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
-.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-infinite { --c: var(--infinite); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
+.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-infinite { --c: var(--infinite); } .s-started { --c: var(--started); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
+/* light map-legend patterns, inked in each status's own colour: dots, forest stripes, waves, dune lines, cross-hatch, scattered stars, a clean wash, embers */
+.s-started, .s-playing, .s-infinite, .s-paused, .s-backlog, .s-wishlist, .s-finished, .s-dropped { --ink-c: color-mix(in srgb, var(--c) 30%, transparent); }
+.s-started { --tex: radial-gradient(circle, var(--ink-c) 1.1px, transparent 1.5px) 0 0/7px 7px; }
+.s-playing { --tex: repeating-linear-gradient(60deg, var(--ink-c) 0 1.2px, transparent 1.2px 7px); }
+.s-infinite { --tex: repeating-radial-gradient(circle at 50% 160%, transparent 0 7px, color-mix(in srgb, var(--c) 20%, transparent) 7px 8px); }
+.s-paused { --tex: repeating-linear-gradient(0deg, var(--ink-c) 0 1.2px, transparent 1.2px 6px); }
+.s-backlog { --tex: repeating-linear-gradient(45deg, var(--ink-c) 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, var(--ink-c) 0 1px, transparent 1px 7px); }
+.s-wishlist { --tex: radial-gradient(circle, var(--ink-c) 1px, transparent 1.5px) 0 0/12px 12px, radial-gradient(circle, var(--ink-c) .8px, transparent 1.3px) 6px 6px/12px 12px; }
+.s-finished { --tex: linear-gradient(160deg, var(--tw), transparent 60%); }
+.s-dropped { --tex: repeating-linear-gradient(-45deg, var(--ink-c) 0 2px, transparent 2px 9px); }
 .seg { display: flex; gap: 4px; background: var(--card2); padding: 4px; border-radius: 8px; flex-wrap: wrap; }
 .seg button { flex: 1 1 22%; border: 0; background: transparent; border-radius: 5px; padding: 6px 8px; font: 15px var(--sc); color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--c, var(--ink)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
@@ -835,7 +849,7 @@ function renderDay() {
   var evs = [];
   games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay) evs.push({ g: g, f: 1 }); });
   var evHtml = evs.map(function (x) {
-    return '<button class="item lg" style="--c:var(' + (x.f ? "--finished" : "--started") + ')" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CHECK_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
+    return '<button class="item lg ' + (x.f ? (x.g.status === "dropped" ? "s-dropped" : "s-finished") : "s-started") + '" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CHECK_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
   }).join("");
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
