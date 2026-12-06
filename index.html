@@ -237,6 +237,7 @@ div.item:hover { background: transparent; }
 .rb-ecg .rb-hit:hover { fill: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-tip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 8px 11px; display: flex; flex-direction: column; gap: 1px; max-width: 240px; box-shadow: 0 8px 22px rgba(0,0,0,.3); font-size: 13px; line-height: 1.35; }
 .rb-tip b { font: 400 16px var(--display); } .rb-tip .rt-tot { font-weight: 600; font-variant-numeric: lining-nums; } .rb-tip small { opacity: .85; font-variant-numeric: lining-nums; }
+.rb-tip .rt-mk { display: flex; align-items: center; gap: 5px; font-weight: 600; } .rb-tip .rt-mk svg { width: 13px; height: 13px; }
 .rbjump { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .rbjump:hover { background: var(--card); box-shadow: 0 0 0 2px var(--c); }
 .rb-row.flash { animation: rbflash 1.8s ease-out; border-radius: 8px; }
@@ -998,9 +999,9 @@ function renderRibbons() {
     var line = b > a || fl || fr ? '<span class="rb-line' + (fl ? " fade-l" : "") + (fr ? " fade-r" : "") + '" style="left:' + (x(a) + w / 2) + "%;width:" + ((b - a) / days * 100) + '%"></span>' : "";
     var bars = Object.keys(r.days).map(function (d) {
       var e = r.days[d], hgt = e.nt ? 12 : Math.round(8 + (e.m / maxM) * 24), key = pre + pad(d);
-      return '<button class="rb-bar' + (e.nt ? " nt" : "") + '" data-day="' + key + '" data-gid="' + esc(g.id) + '" style="left:calc(' + x(d) + "% + 1px);width:calc(" + w + '% - 2px);height:' + hgt + 'px" aria-label="' + esc(g.name + ", " + dayName(key) + ", " + (e.nt ? "time not logged" : fmtMins(e.m))) + '"></button>';
+      return '<button class="rb-bar' + (e.nt ? " nt" : "") + '" data-day="' + key + '" data-gid="' + esc(g.id) + '" style="left:calc(' + x(d) + "% + 1px);width:calc(" + w + '% - 2px);height:' + hgt + 'px" aria-label="' + esc(g.name + ", " + dayName(key) + ", " + (e.nt ? "time not logged" : fmtMins(e.m)) + (Number(d) === r.fD ? ", " + (g.status === "dropped" ? "dropped" : "finished") : "")) + '"></button>';
     }).join("");
-    var mk = (r.sD ? '<span class="rb-mk s" style="left:' + (x(r.sD) + w / 2) + '%"><i>' + FLAG_SVG + "</i></span>" : "") + (r.fD ? '<span class="rb-mk f" style="left:' + (x(r.fD) + w / 2) + '%;top:auto;bottom:-2px"><i>' + CHECK_SVG + "</i></span>" : "");
+    var mk = (r.sD ? '<span class="rb-mk s" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.sD) + '" style="left:' + (x(r.sD) + w / 2) + '%"><i>' + FLAG_SVG + "</i></span>" : "") + (r.fD ? '<span class="rb-mk f" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.fD) + '" style="left:' + (x(r.fD) + w / 2) + '%;top:auto;bottom:-2px"><i>' + CHECK_SVG + "</i></span>" : "");
     return '<div class="rb-row s-' + cls + '"><div class="rb-head"><button class="rb-name" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + '</b></button><span class="rb-tot">' + (r.mins ? fmtHours(r.mins) : "") + '</span></div><div class="rb-tr">' + wk + nowM + line + bars + mk + "</div></div>";
   }).join("") + pulseHTML(inf, days, pre, maxM);
 }
@@ -1028,7 +1029,9 @@ function pulseHTML(inf, days, pre, maxM) {
     var ss = sessions.filter(function (s) { return s.gameId === gid && s.date === day; }).sort(function (a, b) { return (a.start || "99").localeCompare(b.start || "99"); });
     var tot = ss.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
     tip.innerHTML = "<b>" + esc(g.name) + "</b><span>" + esc(parseYmd(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })) + "</span>" +
-      '<span class="rt-tot">' + (tot ? fmtMins(tot) + " played" : "Time not logged") + "</span>" +
+      (g.finishedAt === day && g.status !== "infinite" ? '<span class="rt-mk">' + CHECK_SVG + (g.status === "dropped" ? "Dropped" : "Finished") + "</span>" : "") +
+      (g.startedAt === day ? '<span class="rt-mk">' + FLAG_SVG + "Started</span>" : "") +
+      (ss.length ? '<span class="rt-tot">' + (tot ? fmtMins(tot) + " played" : "Time not logged") + "</span>" : "") +
       ss.map(function (s) { return "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) + " · " + fmtMins(s.mins) : "No start time · " + fmtMins(s.mins)) + "</small>"; }).join("");
     tip.hidden = false; place(x, y);
   }
