@@ -153,31 +153,23 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .pcard b { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pcard small { color: var(--muted); font-size: 12px; }
 
-/* home: hero and up next */
-.hero { border: 1px solid var(--line); background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
-.hero .art { position: relative; display: block; width: 100%; aspect-ratio: 16/8; border: 0; padding: 0; background: var(--card2); cursor: pointer; overflow: hidden; }
-.hero .art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: sepia(.18) saturate(.9); }
-.hero .art .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 64px var(--display); color: #f4ead3; }
-.hero .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(27,20,12,.78)); }
-.hero .cap { position: absolute; left: 16px; right: 16px; bottom: 12px; z-index: 1; text-align: left; color: #f4ead3; }
-.hero .cap small { font: 14px var(--sc); opacity: .85; display: block; }
-.hero .cap b { font: 400 30px/1.1 var(--display); display: block; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
-.hero .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
-.hero .facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; }
-.hero .facts span { color: var(--muted); }
-.hero .facts b { color: var(--ink); font-weight: 600; font-variant-numeric: lining-nums; }
-.others { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.mini { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card2); border-radius: 8px; padding: 4px 10px 4px 4px; max-width: 200px; }
-.mini .cv { width: 28px; height: 36px; }
-.mini span { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 6px; margin: -6px -2px 0; scroll-snap-type: x proximity; }
-.strip .nx { position: relative; flex: 0 0 132px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; overflow: hidden; padding: 0; text-align: left; box-shadow: var(--shadow); scroll-snap-align: start; }
-.strip .nx .art { display: flex; align-items: center; justify-content: center; aspect-ratio: 16/10; background: var(--card2); font: 26px var(--display); color: #f4ead3; border-bottom: 1px solid var(--line); }
-.strip .nx .art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.18) saturate(.9); }
-.strip .nx b { display: block; padding: 6px 8px 8px; font-weight: 600; font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
-.strip .nx i { position: absolute; top: 6px; left: 6px; z-index: 1; font: 600 13px var(--f); font-style: normal; font-variant-numeric: lining-nums; background: var(--pin); color: #f4ead3; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-.strip .empty { flex: 1; }
-.sech .btn { font-size: 13px; }
+/* games wall */
+.wsec { display: flex; flex-direction: column; gap: 10px; }
+.wsec + .wsec { margin-top: 10px; }
+.wsec .sech { margin: 0; }
+.wsec .sech .btn { margin-left: auto; }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 9px; }
+.wall.big { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.tile { position: relative; border: 0; background: transparent; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.tile .art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3/4; border-radius: 6px; overflow: hidden; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 30px var(--display); color: #f4ead3; }
+.wall.big .tile .art { aspect-ratio: 16/10; }
+.tile .art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.18) saturate(.9); }
+.tile:hover .art { border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+.tile b { font-weight: 600; font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wall.big .tile b { font-size: 15px; -webkit-line-clamp: 1; }
+.tile small { color: var(--muted); font-size: 12.5px; margin-top: -3px; font-variant-numeric: lining-nums; }
+.tile .pinn { position: absolute; top: 6px; left: 6px; z-index: 1; font: 600 13px var(--f); font-variant-numeric: lining-nums; background: var(--pin); color: #f4ead3; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.tile .st { position: absolute; right: 6px; bottom: 6px; z-index: 1; font: 12px var(--sc); padding: 0 7px; border-radius: 4px; background: var(--card); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 /* status badges and pickers */
 .badge { font: 13.5px var(--sc); padding: 1px 9px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
 .s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
@@ -259,11 +251,15 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
 <div id="banner" class="banner" hidden><span>Sign in to keep your log on every device.</span><button id="bannerSignIn" class="btn sm pri">Sign in with Google</button><button id="bannerLater" class="btn sm">Later</button><span id="bannerMsg" class="msg" style="flex-basis:100%"></span></div>
 
 <main>
-<section id="view-cal" class="view" aria-labelledby="calTitle">
-  <div id="hero"></div>
-  <div class="sech"><h2>Up next</h2><span id="upN" class="num muted"></span><button class="btn sm" data-go="backlog" style="margin-left:auto">See all</button></div>
-  <div id="upNext" class="strip"></div>
-  <div class="calhead" style="margin-top:6px">
+<section id="view-library" class="view">
+  <div class="calhead"><h1>Games</h1><span id="libCount" class="num muted"></span></div>
+  <input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games">
+  <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
+  <div id="libList"></div>
+</section>
+
+<section id="view-cal" class="view" aria-labelledby="calTitle" hidden>
+<div class="calhead">
     <button id="calPrev" class="ib" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <h1 id="calTitle"></h1>
     <button id="calToday" class="btn sm" hidden>Today</button>
@@ -275,7 +271,6 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <div class="legend" aria-hidden="true">Fog <i></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Explored</div>
   <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
   <div id="dayList"></div>
-  <p id="pausedLine" class="muted" style="margin:0;font-size:14px"></p>
 </section>
 
 <section id="view-backlog" class="view" hidden>
@@ -285,12 +280,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <div id="blEmpty" class="empty" hidden><span>Your backlog is empty.</span><button class="btn sm pri" data-act="add">Add a game</button></div>
 </section>
 
-<section id="view-library" class="view" hidden>
-  <div class="calhead"><h1>Library</h1><span id="libCount" class="num muted"></span></div>
-  <input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games">
-  <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
-  <div id="libList"></div>
-</section>
+
 
 <section id="view-settings" class="view" hidden>
   <h1>Settings</h1>
@@ -339,9 +329,9 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
 </main>
 
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="cal" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/></svg>Home</button>
+  <button data-tab="library" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Games</button>
+  <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>Calendar</button>
   <button data-tab="backlog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>Backlog</button>
-  <button data-tab="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Library</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
 
@@ -413,7 +403,7 @@ var ST_NAME = { playing: "Playing", paused: "Paused", backlog: "Backlog", finish
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
 var settings = lsGet("hb-settings", { weekStart: 0 });
 var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; } catch (e) {}
-var view = "cal", calY = new Date().getFullYear(), calM = new Date().getMonth(), selDay = todayKey();
+var view = "library", calY = new Date().getFullYear(), calM = new Date().getMonth(), selDay = todayKey();
 var libFilter = "all", openGameId = null, statsCache = null;
 var cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false, bannerLater = false;
 var COL = {
@@ -684,7 +674,7 @@ $("rawgTest").addEventListener("click", function () {
 
 /* ---------- Views ---------- */
 function setView(v) {
-  view = v; try { localStorage.setItem("hb-tab", v); } catch (e) {}
+  view = v; try { localStorage.setItem("hb-tab2", v); } catch (e) {}
   ["cal", "backlog", "library", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
   document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); window.scrollTo(0, 0);
@@ -724,7 +714,6 @@ function renderCal() {
   var top = Object.keys(perGame).sort(function (a, b) { return perGame[b] - perGame[a]; })[0], tg = top && gameById(top);
   $("calSum").innerHTML = '<div class="stat"><b>' + fmtHours(monthMins) + '</b><small>played</small></div><div class="stat"><b>' + Object.keys(byDay).length + '</b><small>days</small></div><div class="stat" style="min-width:0"><b style="font:700 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0">' + (tg ? esc(tg.name) : "—") + "</b><small>most played</small></div>";
   renderDay();
-  renderPlaying();
 }
 function renderDay() {
   $("dayTitle").textContent = dayName(selDay);
@@ -737,30 +726,7 @@ function renderDay() {
     return '<button class="item" data-sess="' + esc(s.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : "") + '</small></span><span class="num">' + fmtMins(s.mins) + "</span></button>";
   }).join("") + "</div>";
 }
-function renderPlaying() {
-  var pl = games.filter(function (g) { return g.status === "playing"; }).sort(function (a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || a.name.localeCompare(b.name); });
-  var hero = pl[0], el = $("hero");
-  if (!hero) {
-    el.innerHTML = '<div class="empty"><span>Nothing on the go. Pick something from your backlog, or add a game.</span><button class="btn sm pri" data-act="add">Add a game</button></div>';
-  } else {
-    var s = gs(hero.id), today = sessions.filter(function (x) { return x.gameId === hero.id && x.date === todayKey(); }).reduce(function (a, x) { return a + (x.mins || 0); }, 0);
-    el.innerHTML = '<div class="hero"><button class="art" data-game="' + esc(hero.id) + '" aria-label="Open ' + esc(hero.name) + '">' +
-      (hero.cover ? '<img src="' + esc(thumb(hero.cover)) + '" alt="">' : '<span class="ph" style="background:hsl(' + hueOf(hero.name) + ' 28% 40%)">' + esc(initials(hero.name)) + "</span>") +
-      '<span class="cap"><small>Now playing</small><b>' + esc(hero.name) + "</b></span></button>" +
-      '<div class="body"><div class="facts">' + (today ? "<span><b>" + fmtMins(today) + "</b> today</span>" : "<span>" + relDay(s.last).replace(/^./, function (c) { return c.toUpperCase(); }) + "</span>") +
-      "<span><b>" + (s.mins ? fmtMins(s.mins) : "0m") + "</b> in total</span><span><b>" + s.n + "</b> session" + (s.n === 1 ? "" : "s") + "</span></div>" +
-      '<div class="row-btns"><button class="btn pri" data-log="' + esc(hero.id) + '">Log session</button><button class="btn" data-game="' + esc(hero.id) + '">Details</button></div>' +
-      (pl.length > 1 ? '<div class="others" aria-label="Also playing">' + pl.slice(1).map(function (g) { return '<button class="mini" data-game="' + esc(g.id) + '">' + coverHTML(g) + "<span>" + esc(g.name) + "</span></button>"; }).join("") + "</div>" : "") +
-      "</div></div>";
-  }
-  var bl = backlogList();
-  $("upN").textContent = bl.length ? bl.length : "";
-  $("upNext").innerHTML = bl.length ? bl.slice(0, 8).map(function (g, i) {
-    return '<button class="nx" data-game="' + esc(g.id) + '"><i>' + (i + 1) + "</i>" + (g.cover ? '<span class="art"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"></span>' : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name)) + "</span>") + "<b>" + esc(g.name) + "</b></button>";
-  }).join("") : '<div class="empty"><span>Your backlog is empty.</span><button class="btn sm" data-act="add">Add a game</button></div>';
-  var pz = games.filter(function (g) { return g.status === "paused"; });
-  $("pausedLine").innerHTML = pz.length ? "Paused: " + pz.map(function (g) { return '<a href="#" data-game="' + esc(g.id) + '">' + esc(g.name) + "</a>"; }).join(", ") : "";
-}
+
 $("calGrid").addEventListener("click", function (e) { var b = e.target.closest(".cd[data-d]"); if (!b) return; selDay = b.dataset.d; renderCal(); });
 $("calPrev").addEventListener("click", function () { calM--; if (calM < 0) { calM = 11; calY--; } renderCal(); });
 $("calNext").addEventListener("click", function () { calM++; if (calM > 11) { calM = 0; calY++; } renderCal(); });
@@ -816,20 +782,47 @@ function saveBacklogOrder(ids) {
 })();
 
 /* Library */
+var FILTERS = ["all", "playing", "backlog", "paused", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", backlog: "Up next", paused: "Paused", finished: "Finished", dropped: "Dropped" };
+function tileHTML(g, o) {
+  o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
+  return '<button class="tile" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
+    (g.cover ? '<span class="art"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy">' : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
+    (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + "</span><b>" + esc(g.name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>";
+}
+function byLast(a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || (b.addedAt || 0) - (a.addedAt || 0); }
+function byFinished(a, b) { return (b.finishedAt || gs(b.id).last || "").localeCompare(a.finishedAt || gs(a.id).last || ""); }
+var wallOpen = {};
+function wallSection(key, title, list, o) {
+  if (!list.length) return "";
+  var lim = o.limit && !wallOpen[key] ? o.limit : list.length, more = list.length - lim;
+  return '<section class="wsec" aria-label="' + esc(title) + '"><div class="sech"><h2>' + esc(title) + '</h2><span class="num muted">' + list.length + "</span>" +
+    (o.go ? '<button class="btn sm" data-go="' + o.go + '">' + o.goTxt + "</button>" : more > 0 ? '<button class="btn sm" data-more="' + key + '">Show all</button>' : "") +
+    '</div><div class="wall' + (o.big ? " big" : "") + '">' + list.slice(0, lim).map(function (g, i) { return tileHTML(g, { pin: o.pins ? i + 1 : 0 }); }).join("") + "</div></section>";
+}
 function renderLibrary() {
   var q = normName($("libQ").value), counts = { all: games.length };
   STATUSES.forEach(function (s) { counts[s] = 0; }); games.forEach(function (g) { counts[g.status] = (counts[g.status] || 0) + 1; });
   $("libCount").textContent = games.length ? games.length + " game" + (games.length === 1 ? "" : "s") : "";
-  $("libChips").innerHTML = ["all"].concat(STATUSES).map(function (s) {
-    return '<button data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + (s === "all" ? "All" : ST_NAME[s]) + '<span class="n">' + (counts[s] || 0) + "</span></button>";
+  $("libChips").innerHTML = FILTERS.map(function (s) {
+    return '<button data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
   }).join("");
-  var list = games.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0); });
-  list.sort(function (a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || (b.addedAt || 0) - (a.addedAt || 0); });
   if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
-  $("libList").innerHTML = list.length ? '<div class="list">' + list.map(function (g) {
-    var s = gs(g.id);
-    return '<button class="item" data-game="' + esc(g.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.n ? fmtMins(s.mins) + " · " + s.n + " session" + (s.n === 1 ? "" : "s") : g.year ? esc(g.year) : "No sessions yet") + '</small></span><span class="badge s-' + g.status + '">' + ST_NAME[g.status] + "</span></button>";
-  }).join("") + "</div>" : '<div class="empty"><span>No games match.</span></div>';
+  if (libFilter === "all" && !q) {
+    var by = {}; STATUSES.forEach(function (s) { by[s] = []; }); games.forEach(function (g) { (by[g.status] = by[g.status] || []).push(g); });
+    var cutoff = ymd(new Date(Date.now() - 120 * 864e5)), fin = by.finished.slice().sort(byFinished), recent = fin.filter(function (g) { return (g.finishedAt || gs(g.id).last || "") >= cutoff; });
+    var h = wallSection("playing", "Playing", by.playing.slice().sort(byLast), { big: true }) +
+      wallSection("backlog", "Up next", backlogList(), { limit: 8, pins: true, go: "backlog", goTxt: "Reorder" }) +
+      wallSection("paused", "Paused", by.paused.slice().sort(byLast), { limit: 8 }) +
+      wallSection("finished", recent.length ? "Recently finished" : "Finished", recent.length ? recent : fin, { limit: 8 }) +
+      (recent.length && fin.length > recent.length ? wallSection("older", "Finished earlier", fin.slice(recent.length), { limit: 8 }) : "") +
+      wallSection("dropped", "Dropped", by.dropped.slice().sort(byLast), { limit: 8 });
+    if (!by.playing.length) h = '<div class="empty"><span>Nothing marked as playing.</span>' + (by.backlog.length ? '<button class="btn sm" data-play="' + esc(backlogList()[0].id) + '">Start ' + esc(backlogList()[0].name) + "</button>" : '<button class="btn sm pri" data-act="add">Add a game</button>') + "</div>" + h;
+    $("libList").innerHTML = h; return;
+  }
+  var list = games.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
+  if (libFilter === "backlog") { var order = backlogList().map(function (g) { return g.id; }); list.sort(function (a, b) { return order.indexOf(a.id) - order.indexOf(b.id); }); }
+  else if (libFilter === "finished") list.sort(byFinished); else list.sort(byLast);
+  $("libList").innerHTML = list.length ? '<div class="wall">' + list.map(function (g, i) { return tileHTML(g, { badge: libFilter === "all", pin: libFilter === "backlog" ? i + 1 : 0 }); }).join("") + "</div>" : '<div class="empty"><span>No games match.</span></div>';
 }
 $("libChips").addEventListener("click", function (e) { var b = e.target.closest("[data-f]"); if (!b) return; libFilter = b.dataset.f; renderLibrary(); });
 $("libQ").addEventListener("input", renderLibrary);
@@ -853,6 +846,8 @@ document.addEventListener("click", function (e) {
   var a = e.target.closest("[data-act='add']"); if (a) { openSearch({ kind: "add" }); return; }
   var lg = e.target.closest("[data-log]"); if (lg) { openLog(lg.dataset.log); return; }
   var go = e.target.closest("[data-go]"); if (go) { setView(go.dataset.go); return; }
+  var mo = e.target.closest("[data-more]"); if (mo) { wallOpen[mo.dataset.more] = 1; renderLibrary(); return; }
+  var pl = e.target.closest("#libList [data-play]"); if (pl) { setStatus(pl.dataset.play, "playing"); return; }
   var g = e.target.closest("[data-game]"); if (g && !e.target.closest("[data-play]")) { e.preventDefault(); openGame(g.dataset.game); return; }
   var s = e.target.closest("[data-sess]"); if (s) { openLog(null, s.dataset.sess); }
 });
@@ -1136,8 +1131,8 @@ $("bkFile").addEventListener("change", function () {
 
 /* ---------- Start ---------- */
 (function start() {
-  var t = null; try { t = localStorage.getItem("hb-tab"); } catch (e) {}
-  setView(["cal", "backlog", "library", "settings"].indexOf(t) >= 0 ? t : "cal");
+  var t = null; try { t = localStorage.getItem("hb-tab2"); } catch (e) {}
+  setView(["cal", "backlog", "library", "settings"].indexOf(t) >= 0 ? t : "library");
   setPend(); renderSyncUI(null); startSync();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
   /* the calendar's "today" moves at midnight */
