@@ -223,6 +223,14 @@ div.item:hover { background: transparent; }
 .rb-line { position: absolute; top: 50%; height: 2px; transform: translateY(-50%); background: var(--c); opacity: .45; border-radius: 2px; }
 .rb-line.fade-l { background: linear-gradient(90deg, transparent, var(--c) 30%); }
 .rb-line.fade-r { background: linear-gradient(90deg, var(--c) 70%, transparent); }
+.rb-line.cool { background: none; height: 0; border-top: 2px dotted var(--c); opacity: .5; transform: translateY(-1px); }
+.rb-line.cool.fade-r { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
+.rb-line.cool.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
+.rb-quiet-h h2 { white-space: nowrap; }
+.rb-row.quiet .rb-tr, .rb-row.quiet .rb-name, .rb-row.quiet .rb-tot { opacity: .5; filter: grayscale(.85); }
+.rb-q { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.rb-q button { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.rb-q button:hover { box-shadow: 0 0 0 2px var(--c); }
 .rb-bar { position: absolute; top: 50%; transform: translateY(-50%); border: 0; padding: 0; border-radius: 3px; background: var(--c); box-shadow: 0 1px 0 rgba(0,0,0,.15); min-height: 6px; }
 .rb-bar.nt { background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--c); }
 .rb-bar:hover { filter: brightness(1.1); outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -982,7 +990,13 @@ function renderRibbons() {
     if (inS) { var sd = Number(g.startedAt.slice(8)); r.sD = sd; r.firstD = Math.min(r.firstD, sd); r.lastD = Math.max(r.lastD, sd); }
     if (inF) { var fd = Number(g.finishedAt.slice(8)); r.fD = fd; r.firstD = Math.min(r.firstD, fd); r.lastD = Math.max(r.lastD, fd); }
   });
+  var isCur = t.indexOf(pre) === 0;
+  /* this month: every game marked Playing gets a row, so the ones that went quiet still show up */
+  if (isCur) games.forEach(function (g) { if (g.status === "playing" && !rows[g.id]) { var r = row(g); r.firstD = 1; r.lastD = 1; } });
   var all = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return a.firstD - b.firstD || b.mins - a.mins; });
+  var QUIET = 14, COOL = 7;
+  function lastPlay(g) { return gs(g.id).last || g.startedAt || ""; }
+  function quietDays(g) { var L = lastPlay(g), k = g.keptAt && g.keptAt > L ? g.keptAt : L; return L ? Math.round((parseYmd(t) - parseYmd(k)) / 864e5) : 0; }
   var list = all.filter(function (r) { return r.g.status !== "infinite"; }), inf = all.filter(function (r) { return r.g.status === "infinite" && Object.keys(r.days).length; });
   var maxM = list.reduce(function (m, r) { return Object.keys(r.days).reduce(function (mm, d) { return Math.max(mm, r.days[d].m); }, m); }, 60);
   var tot = all.reduce(function (a, r) { return a + r.mins; }, 0), nG = list.length + inf.length;
@@ -990,20 +1004,32 @@ function renderRibbons() {
   if (!nG) { $("rbList").innerHTML = '<div class="empty"><span>No games this month.</span></div>'; return; }
   var wk = ""; for (var d = 1; d <= days; d++) { var dw = new Date(calY, calM, d).getDay(); if (dw === 5 || dw === 6) wk += '<span class="rb-we" style="left:' + x(d) + "%;width:" + w + '%"></span>'; }
   var nowM = t.indexOf(pre) === 0 ? '<span class="now" style="left:' + (x(Number(t.slice(8))) + w / 2) + '%"></span>' : "";
-  $("rbList").innerHTML = list.map(function (r) {
+  var quiet = isCur ? list.filter(function (r) { return r.g.status === "playing" && quietDays(r.g) >= QUIET; }) : [];
+  list = list.filter(function (r) { return quiet.indexOf(r) < 0; });
+  function rowHTML(r, isQ) {
     var g = r.g, cls = ["playing", "infinite", "finished", "dropped", "paused"].indexOf(g.status) >= 0 ? g.status : "played";
     /* the line runs through the month while the game was on the go: from before the month if it started earlier, to today if you're still playing */
     var a = r.firstD, b = r.lastD, fl = false, fr = false;
     if (g.startedAt && g.startedAt < first && !(g.finishedAt && g.finishedAt < first)) { a = 1; fl = true; }
     if ((g.status === "playing" || g.status === "infinite") && (!g.finishedAt || g.finishedAt > last)) { if (t > last) { b = days; fr = true; } else if (t.indexOf(pre) === 0) b = Math.max(b, Number(t.slice(8))); }
-    var line = b > a || fl || fr ? '<span class="rb-line' + (fl ? " fade-l" : "") + (fr ? " fade-r" : "") + '" style="left:' + (x(a) + w / 2) + "%;width:" + ((b - a) / days * 100) + '%"></span>' : "";
+    /* a week after the last time you played, the line cools to dots */
+    var coolD = b + 1;
+    if (g.status === "playing") { var L = lastPlay(g); if (L) { var cd = parseYmd(L); cd.setDate(cd.getDate() + COOL); var ck = ymd(cd); coolD = ck < first ? 0 : ck > last ? b + 1 : Number(ck.slice(8)); } }
+    function seg(p, q, cls, l, rr) { return q > p || l || rr ? '<span class="rb-line' + cls + (l ? " fade-l" : "") + (rr ? " fade-r" : "") + '" style="left:' + (x(p) + w / 2) + "%;width:" + ((q - p) / days * 100) + '%"></span>' : ""; }
+    var line = coolD > b ? seg(a, b, "", fl, fr) : coolD <= a ? seg(a, b, " cool", fl, fr) : seg(a, coolD, "", fl, false) + seg(coolD, b, " cool", false, fr);
     var bars = Object.keys(r.days).map(function (d) {
       var e = r.days[d], hgt = e.nt ? 12 : Math.round(8 + (e.m / maxM) * 24), key = pre + pad(d);
       return '<button class="rb-bar' + (e.nt ? " nt" : "") + '" data-day="' + key + '" data-gid="' + esc(g.id) + '" style="left:calc(' + x(d) + "% + 1px);width:calc(" + w + '% - 2px);height:' + hgt + 'px" aria-label="' + esc(g.name + ", " + dayName(key) + ", " + (e.nt ? "time not logged" : fmtMins(e.m)) + (Number(d) === r.fD ? ", " + (g.status === "dropped" ? "dropped" : "finished") : "")) + '"></button>';
     }).join("");
     var mk = (r.sD ? '<span class="rb-mk s" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.sD) + '" style="left:' + (x(r.sD) + w / 2) + '%"><i>' + FLAG_SVG + "</i></span>" : "") + (r.fD ? '<span class="rb-mk f" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.fD) + '" style="left:' + (x(r.fD) + w / 2) + '%;top:auto;bottom:-2px"><i>' + CHECK_SVG + "</i></span>" : "");
-    return '<div class="rb-row s-' + cls + '"><div class="rb-head"><button class="rb-name" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + '</b></button><span class="rb-tot">' + (r.mins ? fmtHours(r.mins) : "") + '</span></div><div class="rb-tr">' + wk + nowM + line + bars + mk + "</div></div>";
-  }).join("") + pulseHTML(inf, days, pre, maxM);
+    var qd = isQ ? Math.round((parseYmd(t) - parseYmd(lastPlay(g))) / 864e5) : 0;
+    return '<div class="rb-row s-' + cls + (isQ ? " quiet" : "") + '"><div class="rb-head"><button class="rb-name" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + '</b></button><span class="rb-tot">' + (isQ ? "last played " + qd + " days ago" : r.mins ? fmtHours(r.mins) : "") + '</span></div>' +
+      (isQ ? '<div class="rb-q"><span>Still playing?</span><button data-qpause="' + esc(g.id) + '">Pause</button><button data-qkeep="' + esc(g.id) + '">Keep playing</button></div>' : "") +
+      '<div class="rb-tr">' + wk + nowM + line + bars + mk + "</div></div>";
+  }
+  $("rbList").innerHTML = list.map(function (r) { return rowHTML(r, false); }).join("") +
+    (quiet.length ? '<div class="rb-pulse-h rb-quiet-h"><h2>Gone quiet</h2><span class="muted">no play in ' + QUIET + "+ days</span></div>" + quiet.map(function (r) { return rowHTML(r, true); }).join("") : "") +
+    pulseHTML(inf, days, pre, maxM);
 }
 /* infinite games have no start or end: a heartbeat line that beats on the days you played */
 function pulseHTML(inf, days, pre, maxM) {
@@ -1044,7 +1070,11 @@ function pulseHTML(inf, days, pre, maxM) {
   $("rbList").addEventListener("focusout", function () { tip.hidden = true; });
   window.addEventListener("scroll", function () { tip.hidden = true; }, { passive: true });
 })();
-$("rbList").addEventListener("click", function (e) { var b = e.target.closest("[data-day]"); if (!b) return; selDay = b.dataset.day; setView("cal"); });
+$("rbList").addEventListener("click", function (e) {
+  var qp = e.target.closest("[data-qpause]"), qk = e.target.closest("[data-qkeep]");
+  if (qp) { setStatus(qp.dataset.qpause, "paused"); toast("Paused"); return; }
+  if (qk) { var c = Object.assign({}, gameById(qk.dataset.qkeep)); c.keptAt = todayKey(); put("games", c); toast("Kept as Playing"); return; }
+  var b = e.target.closest("[data-day]"); if (!b) return; selDay = b.dataset.day; setView("cal"); });
 function rbMove(n) { calM += n; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderRibbons(); }
 $("rbPrev").addEventListener("click", function () { rbMove(-1); }); $("rbNext").addEventListener("click", function () { rbMove(1); });
 $("rbToday").addEventListener("click", function () { var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); renderRibbons(); });
