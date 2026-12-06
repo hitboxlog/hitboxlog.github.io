@@ -23,7 +23,7 @@
   --bg: #e9dcc0; --card: #f4ead3; --card2: #e0d1ae; --ink: #3b2f22; --muted: #7d6c55; --line: rgba(59,47,34,.2);
   --acc: #2f6b5e; --acc-ink: #f4ead3; --acc-soft: rgba(47,107,94,.13); --pin: #a8402f;
   --fog: #e2d5b8; --h1: #cdd0a0; --h2: #a3bb8b; --h3: #6f9a7a; --h4: #2f6b5e;
-  --playing: #2f6b5e; --infinite: #2c6a86; --paused: #a8701f; --backlog: #7d6c55; --wishlist: #8a4f7d; --finished: #3d5a8a; --dropped: #a8402f;
+  --playing: #2f6b5e; --started: #5d9a2c; --infinite: #2c6a86; --paused: #a8701f; --backlog: #7d6c55; --wishlist: #8a4f7d; --finished: #3d5a8a; --dropped: #a8402f;
   --contour: rgba(59,47,34,.07); --shadow: 0 1px 0 rgba(59,47,34,.08), 0 6px 18px rgba(59,47,34,.10);
   color-scheme: light;
   --f: "Spectral", Georgia, "Times New Roman", serif; --mono: "Spectral", Georgia, serif; --display: "IM Fell English", Georgia, serif; --sc: "IM Fell English SC", Georgia, serif;
@@ -33,7 +33,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
   --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
   --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-  --playing: #8fcdb2; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
+  --playing: #8fcdb2; --started: #a6d977; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
   --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -42,7 +42,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
     --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
     --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-    --playing: #8fcdb2; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
+    --playing: #8fcdb2; --started: #a6d977; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
     --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -139,16 +139,18 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .cd.sel.has-f { --ring: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--finished); }
 @media (prefers-reduced-motion: no-preference) { .cd { transition: transform .18s cubic-bezier(.2,.9,.3,1.3), box-shadow .18s; } }
 .cd .dots { position: absolute; left: 6px; right: 6px; bottom: 5px; display: flex; gap: 2px; }
-.cd .dots i { flex: 0 0 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .75; }
+.cd .dots i { flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--c, currentColor); box-shadow: 0 0 0 1.2px var(--card); }
 .legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); justify-content: flex-end; }
 .legend { font: 13px var(--sc); }
 .cd .ev { position: absolute; bottom: 3px; right: 3px; display: flex; gap: 2px; }
 .cd .ev i, .evk { width: 14px; height: 14px; border-radius: 3px; background: var(--card); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line); }
 .cd .ev i svg, .evk svg { width: 10px; height: 10px; }
-.ev-s { color: var(--playing); } .ev-f { color: var(--finished); }
+.ev-s { color: var(--started); } .ev-f { color: var(--finished); }
 .cd.has-f { --ring: inset 0 0 0 2px var(--finished); }
 .evline { font-size: 14px; color: var(--muted); margin: -6px 0 0; }
-.item .evtag { font: 13px var(--sc); display: inline-flex; align-items: center; gap: 5px; }
+.item.lg { box-shadow: inset 5px 0 0 var(--c); padding-left: 16px; }
+.item.lg .lgtag { font: 13px var(--sc); color: var(--c); display: block; line-height: 1.2; }
+.item .evtag { font: 13px var(--sc); color: var(--c); display: inline-flex; align-items: center; gap: 5px; }
 .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--fog); box-shadow: 1px 1px 0 rgba(43,31,18,.35), 2px 2px 0 rgba(43,31,18,.25); margin-right: 2px; }
 .dayhead { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
@@ -803,9 +805,10 @@ function renderCal() {
   for (i = 0; i < lead; i++) h += '<span class="cd pad"></span>';
   for (var d = 1; d <= days; d++) {
     var k = pre + pad(d), m = byDay[k] || 0, n = gamesByDay[k] ? Object.keys(gamesByDay[k]).length : 0, dots = "";
-    for (var j = 0; j < Math.min(n, 4); j++) dots += "<i></i>";
+    var gids = gamesByDay[k] ? Object.keys(gamesByDay[k]) : [];
+    for (var j = 0; j < Math.min(n, 4); j++) { var gg = gameById(gids[j]); dots += '<i class="s-' + (gg ? gg.status : "backlog") + '"></i>'; }
     h += '<button class="cd l' + level(m) + (!m && marked[k] ? " lm" : "") + (ev[k] && ev[k].f.length ? " has-f" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
-      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") : "")) + '">' + d + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CHECK_SVG + "</i>" : "") + "</span>" : "") + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
+      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") : "")) + '">' + d + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CHECK_SVG + "</i>" : "") + "</span>" : "") + (n ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
   }
   $("calGrid").innerHTML = h;
   $("calEv").hidden = !(nS || nF);
@@ -822,12 +825,12 @@ function renderDay() {
   var evs = [];
   games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay) evs.push({ g: g, f: 1 }); });
   var evHtml = evs.map(function (x) {
-    return '<button class="item" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CHECK_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
+    return '<button class="item lg" style="--c:var(' + (x.f ? "--finished" : "--started") + ')" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CHECK_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
   }).join("");
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
-    return '<div class="item">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+    return '<div class="item lg s-' + (g.status || "backlog") + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (g.status ? '<span class="lgtag">' + ST_NAME[g.status] + "</span>" : "") + "<small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
   }).join("") + "</div>";
 }
 
