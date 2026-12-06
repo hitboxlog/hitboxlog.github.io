@@ -116,7 +116,16 @@ main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background
 .calwrap .side { border: 0; background: color-mix(in srgb, var(--card2) 55%, transparent); color: var(--ink); border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0; margin-top: 24px; }
 .calwrap .side svg { width: 22px; height: 22px; }
 /* Ribbons: the month arrows keep one size however long the list is, and stay in view while scrolling */
-.rbwrap .side { align-self: start; height: 120px; position: sticky; top: 76px; }
+/* Ribbons: month switcher in the header, big round buttons either side of the month */
+.monthnav { display: flex; align-items: center; gap: 10px; }
+.monthnav h1 { flex: 0 1 auto; min-width: 0; text-align: center; white-space: nowrap; }
+.monthnav #rbToday { margin-left: auto; }
+.mnav { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: var(--shadow); }
+.mnav svg { width: 22px; height: 22px; }
+.mnav:hover { background: var(--card2); }
+.mnav:active { transform: scale(.94); }
+.rbwrap { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 520px) { .monthnav h1 { font-size: 26px; } .mnav { width: 40px; height: 40px; } }
 .calwrap .side:hover { background: var(--card2); color: var(--ink); }
 .calwrap .side:active { transform: scale(.94); }
 .wk span { text-align: center; font: 14px var(--sc); color: var(--muted); }
@@ -495,13 +504,14 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 </section>
 
 <section id="view-ribbons" class="view" hidden>
-  <div class="calhead"><h1 id="rbTitle"></h1><button id="rbToday" class="btn sm" hidden>This month</button></div>
-  <p class="hint" id="rbSum"></p>
-  <div class="calwrap rbwrap">
-    <button id="rbPrev" class="side" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div class="calmid"><div class="rb-axis" id="rbAxis" aria-hidden="true"></div><div id="rbList" class="rb-list"></div></div>
-    <button id="rbNext" class="side" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="monthnav">
+    <button id="rbPrev" class="mnav" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1 id="rbTitle"></h1>
+    <button id="rbNext" class="mnav" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="rbToday" class="btn sm" hidden>This month</button>
   </div>
+  <p class="hint" id="rbSum"></p>
+  <div class="rbwrap"><div class="rb-axis" id="rbAxis" aria-hidden="true"></div><div id="rbList" class="rb-list"></div></div>
 </section>
 
 
@@ -1217,6 +1227,11 @@ $("rbList").addEventListener("click", function (e) {
   var b = e.target.closest("[data-day]"); if (!b) return; selDay = b.dataset.day; setView("cal"); });
 function rbMove(n) { calM += n; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderRibbons(); }
 $("rbPrev").addEventListener("click", function () { rbMove(-1); }); $("rbNext").addEventListener("click", function () { rbMove(1); });
+/* ← and → on the keyboard switch months on Ribbons too */
+document.addEventListener("keydown", function (e) {
+  if (view !== "ribbons" || e.altKey || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]") || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) return;
+  if (e.key === "ArrowLeft") rbMove(-1); else if (e.key === "ArrowRight") rbMove(1);
+});
 $("rbToday").addEventListener("click", function () { var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); renderRibbons(); });
 (function rbSwipe() {
   var g = $("rbList"), x0 = null, y0 = 0;
