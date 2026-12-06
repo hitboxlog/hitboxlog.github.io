@@ -324,6 +324,7 @@ function Load-State {
 }
 function Close-Session($s) {
   $script:open.Remove($s.path)
+  if ($script:nowSent -eq $s.path) { Send-Now $null }
   if ($s.active -lt $script:minSecs) { Write-Log ('dropped short session: ' + $s.title + ' ' + [int]$s.active + 's'); return }
   $item = @{ id = ('pc-' + $s.start.ToUniversalTime().ToString('yyyyMMddHHmmss') + '-' + $s.exe); title = $s.title; exe = $s.exe; start = $s.start.ToUniversalTime().ToString('o'); end = $s.end.ToUniversalTime().ToString('o'); secs = [int][Math]::Round($s.active) }
   [void]$script:queue.Add($item)
@@ -339,6 +340,15 @@ function Send-Queue {
     Write-Log ('sent ' + $script:queue.Count + ' session(s)')
     $script:queue.Clear(); Save-State
   } catch { Write-Log ('send failed, will retry: ' + $_.Exception.Message) }
+}
+$script:nowSent = $null; $script:nowAt = [DateTime]::MinValue
+function Send-Now($s) {
+  # "playing now" for Hitbox: sent when a game starts, every 10 minutes while it's played, and cleared when it ends
+  try {
+    $b = $(if ($s) { @{ title = $s.title; exe = $s.exe; start = $s.start.ToUniversalTime().ToString('o') } } else { @{} }) | ConvertTo-Json
+    Invoke-RestMethod -Method Post -Uri ($script:cfg.url + '/now') -Headers @{ Authorization = 'Bearer ' + $script:cfg.key } -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($b)) -TimeoutSec 15 | Out-Null
+    $script:nowSent = $(if ($s) { $s.path } else { $null }); $script:nowAt = Get-Date
+  } catch { Write-Log ('could not send playing-now: ' + $_.Exception.Message) }
 }
 function Get-Config {
   $script:lastCfg = Get-Date
@@ -380,6 +390,7 @@ function Tick {
       $s.active += $step; $s.end = $now; $s.lastActive = $now; $s.exited = $null
       if ($idle -le $step + 1) { $s.sinceInput = 0.0 } else { $s.sinceInput += $step }
       $script:status = 'Tracking: ' + $s.title + ' (' + (Fmt $s.active) + ')'
+      if ($script:nowSent -ne $s.path -or ($now - $script:nowAt).TotalMinutes -ge 10) { Send-Now $s }
     } else {
       # idle for 5 minutes: take back the time counted since the last input
       if ($s -and $s.sinceInput -gt 0) { $s.active -= $s.sinceInput; $s.end = $s.end.AddSeconds(-$s.sinceInput); $s.lastActive = $s.end; $s.sinceInput = 0.0 }

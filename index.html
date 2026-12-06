@@ -23,7 +23,7 @@
   --bg: #f2e2cc; --card: #f9eddc; --card2: #ead2b3; --ink: #4a2c1d; --muted: #8a6450; --line: rgba(74,44,29,.2);
   --acc: #b8572f; --acc-ink: #fbf1e3; --acc-soft: rgba(184,87,47,.13); --pin: #9c3f1e;
   --fog: #ecdac0; --h1: #e8c9a0; --h2: #d9a072; --h3: #c0764a; --h4: #8a4f35;
-  --playing: #c0436a; --started: #2f6db5; --infinite: #7a4fb0; --paused: #d9661f; --backlog: #8c7b66; --wishlist: #c39a17; --finished: #3d8f3e; --dropped: #8a3a2c;
+  --playing: #8c2238; --started: #2f6db5; --infinite: #7a4fb0; --paused: #d9661f; --backlog: #8c7b66; --wishlist: #c39a17; --finished: #3d8f3e; --dropped: #6f6a64;
   --tw: rgba(255,255,255,.34); --tk: rgba(74,44,29,.09); --poster-edge: rgba(74,44,29,.75);
   --desk: linear-gradient(180deg, #a35a3a 0%, #8a4f35 45%, #6e3c27 100%);
   --contour: rgba(74,44,29,.07); --shadow: 0 1px 0 rgba(74,44,29,.08), 0 6px 18px rgba(74,44,29,.12);
@@ -35,7 +35,7 @@
   --bg: #2b1d29; --card: #362533; --card2: #432f3e; --ink: #f2dcc8; --muted: #b89a8e; --line: rgba(242,220,200,.13);
   --acc: #f0a27a; --acc-ink: #2b1d29; --acc-soft: rgba(240,162,122,.14); --pin: #f0805e;
   --fog: #261a25; --h1: #4a2c38; --h2: #6e3d44; --h3: #a9614f; --h4: #f0a27a;
-  --playing: #ef86a6; --started: #7eaaf0; --infinite: #b997ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #ecd067; --finished: #88d281; --dropped: #d4826f; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: linear-gradient(180deg, #2a1730 0%, #1d1220 55%, #140c16 100%);
+  --playing: #e0889c; --started: #7eaaf0; --infinite: #b997ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #ecd067; --finished: #88d281; --dropped: #aaa39c; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: linear-gradient(180deg, #2a1730 0%, #1d1220 55%, #140c16 100%);
   --contour: rgba(242,220,200,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -44,7 +44,7 @@
   --bg: #2b1d29; --card: #362533; --card2: #432f3e; --ink: #f2dcc8; --muted: #b89a8e; --line: rgba(242,220,200,.13);
     --acc: #f0a27a; --acc-ink: #2b1d29; --acc-soft: rgba(240,162,122,.14); --pin: #f0805e;
     --fog: #261a25; --h1: #4a2c38; --h2: #6e3d44; --h3: #a9614f; --h4: #f0a27a;
-    --playing: #ef86a6; --started: #7eaaf0; --infinite: #b997ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #ecd067; --finished: #88d281; --dropped: #d4826f; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: linear-gradient(180deg, #2a1730 0%, #1d1220 55%, #140c16 100%);
+    --playing: #e0889c; --started: #7eaaf0; --infinite: #b997ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #ecd067; --finished: #88d281; --dropped: #aaa39c; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: linear-gradient(180deg, #2a1730 0%, #1d1220 55%, #140c16 100%);
     --contour: rgba(242,220,200,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -119,7 +119,7 @@ main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background
 /* Ribbons: month switcher in the header, big round buttons either side of the month */
 .monthnav { display: flex; align-items: center; gap: 10px; }
 .monthnav h1 { flex: 0 1 auto; min-width: 0; text-align: center; white-space: nowrap; }
-.monthnav #rbToday { margin-left: auto; }
+.monthnav #rbToday, .monthnav #calToday { margin-left: auto; }
 .mnav { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: var(--shadow); }
 .mnav svg { width: 22px; height: 22px; }
 .mnav:hover { background: var(--card2); }
@@ -292,6 +292,30 @@ div.item:hover { background: transparent; }
 .wsec .sech h2::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); margin: 0 8px 3px 1px; vertical-align: middle; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--muted)) 25%, transparent); }
 .wsec .sbtns { margin-left: auto; display: flex; gap: 6px; }
 .qhint { margin: 0 0 2px; }
+.platpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.platpick button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 6px; padding: 6px 4px; font: 14px var(--sc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.platpick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.seg2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.seg2 button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 8px 6px; font: 14px var(--f); cursor: pointer; }
+.seg2 button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; resize: vertical; min-height: 64px; }
+.snote { display: block; font-style: italic; color: var(--muted); font-size: 12.5px; margin-top: 2px; white-space: pre-wrap; }
+.stgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stgrid .stat b { font-size: 22px; }
+@media (max-width: 520px) { .stgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stnote { margin: 8px 0 4px; }
+#view-stats .wsec { margin-top: 14px; }
+.bars { display: flex; flex-direction: column; gap: 5px; }
+.barrow { display: grid; grid-template-columns: minmax(70px, 34%) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13.5px; }
+.barrow[data-game] { cursor: pointer; }
+.barrow .bl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barrow .bt { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: hidden; }
+.barrow .bt i { display: block; height: 100%; border-radius: 6px; background: color-mix(in srgb, var(--acc) 55%, var(--card2)); }
+.barrow.hi .bt i { background: var(--acc); }
+.barrow .bv { color: var(--muted); font-size: 12.5px; min-width: 44px; text-align: right; }
+.mnav:disabled { opacity: .35; cursor: default; box-shadow: none; }
+.searchrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.searchrow select { width: auto; min-width: 128px; }
 #libChips .s-home { --c: var(--ink); }
 #libChips .s-home::before { display: none; }
 
@@ -341,6 +365,8 @@ div.item:hover { background: transparent; }
 .wall.big .tile .art::after { box-shadow: inset 0 0 0 2.5px var(--c), inset 0 0 0 3.5px rgba(0,0,0,.18); }
 .rfa { position: relative; border-bottom: 0 !important; }
 .rfa::after { box-shadow: inset 0 0 0 1px var(--c); }
+.tile .plat { position: absolute; left: 7px; bottom: 7px; z-index: 4; font: 600 10.5px/1 var(--f); letter-spacing: .02em; padding: 3px 5px; border-radius: 4px; background: rgba(20,12,8,.72); color: #f8ecdc; max-width: calc(100% - 14px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall.big .tile .plat { font-size: 11.5px; left: 9px; bottom: 9px; }
 .tile .art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.18) saturate(.9); }
 .tile:hover .art { border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
 .tile b { font-weight: 600; font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -377,8 +403,8 @@ div.item:hover { background: transparent; }
 
 input[type="search"], input[type="text"], input[type="date"], input[type="time"], input[type="number"], input[type="password"], select, textarea {
   width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 9px 12px; min-height: 40px; }
-label.f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
-label.f > span { font-weight: 500; }
+label.f, div.f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+label.f > span, div.f > span { font-weight: 500; }
 .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* backlog */
@@ -409,6 +435,14 @@ label.f > span { font-weight: 500; }
 .clash { border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
 .svcbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
 .svcbar span { flex: 1; min-width: 200px; }
+.nowbar { display: flex; flex-direction: column; gap: 6px; }
+.nowitem { display: flex; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--playing) 35%, var(--line)); background: color-mix(in srgb, var(--playing) 8%, var(--card)); border-radius: 8px; padding: 8px 12px; text-align: left; color: var(--ink); cursor: pointer; }
+.nowitem .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--playing); box-shadow: 0 0 0 0 color-mix(in srgb, var(--playing) 60%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .nowitem .pulse { animation: nowpulse 2s infinite; } }
+@keyframes nowpulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--playing) 55%, transparent); } 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.nowart { width: 26px; aspect-ratio: 2 / 3; border-radius: 3px; overflow: hidden; display: block; }
+.nowart img { width: 100%; height: 100%; object-fit: cover; }
+.nowtxt { display: flex; flex-direction: column; min-width: 0; flex: 1; } .nowtxt small { color: var(--muted); font-size: 12px; } .nowtxt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ilist { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
 .setsec .in > p, .sub > p { margin: 0; }
 .sub { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
@@ -483,24 +517,23 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 <main>
 <section id="view-library" class="view">
   <div class="calhead"><h1><button id="libHome" class="h1btn">Games</button></h1><span id="libCount" class="num muted"></span></div>
-  <input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games">
+  <div class="searchrow"><input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games"><select id="libPlat" aria-label="Platform"></select></div>
   <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
   <div id="svcBar" class="svcbar" hidden></div>
+  <div id="nowBar" class="nowbar" hidden></div>
   <div id="libList"></div>
 </section>
 
 <section id="view-cal" class="view" aria-labelledby="calTitle" hidden>
-<div class="calhead">
+<div class="monthnav">
+    <button id="calPrev" class="mnav" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <h1 id="calTitle"></h1>
+    <button id="calNext" class="mnav" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button id="calToday" class="btn sm" hidden>Today</button>
   </div>
   <div class="calsum" id="calSum"></div>
   <p class="evline" id="calEv" hidden></p>
-  <div class="calwrap">
-    <button id="calPrev" class="side" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div class="calmid"><div class="wk" id="calWk" aria-hidden="true"></div><div class="cal" id="calGrid"></div></div>
-    <button id="calNext" class="side" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-  </div>
+  <div class="calmid"><div class="wk" id="calWk" aria-hidden="true"></div><div class="cal" id="calGrid"></div></div>
   <div class="legend" aria-hidden="true"><span class="li"><span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started</span><span class="li"><span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> finished</span><span class="li"><span class="evk ev-d"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span> dropped</span></div>
   <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
   <div id="dayList"></div>
@@ -519,6 +552,15 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 
 
 
+
+<section id="view-stats" class="view" hidden>
+  <div class="monthnav">
+    <button id="stPrev" class="mnav" aria-label="Previous year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1 id="stTitle"></h1>
+    <button id="stNext" class="mnav" aria-label="Next year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div id="stBody"></div>
+</section>
 
 <section id="view-settings" class="view" hidden>
   <h1>Settings</h1>
@@ -623,6 +665,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <button data-tab="library" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Games</button>
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>Calendar</button>
   <button data-tab="ribbons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg>Ribbons</button>
+  <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
 
@@ -647,6 +690,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div class="frow"><label class="f"><span>Date</span><input id="lgDate" type="date" required></label><label class="f"><span>Started (optional)</span><input id="lgStart" type="time"></label></div>
   <div class="frow"><label class="f"><span>Hours</span><input id="lgH" type="number" min="0" max="48" step="1" inputmode="numeric" value="1"></label><label class="f"><span>Minutes</span><input id="lgM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></label></div>
   <label class="chk" style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:-4px"><input id="lgUnknown" type="checkbox" style="width:18px;height:18px"> I don't know how long</label>
+  <label class="f"><span>Note (optional)</span><input id="lgNote" type="text" maxlength="300" placeholder="What happened this session"></label>
   <p id="lgMsg" class="msg" style="margin:0;color:var(--dropped)"></p>
   <div id="lgClash" class="clash" hidden></div>
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
@@ -654,9 +698,11 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 
 <dialog id="dlgDrop" aria-labelledby="drTitle"><div class="sheet">
   <div class="shead"><h2 id="drTitle">When did you drop it?</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="row-btns"><button class="btn" id="drToday">Today</button><button class="btn" id="drLast" hidden></button><button class="btn" id="drNone">I don't know</button></div>
-  <div class="frow" style="grid-template-columns:1fr auto"><input id="drDate" type="date" aria-label="Date you dropped it"><button class="btn pri" id="drSave">Save date</button></div>
-  <p class="muted" style="margin:0;font-size:13px">With no date, the game is just marked Dropped. You can add one later in its details.</p>
+  <div class="seg2" id="drWhen" role="group" aria-label="Date"><button type="button" data-when="today">Today</button><button type="button" data-when="last" id="drLast" hidden></button><button type="button" data-when="none" id="drNone">I don't know</button><button type="button" data-when="pick">Another day</button></div>
+  <input id="drDate" type="date" aria-label="Date" hidden>
+  <label class="f"><span>Note (optional)</span><textarea id="drNote" rows="3" placeholder="Anything you want to remember about it"></textarea></label>
+  <div class="row-btns"><button class="btn pri" id="drSave">Save</button><button class="btn" data-close>Skip</button></div>
+  <p class="muted" id="drHint" style="margin:0;font-size:13px"></p>
 </div></dialog>
 <dialog id="dlgAct" aria-labelledby="acTitle"><div class="sheet">
   <div class="shead"><span id="acCover"></span><h2 id="acTitle"></h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -734,6 +780,22 @@ var COL = {
 try { bannerLater = sessionStorage.getItem("hb-banner-later") === "1"; } catch (e) {}
 
 function gameById(id) { for (var i = 0; i < games.length; i++) if (games[i].id === id) return games[i]; return null; }
+/* ---------- Platforms: from where sessions came (PS5 service, PC tracker, PlayCounter) plus what you set by hand ---------- */
+var PLATS = ["PC", "PS5", "PS4", "Switch", "Xbox", "Steam Deck", "Mobile", "Other"];
+function platsOf(g) {
+  var auto = Object.keys((stats()[g.id] || {}).plats || {}), no = g.platNo || [], set = {};
+  (g.platforms || []).concat(auto).forEach(function (p) { if (no.indexOf(p) < 0) set[p] = 1; });
+  return PLATS.filter(function (p) { return set[p]; }).concat(Object.keys(set).filter(function (p) { return PLATS.indexOf(p) < 0; }));
+}
+function togglePlat(id, p) {
+  var g = gameById(id); if (!g) return; var c = Object.assign({}, g), on = platsOf(g).indexOf(p) >= 0;
+  c.platforms = (c.platforms || []).filter(function (x) { return x !== p; }); c.platNo = (c.platNo || []).filter(function (x) { return x !== p; });
+  if (on) { if (Object.keys((stats()[id] || {}).plats || {}).indexOf(p) >= 0) c.platNo.push(p); } else c.platforms.push(p);
+  if (!c.platforms.length) delete c.platforms; if (!c.platNo.length) delete c.platNo;
+  put("games", c);
+}
+var libPlat = (function () { try { return localStorage.getItem("hb-plat") || ""; } catch (e) { return ""; } })();
+function platOk(g) { return !libPlat || platsOf(g).indexOf(libPlat) >= 0; }
 function stats() {
   if (statsCache) return statsCache;
   var s = {};
@@ -742,6 +804,8 @@ function stats() {
     g.mins += x.mins || 0; g.n++;
     if (!g.first || x.date < g.first) g.first = x.date;
     if (!g.last || x.date > g.last) g.last = x.date;
+    var pl = x.src === "ps5" ? "PS5" : x.src === "pc" || x.src === "playcounter" ? "PC" : x.plat || "";
+    if (pl) { g.plats = g.plats || {}; g.plats[pl] = 1; }
   });
   games.forEach(function (g) { if (g.extraMins > 0) { var x = s[g.id] || (s[g.id] = { mins: 0, n: 0, first: "", last: "" }); x.mins += g.extraMins; } });
   return (statsCache = s);
@@ -1007,7 +1071,7 @@ $("rawgTest").addEventListener("click", function () {
 /* ---------- Views ---------- */
 function setView(v) {
   view = v; document.body.dataset.view = v; try { localStorage.setItem("hb-tab2", v); } catch (e) {}
-  ["cal", "ribbons", "library", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
+  ["cal", "ribbons", "library", "stats", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
   document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); window.scrollTo(0, 0);
 }
@@ -1016,9 +1080,11 @@ document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListe
   setView(b.dataset.tab);
 }); });
 function renderAll() {
-  if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else renderSettings();
-  if (openGameId && $("dlgGame").open) renderGame(openGameId);
+  if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else if (view === "stats") renderStats(); else renderSettings();
+  /* don't rebuild the game sheet under you while you're typing its notes */
+  if (openGameId && $("dlgGame").open && !notesSaving && !(document.activeElement && document.activeElement.id === "gNotes")) renderGame(openGameId);
 }
+var notesSaving = false;
 
 /* Calendar */
 /* what a game was on a given day: before its finish date you were playing it */
@@ -1084,7 +1150,7 @@ function renderDay() {
   var tot = list.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
   $("dayTot").textContent = tot ? fmtMins(tot) : "";
   var evs = [];
-  games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite" && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 1 }); });
+  games.forEach(function (g) { if (g.startedAt === selDay && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite" && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 1 }); });
   var evHtml = evs.map(function (x) {
     return '<button class="item lg ' + (x.f ? (x.g.status === "dropped" ? "s-dropped" : "s-finished") : "s-started") + '" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? (x.g.status === "dropped" ? "ev-d" : "ev-f") : "ev-s") + '"><span class="evk">' + (x.f ? (x.g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
   }).join("");
@@ -1092,7 +1158,8 @@ function renderDay() {
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
     var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && list.filter(function (x) { return x.gameId === g.id; }).pop() === s;
-    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (fin ? '<span class="evtag ' + (g.status === "dropped" ? "ev-d" : "ev-f") + '"><span class="evk">' + (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + srcTag(s) + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+    var stTag = g.startedAt === s.date && list.filter(function (x) { return x.gameId === g.id; })[0] === s ? '<span class="evtag ev-s"><span class="evk">' + FLAG_SVG + "</span>Started</span>" : "";
+    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + stTag + (fin ? '<span class="evtag ' + (g.status === "dropped" ? "ev-d" : "ev-f") + '"><span class="evk">' + (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + srcTag(s) + "</small>" + (s.note ? '<span class="snote">' + esc(s.note) + "</span>" : "") + '</span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
   }).join("") + "</div>";
 }
 
@@ -1105,8 +1172,9 @@ $("dayList").addEventListener("click", function (e) {
 });
 $("calGrid").addEventListener("click", function (e) { var b = e.target.closest(".cd[data-d]"); if (!b) return; selDay = b.dataset.d; renderCal(); });
 (function calSwipe() {
-  var g = $("calGrid"), x0 = null, y0 = 0;
-  g.addEventListener("touchstart", function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  /* swipe left or right anywhere on the Calendar screen to change month */
+  var g = document, x0 = null, y0 = 0;
+  g.addEventListener("touchstart", function (e) { x0 = null; if (view !== "cal" || e.touches.length !== 1 || document.querySelector("dialog[open]") || e.target.closest(".tabs, .top")) return; var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
   g.addEventListener("touchend", function (e) {
     if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) $(dx < 0 ? "calNext" : "calPrev").click();
@@ -1249,8 +1317,10 @@ $("rbList").addEventListener("click", function (e) {
   var b = e.target.closest("[data-day]"); if (!b) return; selDay = b.dataset.day; setView("cal"); });
 function rbMove(n) { if (window.__rbUnpin) window.__rbUnpin(); calM += n; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderRibbons(); }
 $("rbPrev").addEventListener("click", function () { rbMove(-1); }); $("rbNext").addEventListener("click", function () { rbMove(1); });
-/* ← and → on the keyboard switch months on Ribbons too */
+/* ← and → on the keyboard switch months on Ribbons and Calendar */
 document.addEventListener("keydown", function (e) {
+  if (view === "cal" && !e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector("dialog[open]") && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "") && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { $(e.key === "ArrowLeft" ? "calPrev" : "calNext").click(); return; }
+  if (view === "stats" && !e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector("dialog[open]") && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "") && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { $(e.key === "ArrowLeft" ? "stPrev" : "stNext").click(); return; }
   if (view !== "ribbons" || e.altKey || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]") || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) return;
   if (e.key === "ArrowLeft") rbMove(-1); else if (e.key === "ArrowRight") rbMove(1);
 });
@@ -1258,8 +1328,8 @@ $("rbToday").addEventListener("click", function () { var n = new Date(); calY = 
 (function rbSwipe() {
   /* swipe left or right anywhere on the Ribbons screen to change month */
   var g = document, x0 = null, y0 = 0;
-  g.addEventListener("touchstart", function (e) { x0 = null; if (view !== "ribbons" || e.touches.length !== 1 || document.querySelector("dialog[open]") || e.target.closest(".tabs, .top")) return; var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
-  g.addEventListener("touchend", function (e) { if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) rbMove(dx < 0 ? 1 : -1); }, { passive: true });
+  g.addEventListener("touchstart", function (e) { x0 = null; if ((view !== "ribbons" && view !== "stats") || e.touches.length !== 1 || document.querySelector("dialog[open]") || e.target.closest(".tabs, .top")) return; var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  g.addEventListener("touchend", function (e) { if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) (view === "stats" ? $(dx < 0 ? "stNext" : "stPrev").click() : rbMove(dx < 0 ? 1 : -1)); }, { passive: true });
 })();
 
 /* Backlog */
@@ -1267,7 +1337,7 @@ function backlogList() { return games.filter(function (g) { return g.status === 
 var GRIP = '<svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>';
 /* the Up next queue lives in the Games tab (Up next chip): big posters with drag handles */
 function backlogHTML(q) {
-  var bl = backlogList(); if (q) bl = bl.filter(function (g) { return normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; }); });
+  var bl = backlogList().filter(platOk); if (q) bl = bl.filter(function (g) { return normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; }); });
   if (!bl.length) return q ? '<div class="empty"><span>No games match.</span></div>' : '<div class="empty"><span>Your Up next queue is empty. Add games you want to play and they line up here.</span><button class="btn sm pri" data-act="add">Add a game</button></div>';
   return '<p class="hint qhint">' + (q ? "Clear the search to reorder." : "Drag a poster by its handle to reorder. Number 1 is up next.") + '</p><div id="blList" class="wall big">' + bl.map(function (g, i) { return tileHTML(g, { pin: i + 1, grip: !q, sub: g.year || "" }); }).join("") + "</div>";
 }
@@ -1317,7 +1387,7 @@ function tileHTML(g, o) {
   o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
   return '<div class="tile s-' + esc(g.status) + '" data-id="' + esc(g.id) + '"><button class="tilebtn" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
     (g.cover ? '<span class="art">' + imgHTML(g) : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
-    (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + "</span><b>" + esc(g.name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
+    (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + (platsOf(g).length ? '<span class="plat">' + esc(platsOf(g).join(" · ")) + "</span>" : "") + "</span><b>" + esc(g.name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
     '<button class="tmore" data-menu="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': actions">' + DOTS + "</button>" +
     (o.grip ? '<button class="grip" aria-label="Move ' + esc(g.name) + '. Arrow keys move it earlier or later.">' + GRIP + "</button>" : "") + "</div>";
 }
@@ -1348,9 +1418,10 @@ function monYr(k) { return parseYmd(k).toLocaleDateString("en-GB", { month: "sho
 function sortDate(g, k) {
   if (k === "last") return gs(g.id).last || g.finishedAt || g.startedAt || ""; if (k === "start") return g.startedAt || "";
   if (k === "fin" || k === "drop") return g.finishedAt || ""; if (k === "added") return g.addedAt ? ymd(new Date(g.addedAt)) : "";
-  if (k === "rel") return g.year ? String(g.year) : ""; return "";
+  if (k === "rel") return g.released || (g.year ? String(g.year) : ""); return "";
 }
 var NO_DATE = { last: "No play dates logged", start: "Start date unknown", fin: "Finish date unknown", drop: "Drop date unknown", added: "Date added unknown", rel: "Release date unknown" };
+function relTxt(g) { return g.released ? parseYmd(g.released).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : String(g.year || ""); }
 function shelfSub(f, g, k) {
   var bits = [];
   if (k === "time") bits.push(gs(g.id).mins ? fmtMins(gs(g.id).mins) : "No time logged");
@@ -1360,14 +1431,14 @@ function shelfSub(f, g, k) {
   else if (k === "fin") bits.push(g.finishedAt ? "Finished " + monYr(g.finishedAt) : "");
   else if (k === "drop") bits.push(g.finishedAt ? "Dropped " + monYr(g.finishedAt) : "Drop date unknown");
   else if (k === "added") bits.push(g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : "");
-  if (k !== "rel" && g.year) bits.push(String(g.year));
+  if (k !== "rel" && (g.released || g.year)) bits.push(relTxt(g));
   return bits.filter(Boolean).join(" · ");
 }
 function shelfHTML(f, q) {
   var k = sortOf(f), opts = SORTS[f] || [];
   var bar = opts.length > 1 ? '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + opts.map(function (o) { return '<button data-fs="' + o[0] + '" aria-pressed="' + (o[0] === k) + '">' + o[1] + "</button>"; }).join("") + "</div></div>" : "";
   if (f === "backlog" && k === "queue") return bar + backlogHTML(q);
-  var list = games.filter(function (g) { return g.status === f && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
+  var list = games.filter(function (g) { return g.status === f && platOk(g) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (!list.length) return bar + '<div class="empty"><span>' + (q ? "No games match." : "Nothing here yet.") + "</span></div>";
   function byRel(a, b) { return String(b.year || "").localeCompare(String(a.year || "")) || a.name.localeCompare(b.name); }
   if (k === "name" || k === "time") {
@@ -1385,18 +1456,23 @@ function shelfHTML(f, q) {
 }
 document.addEventListener("click", function (e) { var b = e.target.closest("[data-fs]"); if (!b) return; sortPick[libFilter] = b.dataset.fs; try { localStorage.setItem("hb-sort", JSON.stringify(sortPick)); } catch (x) {} renderLibrary(); });
 function renderLibrary() {
-  var q = normName($("libQ").value), counts = { all: games.length };
-  STATUSES.forEach(function (s) { counts[s] = 0; }); games.forEach(function (g) { counts[g.status] = (counts[g.status] || 0) + 1; });
+  var used = {}; games.forEach(function (g) { platsOf(g).forEach(function (p) { used[p] = 1; }); });
+  if (libPlat && !used[libPlat]) used[libPlat] = 1;
+  $("libPlat").innerHTML = '<option value="">All platforms</option>' + PLATS.concat(Object.keys(used).filter(function (p) { return PLATS.indexOf(p) < 0; })).filter(function (p) { return used[p]; }).map(function (p) { return '<option' + (p === libPlat ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("");
+  $("libPlat").hidden = !Object.keys(used).length;
+  var G = games.filter(platOk);
+  var q = normName($("libQ").value), counts = { all: G.length };
+  STATUSES.forEach(function (s) { counts[s] = 0; }); G.forEach(function (g) { counts[g.status] = (counts[g.status] || 0) + 1; });
   $("libCount").textContent = games.length ? games.length + " game" + (games.length === 1 ? "" : "s") : "";
   $("libChips").innerHTML = '<button class="s-home" data-f="all" aria-pressed="' + (libFilter === "all") + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>' + FILTERS.map(function (s) {
     return '<button class="s-' + s + (counts[s] ? "" : " zero") + '" data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
   }).join("");
-  svcBarPaint();
+  svcBarPaint(); nowPaint();
   if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
   if (libFilter === "all" && !q) {
-    var playing = games.filter(function (g) { return g.status === "playing"; }).sort(byLast);
+    var playing = G.filter(function (g) { return g.status === "playing"; }).sort(byLast);
     var finCut = ymd(new Date(Date.now() - 365 * 864e5));
-    var fin = games.filter(function (g) { return g.status === "finished" && g.finishedAt && g.finishedAt >= finCut; }).sort(byFinished).slice(0, 5);
+    var fin = G.filter(function (g) { return g.status === "finished" && g.finishedAt && g.finishedAt >= finCut; }).sort(byFinished).slice(0, 5);
     var left = playing.length ? '<div class="wall big">' + playing.map(function (g) { return tileHTML(g); }).join("") + "</div>" :
       '<div class="empty"><span>Nothing marked as playing.</span>' + (backlogList().length ? '<button class="btn sm" data-play="' + esc(backlogList()[0].id) + '">Start ' + esc(backlogList()[0].name) + "</button>" : '<button class="btn sm pri" data-act="add">Add a game</button>') + "</div>";
     var right = fin.length ? '<aside class="recent s-finished" aria-label="Recently finished"><div class="sech"><h3>Recently finished</h3></div>' + fin.map(function (g) {
@@ -1406,7 +1482,7 @@ function renderLibrary() {
     return;
   }
   if (SORTS[libFilter]) { $("libList").innerHTML = shelfHTML(libFilter, q); return; }
-  var list = games.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
+  var list = G.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (libFilter === "backlog") { $("libList").innerHTML = backlogHTML(q); return; }
   if (libFilter === "finished") list.sort(byFinished); else list.sort(byLast);
   $("libList").innerHTML = list.length ? '<div class="wall">' + list.map(function (g, i) { return tileHTML(g, { badge: libFilter === "all", pin: libFilter === "backlog" ? i + 1 : 0 }); }).join("") + "</div>" : '<div class="empty"><span>No games match.</span></div>';
@@ -1418,6 +1494,7 @@ document.addEventListener("click", function (e) {
   if (fromWall) window.scrollTo(0, 0);
 });
 $("libQ").addEventListener("input", renderLibrary);
+$("libPlat").addEventListener("change", function () { libPlat = $("libPlat").value; try { localStorage.setItem("hb-plat", libPlat); } catch (e) {} renderLibrary(); });
 $("libHome").addEventListener("click", function () { libFilter = "all"; $("libQ").value = ""; renderLibrary(); });
 
 /* Settings */
@@ -1436,6 +1513,56 @@ $("weekStart").addEventListener("change", function () {
   renderSettings();
 });
 
+
+/* ---------- Stats: your year in games ---------- */
+var stYear = new Date().getFullYear();
+function sessPlat(x) {
+  if (x.src === "ps5") return "PS5"; if (x.src === "pc" || x.src === "playcounter") return "PC";
+  var g = gameById(x.gameId), p = g ? platsOf(g) : []; return p.length === 1 ? p[0] : "Not set";
+}
+function bars(rows, fmt) {
+  var max = rows.reduce(function (m, r) { return Math.max(m, r.v); }, 0) || 1;
+  return '<div class="bars">' + rows.map(function (r) {
+    return '<div class="barrow' + (r.hi ? " hi" : "") + '"' + (r.id ? ' data-game="' + esc(r.id) + '"' : "") + '><span class="bl">' + r.label + '</span><span class="bt"><i style="width:' + Math.max(1.5, r.v / max * 100) + '%"></i></span><span class="bv num">' + fmt(r.v) + "</span></div>";
+  }).join("") + "</div>";
+}
+function renderStats() {
+  var years = {}; sessions.forEach(function (x) { years[x.date.slice(0, 4)] = 1; }); games.forEach(function (g) { if (g.finishedAt) years[g.finishedAt.slice(0, 4)] = 1; });
+  var ys = Object.keys(years).map(Number).sort(); if (!ys.length) ys = [new Date().getFullYear()];
+  if (ys.indexOf(stYear) < 0) stYear = ys[ys.length - 1];
+  $("stTitle").textContent = stYear; $("stPrev").disabled = stYear <= ys[0]; $("stNext").disabled = stYear >= ys[ys.length - 1];
+  var pre = stYear + "-", S = sessions.filter(function (x) { return x.date.indexOf(pre) === 0; });
+  if (!S.length) { $("stBody").innerHTML = '<div class="empty"><span>No sessions logged in ' + stYear + ".</span></div>"; return; }
+  var tot = 0, days = {}, per = {}, months = [0,0,0,0,0,0,0,0,0,0,0,0], wk = [0,0,0,0,0,0,0], plat = {}, longest = null;
+  S.forEach(function (x) {
+    var m = x.mins || 0; tot += m; days[x.date] = (days[x.date] || 0) + m; per[x.gameId] = (per[x.gameId] || 0) + m;
+    months[Number(x.date.slice(5, 7)) - 1] += m; wk[parseYmd(x.date).getDay()] += m; var p = sessPlat(x); plat[p] = (plat[p] || 0) + m;
+    if (!x.noTime && (!longest || m > longest.mins)) longest = x;
+  });
+  /* longest run of days in a row with play */
+  var dk = Object.keys(days).sort(), run = 0, best = 0, bestEnd = "", prev = null;
+  dk.forEach(function (d) { var t = parseYmd(d); run = prev && (t - prev) / 864e5 === 1 ? run + 1 : 1; if (run > best) { best = run; bestEnd = d; } prev = t; });
+  var fin = games.filter(function (g) { return g.status === "finished" && (g.finishedAt || "").indexOf(pre) === 0; }).sort(function (a, b) { return a.finishedAt.localeCompare(b.finishedAt); });
+  var drop = games.filter(function (g) { return g.status === "dropped" && (g.finishedAt || "").indexOf(pre) === 0; }).length;
+  var started = games.filter(function (g) { return (g.startedAt || "").indexOf(pre) === 0; }).length;
+  var top = Object.keys(per).sort(function (a, b) { return per[b] - per[a]; });
+  var bm = months.indexOf(Math.max.apply(null, months)), MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var ws = settings.weekStart === 1 ? 1 : 0, bw = wk.indexOf(Math.max.apply(null, wk));
+  var lg = longest && gameById(longest.gameId);
+  function card(v, l) { return '<div class="stat"><b>' + v + "</b><small>" + l + "</small></div>"; }
+  var h = '<div class="stgrid">' + card(fmtHours(tot), "played") + card(dk.length, "days played") + card(S.length, "sessions") + card(top.length, "games played") +
+    card(fin.length, "finished") + card(started, "started") + card(best + (best === 1 ? " day" : " days"), "longest streak") + card(longest ? fmtMins(longest.mins) : "—", "longest session") + "</div>";
+  if (longest && lg) h += '<p class="hint stnote">Longest session: ' + esc(lg.name) + ", " + esc(dayName(longest.date)) + (drop ? " · dropped " + drop + " game" + (drop === 1 ? "" : "s") : "") + (best > 1 ? " · streak ended " + esc(dayName(bestEnd)) : "") + "</p>";
+  h += '<section class="wsec"><div class="sech"><h2>Most played</h2></div>' + bars(top.slice(0, 8).map(function (id, i) { var g = gameById(id) || { name: "Removed game" }; return { id: g.id, label: esc(g.name), v: per[id], hi: i === 0 }; }), fmtMins) + "</section>";
+  h += '<section class="wsec"><div class="sech"><h2>By month</h2><span class="muted">busiest: ' + MN[bm] + "</span></div>" + bars(MN.map(function (n, i) { return { label: n, v: months[i], hi: i === bm }; }), function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";
+  h += '<section class="wsec"><div class="sech"><h2>By weekday</h2><span class="muted">most: ' + WD[bw] + "</span></div>" + bars([0,1,2,3,4,5,6].map(function (i) { var d = (i + ws) % 7; return { label: WD[d], v: wk[d], hi: d === bw }; }), function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";
+  var pk = Object.keys(plat).sort(function (a, b) { return plat[b] - plat[a]; });
+  h += '<section class="wsec"><div class="sech"><h2>By platform</h2></div>' + bars(pk.map(function (p, i) { return { label: esc(p), v: plat[p], hi: i === 0 && p !== "Not set" }; }), function (v) { return fmtHours(v) + " · " + Math.round(v / tot * 100) + "%"; }) + "</section>";
+  if (fin.length) h += '<section class="wsec"><div class="sech s-finished"><h2>Finished in ' + stYear + '</h2><span class="num muted">' + fin.length + '</span></div><div class="wall">' + fin.map(function (g) { return tileHTML(g, { sub: parseYmd(g.finishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }); }).join("") + "</div></section>";
+  $("stBody").innerHTML = h;
+}
+$("stPrev").addEventListener("click", function () { stYear--; renderStats(); });
+$("stNext").addEventListener("click", function () { stYear++; renderStats(); });
 /* ---------- Clicks anywhere: open a game, add a game ---------- */
 document.addEventListener("click", function (e) {
   var a = e.target.closest("[data-act='add']"); if (a) { openSearch({ kind: "add" }); return; }
@@ -1482,19 +1609,32 @@ function setStatus(id, st) {
   /* a game you've already played started on its first session, not today */
   if (st === "playing" && !c.startedAt) c.startedAt = gs(id).first || todayKey();
   put("games", c); toast(g.name + " → " + ST_NAME[st]);
-  if (st === "dropped" && !c.finishedAt) askDrop(id);
+  if (st === "dropped" || st === "finished") askEnd(id, st);
 }
-function askDrop(id) {
-  var g = gameById(id); if (!g) return;
-  $("drTitle").textContent = "When did you drop " + g.name + "?"; $("drDate").value = ""; $("drDate").max = todayKey(); $("drDate").dataset.id = id;
+/* finishing or dropping a game asks when (finish defaults to today; a drop can stay undated) and offers a note */
+var drKind = "dropped", drWhen = "none";
+function askEnd(id, kind) {
+  var g = gameById(id); if (!g) return; drKind = kind;
+  $("drTitle").textContent = (kind === "finished" ? "You finished " : "When did you drop ") + g.name + (kind === "finished" ? "" : "?");
+  $("drDate").value = ""; $("drDate").max = todayKey(); $("drDate").dataset.id = id; $("drNote").value = "";
   var last = gs(id).last; $("drLast").hidden = !last; if (last) { $("drLast").textContent = "Last played " + dayName(last).replace(/^./, function (x) { return x.toLowerCase(); }); $("drLast").dataset.d = last; }
+  $("drNone").hidden = kind === "finished";
+  $("drHint").textContent = kind === "finished" ? "The note goes into the game's notes." : "With no date, the game is just marked Dropped. You can add one later in its details.";
+  drPick(kind === "finished" ? "today" : "none");
   if (!$("dlgDrop").open) $("dlgDrop").showModal();
 }
-function setDrop(d) { var id = $("drDate").dataset.id, g = gameById(id); $("dlgDrop").close(); if (!g || !d) return; var c = Object.assign({}, g); c.finishedAt = d; put("games", c); toast("Dropped on " + dayName(d)); }
-$("drToday").addEventListener("click", function () { setDrop(todayKey()); });
-$("drLast").addEventListener("click", function () { setDrop($("drLast").dataset.d); });
-$("drSave").addEventListener("click", function () { var d = $("drDate").value; if (!d || d > todayKey()) { $("drDate").focus(); return; } setDrop(d); });
-$("drNone").addEventListener("click", function () { $("dlgDrop").close(); });
+function drPick(w) { drWhen = w; $("drWhen").querySelectorAll("[data-when]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.when === w)); }); $("drDate").hidden = w !== "pick"; if (w === "pick") $("drDate").focus(); }
+$("drWhen").addEventListener("click", function (e) { var b = e.target.closest("[data-when]"); if (b) drPick(b.dataset.when); });
+$("drSave").addEventListener("click", function () {
+  var id = $("drDate").dataset.id, g = gameById(id); if (!g) { $("dlgDrop").close(); return; }
+  var d = drWhen === "today" ? todayKey() : drWhen === "last" ? $("drLast").dataset.d : drWhen === "pick" ? $("drDate").value : "";
+  if (drWhen === "pick" && (!d || d > todayKey())) { $("drDate").focus(); return; }
+  var c = Object.assign({}, g); if (d) c.finishedAt = d; else if (drKind === "dropped") delete c.finishedAt;
+  var note = $("drNote").value.trim();
+  if (note) c.notes = (c.notes ? c.notes.replace(/\s+$/, "") + "\n\n" : "") + (drKind === "finished" ? "Finished" : "Dropped") + (d ? " " + parseYmd(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "") + ": " + note;
+  put("games", c); $("dlgDrop").close();
+  toast((drKind === "finished" ? "Finished" : "Dropped") + (d ? " on " + dayName(d) : "") + (note ? " · note saved" : ""));
+});
 
 /* ---------- Game sheet ---------- */
 function openGame(id) { openGameId = id; renderGame(id); if (!$("dlgGame").open) $("dlgGame").showModal(); }
@@ -1515,14 +1655,20 @@ function renderGame(id) {
     '<div class="totedit" id="gTotEd" hidden><span style="font-size:14px">Total time played</span><div class="hm"><input id="gTotH" type="number" min="0" inputmode="numeric" aria-label="Hours"> h <input id="gTotM" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"> m <button class="btn sm pri" id="gTotSave">Save</button>' + (g.extraMins > 0 ? '<button class="btn sm" id="gTotReset">Sessions only</button>' : "") + '</div><small class="muted" id="gTotMsg">Sessions add up to ' + fmtMins(s.mins - (g.extraMins > 0 ? g.extraMins : 0)) + '. Anything above that is kept as time not tied to a day; your sessions stay as they are.</small></div>' +
     (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " not tied to a session" + (g.bk && !g.totalSet ? " (from Backloggd)" : "") + ".</p>" : "") +
     '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gPoster">Choose poster</button></div>' +
+    '<label class="f"><span>Notes</span><textarea id="gNotes" rows="3" placeholder="Thoughts, where you left off, tips…">' + esc(g.notes || "") + "</textarea></label>" +
+    '<div class="f"><span>Played on</span><div class="platpick">' + PLATS.map(function (p) { return '<button type="button" data-plat="' + esc(p) + '" aria-pressed="' + (platsOf(g).indexOf(p) >= 0) + '">' + esc(p) + "</button>"; }).join("") + "</div></div>" +
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="' + esc(String(g.name).replace(/[^A-Za-z0-9]+/g, "").slice(0, 30) + ".exe") + '"></label>' +
     '<p class="muted" style="margin:-6px 0 0;font-size:12.5px">How AppCounter names this game. Imports with these names land here. Separate with commas.</p>' +
     (list.length ? '<h2 style="font-size:15px">Sessions</h2><div class="list" style="background:var(--card2)">' + show.map(function (x) {
-      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + '</small></span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + "</small>" + (x.note ? '<span class="snote">' + esc(x.note) + "</span>" : "") + '</span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
     }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
     '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
   body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
   $("gLog").addEventListener("click", function () { openLog(id); });
+  var nT = null; function saveNotes() { clearTimeout(nT); var v = $("gNotes").value.replace(/\s+$/, ""), g0 = gameById(id); if (!g0 || (g0.notes || "") === v) return; var c = Object.assign({}, g0); if (v) c.notes = v; else delete c.notes; notesSaving = true; put("games", c); notesSaving = false; }
+  $("gNotes").addEventListener("input", function () { clearTimeout(nT); nT = setTimeout(saveNotes, 900); });
+  $("gNotes").addEventListener("blur", saveNotes);
+  body.querySelectorAll("[data-plat]").forEach(function (b) { b.addEventListener("click", function () { togglePlat(id, b.dataset.plat); }); });
   function saveDates() {
     var st = $("gStart").value, fi = $("gFin") ? $("gFin").value : "";
     if (st && fi && fi < st) { $("gDateMsg").textContent = (gameById(id).status === "dropped" ? "Dropped" : "Finished") + " is before Started."; $("gDateMsg").style.color = "var(--dropped)"; return; }
@@ -1588,7 +1734,7 @@ function doSearch() {
     $("srMsg").textContent = "Searching…";
     art("/search", { q: q }).then(function (r) {
       if (seq !== srSeq) return;
-      srItems = (r.results || []).map(function (x) { return { igdbId: x.id, name: x.name, year: x.year, cover: x.cover, platforms: x.platforms, steamId: x.steam }; });
+      srItems = (r.results || []).map(function (x) { return { igdbId: x.id, name: x.name, year: x.year, released: x.released || "", cover: x.cover, platforms: x.platforms, steamId: x.steam }; });
       showResults(q, "IGDB");
     }, function () { if (seq !== srSeq) return; $("srMsg").textContent = "Couldn't reach your poster service. Check the address in Settings."; $("srResults").innerHTML = manualRow(q); });
     return;
@@ -1597,7 +1743,7 @@ function doSearch() {
   $("srMsg").textContent = "Searching…";
   rawg("games", { search: q, page_size: 12, search_precise: "true" }).then(function (r) {
     if (seq !== srSeq) return;
-    srItems = (r.results || []).map(function (x) { return { rawgId: x.id, name: x.name, year: x.released ? x.released.slice(0, 4) : "", cover: x.background_image || "", platforms: (x.platforms || []).map(function (p) { return p.platform && p.platform.name; }).filter(Boolean).slice(0, 3).join(", ") }; });
+    srItems = (r.results || []).map(function (x) { return { rawgId: x.id, name: x.name, year: x.released ? x.released.slice(0, 4) : "", released: x.released || "", cover: x.background_image || "", platforms: (x.platforms || []).map(function (p) { return p.platform && p.platform.name; }).filter(Boolean).slice(0, 3).join(", ") }; });
     showResults(q, "RAWG");
   }, function (e) {
     if (seq !== srSeq) return;
@@ -1612,7 +1758,7 @@ $("srResults").addEventListener("click", function (e) {
   if (srMode.kind === "link") {
     var g = gameById(srMode.gameId); if (!g) return; var c = Object.assign({}, g);
     if (normName(x.name) !== normName(g.name)) { c.aliases = (c.aliases || []).concat(g.name).filter(function (v, i, a) { return a.indexOf(v) === i; }); }
-    c.name = x.name; if (x.rawgId) c.rawgId = x.rawgId; if (x.igdbId) c.igdbId = x.igdbId; if (x.steamId) c.steamId = x.steamId; if (x.cover) { c.cover = x.cover; delete c.coverPos; } c.year = x.year || c.year || "";
+    c.name = x.name; if (x.rawgId) c.rawgId = x.rawgId; if (x.igdbId) c.igdbId = x.igdbId; if (x.steamId) c.steamId = x.steamId; if (x.cover) { c.cover = x.cover; delete c.coverPos; } c.year = x.year || c.year || ""; if (x.released) c.released = x.released;
     put("games", c); $("dlgSearch").close(); toast("Cover updated"); return;
   }
   var dup = (x.rawgId || x.igdbId) && games.find(function (g) { return sameGame(g, x); });
@@ -1621,7 +1767,7 @@ $("srResults").addEventListener("click", function (e) {
 });
 function addGame(x, status) {
   var g = { id: newId(), name: x.name, status: status || "backlog", addedAt: Date.now() };
-  if (x.rawgId) g.rawgId = x.rawgId; if (x.igdbId) g.igdbId = x.igdbId; if (x.steamId) g.steamId = x.steamId; if (x.cover) g.cover = x.cover; if (x.year) g.year = x.year; if (x.aliases) g.aliases = x.aliases;
+  if (x.rawgId) g.rawgId = x.rawgId; if (x.igdbId) g.igdbId = x.igdbId; if (x.steamId) g.steamId = x.steamId; if (x.cover) g.cover = x.cover; if (x.year) g.year = x.year; if (x.released) g.released = x.released; if (x.aliases) g.aliases = x.aliases;
   if (g.status === "backlog") g.order = backlogList().reduce(function (m, b) { return Math.max(m, b.order || 0); }, 0) + 1000;
   if (g.status === "playing") g.startedAt = todayKey();
   if (g.status === "finished") g.finishedAt = todayKey();
@@ -1640,7 +1786,7 @@ function openLog(gameId, sessId, date) {
   if (!gameId) { var pl = order.filter(function (g) { return g.status === "playing"; }).sort(function (a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || ""); }); gameId = (pl[0] || order[0]).id; }
   $("lgGame").innerHTML = order.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === gameId ? " selected" : "") + ">" + esc(g.name) + (g.status === "playing" ? "" : " (" + ST_NAME[g.status].toLowerCase() + ")") + "</option>"; }).join("");
   $("lgDate").value = s ? s.date : (date || todayKey()); $("lgDate").max = todayKey();
-  $("lgStart").value = s ? s.start || "" : "";
+  $("lgStart").value = s ? s.start || "" : ""; $("lgNote").value = s ? s.note || "" : "";
   var m = s ? s.mins : 60; $("lgH").value = Math.floor(m / 60); $("lgM").value = m % 60;
   $("lgUnknown").checked = !!(s && s.noTime); lgDur();
   $("lgTitle").textContent = s ? "Edit session" : "Log a session"; $("lgDel").hidden = !s; $("lgMsg").textContent = "";
@@ -1682,6 +1828,7 @@ $("lgForm").addEventListener("submit", function (e) {
     return;
   }
   var s = old ? Object.assign({}, old) : { id: newId(), src: "manual", createdAt: Date.now() };
+  if ($("lgNote").value.trim()) s.note = $("lgNote").value.trim(); else delete s.note;
   s.gameId = gid; s.date = date; s.mins = mins; if (unknown) s.noTime = true; else delete s.noTime; if ($("lgStart").value) s.start = $("lgStart").value; else delete s.start;
   put("sessions", s);
   if (old && old.noTime && !unknown && old.gameId === gid) { var gg = gameById(gid); if (gg && gg.extraMins > 0) { var cg = Object.assign({}, gg); cg.extraMins = Math.max(0, gg.extraMins - mins); if (!cg.extraMins) { delete cg.extraMins; delete cg.totalSet; } put("games", cg); } }
@@ -2005,7 +2152,7 @@ function psnPull(manual) {
   if (!psn.url || !psn.key || psnState.busy) return Promise.resolve();
   psnState.busy = true; if (manual) $("psnMsg").textContent = "Checking your PS5 service…";
   return psnGet("/sessions?since=" + encodeURIComponent(new Date(Date.now() - 100 * 864e5).toISOString())).then(function (j) {
-    psnState.busy = false; psnState.at = Date.now(); psnState.now = j.now || null; psnState.err = j.error || "";
+    psnState.busy = false; psnState.at = Date.now(); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; psnState.err = j.error || ""; nowPaint();
     var rows = psnRows(j.sessions), groups = pcGroups(rows), map = {}, pend = [];
     Object.keys(groups).forEach(function (k) { var m = pcMatchGame(groups[k].rows[0]); if (m) map[k] = m.id; else { map[k] = "skip"; if ((psn.skip || []).indexOf(k) < 0) pend = pend.concat(groups[k].rows); } });
     var keepData = pcData; pcData = { p: { rows: rows }, groups: groups, keys: Object.keys(groups) };
@@ -2019,6 +2166,23 @@ function psnPull(manual) {
     psnPaint(manual ? res : null);
   }).catch(function (e) { psnState.busy = false; psnState.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach the service. Check the address and that the Worker is deployed." : e.message; psnPaint(); });
 }
+/* "Playing now" on the Games tab: what your PS5 and PC are running right now, from your service */
+function nowPaint() {
+  var bar = $("nowBar"); if (!bar || !psn || !psnState) return;
+  var items = [psnState.now, psnState.pcNow].filter(function (x) { return x && x.title; });
+  bar.hidden = !items.length || !psn.url;
+  bar.innerHTML = items.map(function (x) {
+    var g = pcMatchGame({ name: x.title, exe: x.exe || x.npTitleId || "", igdb: null }), mins = Math.max(0, Math.round((Date.now() - new Date(x.start)) / 60000));
+    return '<button class="nowitem"' + (g ? ' data-game="' + esc(g.id) + '"' : "") + '><span class="pulse" aria-hidden="true"></span>' + (g && g.cover ? '<span class="nowart">' + imgHTML(g) + "</span>" : "") +
+      '<span class="nowtxt"><small>Playing now on ' + esc(x.platform || "PS5") + "</small><b>" + esc(g ? g.name : x.title) + "</b></span><span class=\"num\">" + fmtMins(mins) + "</span></button>";
+  }).join("");
+}
+setInterval(function () { if (!document.hidden) nowPaint(); }, 60e3);
+/* while Hitbox is open on Games, check what's playing every 2 minutes (a light read on your service) */
+setInterval(function () {
+  if (document.hidden || view !== "library" || !psn || !psn.url || !psn.key || psnState.busy) return;
+  psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) { psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; nowPaint(); }).catch(function () {});
+}, 120e3);
 function svcBarPaint() {
   var bar = $("svcBar"); if (!bar || !psn || !psnState) return;
   var msg = "", act = "";
@@ -2216,6 +2380,22 @@ $("artAll").addEventListener("click", function () { if (!artUrl) { $("coverMsg")
 
 /* match every game to IGDB: Backloggd games by their id (Backloggd runs on IGDB), the rest by name; never replaces a poster you chose */
 var igdbRun = false;
+function relFill() {
+  if (!artUrl || relFill.busy) return;
+  var todo = games.filter(function (g) { return g.igdbId && !g.released && !g.relTried; }).slice(0, 200); if (!todo.length) return;
+  relFill.busy = true; var out = [];
+  var chunks = []; for (var i = 0; i < todo.length; i += 40) chunks.push(todo.slice(i, i + 40));
+  (function next() {
+    var ch = chunks.shift();
+    if (!ch) { relFill.busy = false; if (out.length) putMany("games", out); return; }
+    fetch(artUrl + "/games?ids=" + ch.map(function (g) { return g.igdbId; }).join(",")).then(function (r) { return r.ok ? r.json() : { results: [] }; }).then(function (j) {
+      var by = {}; (j.results || j.games || []).forEach(function (x) { by[x.id] = x; });
+      if (!(j.results || j.games || []).some(function (x) { return "released" in x; })) { chunks = []; return; } /* old worker without dates: try again another time */
+      ch.forEach(function (g) { var x = by[g.igdbId], c = Object.assign({}, gameById(g.id) || g); c.relTried = 1; if (x && x.released) c.released = x.released; out.push(c); });
+    }).catch(function () { chunks = []; }).then(next);
+  })();
+}
+setTimeout(relFill, 9000);
 function igdbCovers(force) {
   if (igdbRun || !artUrl) return; igdbRun = true;
   var todo = games.filter(function (g) { return !g.igdbId && (force || !g.igdbTried); });
@@ -2391,7 +2571,7 @@ $("bkFile").addEventListener("change", function () {
 (function start() {
   var t = null; try { t = localStorage.getItem("hb-tab2"); } catch (e) {}
   if (t === "backlog") { libFilter = "backlog"; t = "library"; }
-  setView(["cal", "ribbons", "library", "settings"].indexOf(t) >= 0 ? t : "library");
+  setView(["cal", "ribbons", "library", "stats", "settings"].indexOf(t) >= 0 ? t : "library");
   setPend(); renderSyncUI(null); startSync();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
   /* the calendar's "today" moves at midnight */

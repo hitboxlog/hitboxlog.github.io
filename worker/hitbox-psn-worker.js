@@ -126,10 +126,11 @@ export default {
     if (!env.KEY || key !== env.KEY) return json(req, { error: "Wrong key" }, 401);
     if (url.pathname === "/sessions") {
       const since = Date.parse(url.searchParams.get("since") || "") || 0;
-      const [list, cur, st, auth] = await Promise.all([getJ(env, "sessions", []), getJ(env, "current", null), getJ(env, "status", {}), getJ(env, "auth", {})]);
+      const [list, cur, st, auth, pcNow] = await Promise.all([getJ(env, "sessions", []), getJ(env, "current", null), getJ(env, "status", {}), getJ(env, "auth", {}), getJ(env, "pcnow", null)]);
       return json(req, {
         sessions: list.filter((s) => Date.parse(s.end) > since),
         now: cur ? { title: cur.title, platform: cur.platform, start: new Date(cur.start).toISOString() } : null,
+        pcNow: pcNow && Date.now() - pcNow.at < 20 * 60e3 ? { title: pcNow.title, exe: pcNow.exe, platform: "PC", start: pcNow.start } : null,
         error: st.error || "", signedIn: !!auth.accountId, refreshEnds: auth.refreshEnds ? new Date(auth.refreshEnds).toISOString() : ""
       });
     }
@@ -142,6 +143,13 @@ export default {
       const list = await getJ(env, "sessions", []), have = new Set(list.map((s) => s.id)), add = inc.filter((s) => !have.has(s.id) && have.add(s.id));
       if (add.length) { const cut = Date.now() - KEEP_DAYS * 864e5; await putJ(env, "sessions", list.concat(add).filter((s) => Date.parse(s.end) > cut).slice(-MAX_SESSIONS)); }
       return json(req, { ok: true, added: add.length });
+    }
+    if (url.pathname === "/now" && req.method === "POST") {
+      /* the PC tracker says what's running (refreshed every ~10 min while you play), or {} when it stops */
+      let body; try { body = await req.json(); } catch (e) { body = {}; }
+      if (body && body.title) await putJ(env, "pcnow", { title: String(body.title).slice(0, 200), exe: String(body.exe || "").slice(0, 120), start: new Date(body.start || Date.now()).toISOString(), at: Date.now() });
+      else await env.PSN.delete("pcnow");
+      return json(req, { ok: true });
     }
     if (url.pathname === "/pcconfig") {
       if (req.method === "POST") {

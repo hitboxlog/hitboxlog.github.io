@@ -55,6 +55,7 @@ function shape(g) {
   return {
     id: g.id, name: g.name, slug: g.slug || "",
     year: g.first_release_date ? String(new Date(g.first_release_date * 1000).getUTCFullYear()) : "",
+    released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : "",
     cover: img(g.cover && g.cover.image_id, "cover_big_2x"),
     platforms: (g.platforms || []).map(p => p.abbreviation).filter(Boolean).slice(0, 4).join(", "),
     steam: steamOf(g), edition: !!g.version_parent
