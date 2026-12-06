@@ -125,6 +125,15 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .cd .dots i { flex: 0 0 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .75; }
 .legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); justify-content: flex-end; }
 .legend { font: 13px var(--sc); }
+.cd .ev { position: absolute; bottom: 3px; right: 3px; display: flex; gap: 2px; }
+.cd .ev i, .evk { width: 14px; height: 14px; border-radius: 3px; background: var(--card); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line); }
+.cd .ev i svg, .evk svg { width: 10px; height: 10px; }
+.ev-s { color: var(--playing); } .ev-f { color: var(--pin); }
+.cd.has-f { box-shadow: inset 0 0 0 2px var(--pin); }
+.cd.has-f.today { box-shadow: inset 0 0 0 2px var(--pin), inset 0 -4px 0 var(--ink); }
+.evline { font-size: 14px; color: var(--muted); margin: -6px 0 0; }
+.item .evtag { font: 13px var(--sc); display: inline-flex; align-items: center; gap: 5px; }
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--fog); border: 1px dashed var(--line); }
 .dayhead { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .dayhead h2 { flex: 1; }
@@ -175,7 +184,7 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .badge { font: 13.5px var(--sc); padding: 1px 9px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
 .s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-infinite { --c: var(--infinite); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
 .seg { display: flex; gap: 4px; background: var(--card2); padding: 4px; border-radius: 8px; flex-wrap: wrap; }
-.seg button { flex: 1 1 auto; border: 0; background: transparent; border-radius: 5px; padding: 6px 8px; font: 15px var(--sc); color: var(--muted); }
+.seg button { flex: 1 1 22%; border: 0; background: transparent; border-radius: 5px; padding: 6px 8px; font: 15px var(--sc); color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--c, var(--ink)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .chips button { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font: 15px var(--sc); background: var(--card); color: var(--muted); }
@@ -267,9 +276,10 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
     <button id="calNext" class="ib" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
   <div class="calsum" id="calSum"></div>
+  <p class="evline" id="calEv" hidden></p>
   <div class="wk" id="calWk" aria-hidden="true"></div>
   <div class="cal" id="calGrid"></div>
-  <div class="legend" aria-hidden="true">Fog <i></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Explored</div>
+  <div class="legend" aria-hidden="true">Fog <i></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Explored &nbsp; <span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started &nbsp; <span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span> finished</div>
   <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
   <div id="dayList"></div>
 </section>
@@ -706,6 +716,15 @@ function renderAll() {
 }
 
 /* Calendar */
+var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>', CROSS_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function eventsIn(pre) {
+  var ev = {};
+  games.forEach(function (g) {
+    if (g.startedAt && g.startedAt.indexOf(pre) === 0) (ev[g.startedAt] = ev[g.startedAt] || { s: [], f: [] }).s.push(g);
+    if (g.finishedAt && g.finishedAt.indexOf(pre) === 0) (ev[g.finishedAt] = ev[g.finishedAt] || { s: [], f: [] }).f.push(g);
+  });
+  return ev;
+}
 function level(m) { return !m ? 0 : m < 30 ? 1 : m < 90 ? 2 : m < 180 ? 3 : 4; }
 function renderCal() {
   var ws = settings.weekStart === 1 ? 1 : 0, t = todayKey();
@@ -722,15 +741,18 @@ function renderCal() {
     (gamesByDay[s.date] = gamesByDay[s.date] || {})[s.gameId] = 1;
     perGame[s.gameId] = (perGame[s.gameId] || 0) + (s.mins || 0);
   });
+  var ev = eventsIn(pre), nS = 0, nF = 0; Object.keys(ev).forEach(function (k) { nS += ev[k].s.length; nF += ev[k].f.length; });
   var h = "";
   for (i = 0; i < lead; i++) h += '<span class="cd pad"></span>';
   for (var d = 1; d <= days; d++) {
     var k = pre + pad(d), m = byDay[k] || 0, n = gamesByDay[k] ? Object.keys(gamesByDay[k]).length : 0, dots = "";
     for (var j = 0; j < Math.min(n, 4); j++) dots += "<i></i>";
-    h += '<button class="cd l' + level(m) + (!m && marked[k] ? " lm" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
-      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played")) + '">' + d + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
+    h += '<button class="cd l' + level(m) + (!m && marked[k] ? " lm" : "") + (ev[k] && ev[k].f.length ? " has-f" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
+      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") : "")) + '">' + d + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CROSS_SVG + "</i>" : "") + "</span>" : "") + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
   }
   $("calGrid").innerHTML = h;
+  $("calEv").hidden = !(nS || nF);
+  $("calEv").textContent = (nS ? "Started " + nS + " game" + (nS === 1 ? "" : "s") : "") + (nS && nF ? " · " : "") + (nF ? "Finished " + nF + " game" + (nF === 1 ? "" : "s") : "") + " this month";
   var top = Object.keys(perGame).sort(function (a, b) { return perGame[b] - perGame[a]; })[0], tg = top && gameById(top);
   $("calSum").innerHTML = '<div class="stat"><b>' + fmtHours(monthMins) + '</b><small>played</small></div><div class="stat"><b>' + Object.keys(marked).length + '</b><small>days</small></div><div class="stat" style="min-width:0"><b style="font:700 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0">' + (tg ? esc(tg.name) : "—") + "</b><small>most played</small></div>";
   renderDay();
@@ -740,8 +762,13 @@ function renderDay() {
   var list = sessions.filter(function (s) { return s.date === selDay; }).sort(function (a, b) { return (a.start || "99").localeCompare(b.start || "99"); });
   var tot = list.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
   $("dayTot").textContent = tot ? fmtMins(tot) : "";
-  if (!list.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
-  $("dayList").innerHTML = '<div class="list">' + list.map(function (s) {
+  var evs = [];
+  games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay) evs.push({ g: g, f: 1 }); });
+  var evHtml = evs.map(function (x) {
+    return '<button class="item" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CROSS_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
+  }).join("");
+  if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
+  $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
     return '<button class="item" data-sess="' + esc(s.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span></button>";
   }).join("") + "</div>";
@@ -903,6 +930,7 @@ function renderGame(id) {
     '<div class="ghero" style="margin-top:-30px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId ? "" : "Not matched on RAWG"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
     '<div class="seg" role="group" aria-label="Status">' + STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("") + "</div>" +
     '<div class="stats4"><div class="stat"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></div><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" +
+    '<div class="dates"><label class="f"><span>Started</span><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '"></label><label class="f"><span>Finished</span><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '"></label></div><p id="gDateMsg" class="msg" style="margin:-6px 0 0"></p>' +
     (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " logged on Backloggd before Hitbox.</p>" : "") +
     '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gMatch">' + (g.rawgId ? "Change cover" : "Find on RAWG") + "</button></div>" +
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="PhantomBladeZero.exe, PBZ"></label>' +
@@ -913,6 +941,16 @@ function renderGame(id) {
     '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
   body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
   $("gLog").addEventListener("click", function () { openLog(id); });
+  function saveDates() {
+    var st = $("gStart").value, fi = $("gFin").value;
+    if (st && fi && fi < st) { $("gDateMsg").textContent = "Finished is before Started."; $("gDateMsg").style.color = "var(--dropped)"; return; }
+    if ((st && st > todayKey()) || (fi && fi > todayKey())) { $("gDateMsg").textContent = "That date hasn't happened yet."; $("gDateMsg").style.color = "var(--dropped)"; return; }
+    var c = Object.assign({}, gameById(id)); if (st) c.startedAt = st; else delete c.startedAt; if (fi) c.finishedAt = fi; else delete c.finishedAt;
+    var hint = fi && c.status !== "finished" && c.status !== "dropped" && c.status !== "infinite";
+    if (hint) { c.status = "finished"; }
+    put("games", c); toast(hint ? c.name + " → Finished" : "Dates saved");
+  }
+  $("gStart").addEventListener("change", saveDates); $("gFin").addEventListener("change", saveDates);
   $("gMatch").addEventListener("click", function () { openSearch({ kind: "link", gameId: id }, g.name); });
   $("gAlias").addEventListener("change", function () {
     var c = Object.assign({}, gameById(id)); c.aliases = $("gAlias").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); put("games", c); toast("Saved");
