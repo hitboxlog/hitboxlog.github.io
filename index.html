@@ -106,20 +106,28 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .stat b { display: block; font: 600 20px var(--f); font-variant-numeric: lining-nums; }
 .stat small { color: var(--muted); font: 13px var(--sc); letter-spacing: .02em; }
 .wk, .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal { gap: 8px 7px; padding: 0 4px 4px 0; }
 .wk span { text-align: center; font: 14px var(--sc); color: var(--muted); }
-.cd { position: relative; aspect-ratio: 1; border: 1px dashed var(--line); border-radius: 6px; background: var(--fog); font: 600 14px var(--f); font-variant-numeric: lining-nums; display: flex; align-items: flex-start; justify-content: flex-start; padding: 5px 6px; color: var(--muted); }
-.cd.pad { background: transparent; }
-.cd.l1, .cd.l2, .cd.l3, .cd.l4 { border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
-.cd.l1 { background: var(--h1); color: var(--ink); }
-.cd.l2 { background: var(--h2); color: var(--ink); }
-.cd.l3 { background: var(--h3); color: #f4ead3; }
-.cd.l4 { background: var(--h4); color: var(--acc-ink); }
-.cd.future { background: transparent; }
-.cd.lm { border-style: solid; color: var(--ink); background: repeating-linear-gradient(135deg, var(--h1) 0 3px, var(--h2) 3px 6px); }
+/* each day is a block: a lit top face and a darker side extruded down-right; future days are empty slots */
+.cd { --cb: var(--fog); --cs: color-mix(in srgb, var(--cb) 60%, #2b1f12); --ring: 0 0 0 0 transparent;
+  position: relative; aspect-ratio: 1; border: 0; border-radius: 5px; background-color: var(--cb); font: 600 14px var(--f); font-variant-numeric: lining-nums;
+  display: flex; align-items: flex-start; justify-content: flex-start; padding: 5px 6px; color: var(--muted);
+  transform: translate(-2px, -2px);
+  box-shadow: var(--ring), inset 0 1.5px 0 rgba(255,255,255,.4), inset 1.5px 0 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.06),
+    1px 1px 0 var(--cs), 2px 2px 0 var(--cs), 3px 3px 0 var(--cs), 4px 4px 0 var(--cs), 5px 6px 7px rgba(43,31,18,.22); }
+:root[data-theme="dark"] .cd { --cs: color-mix(in srgb, var(--cb) 55%, #000); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cd { --cs: color-mix(in srgb, var(--cb) 55%, #000); } }
+button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inset 0 1.5px 0 rgba(255,255,255,.3), 1px 1px 0 var(--cs), 2px 3px 4px rgba(43,31,18,.2); }
+.cd.pad { background: transparent; box-shadow: none; transform: none; }
+.cd.l1 { --cb: var(--h1); color: var(--ink); }
+.cd.l2 { --cb: var(--h2); color: var(--ink); }
+.cd.l3 { --cb: var(--h3); color: #f4ead3; }
+.cd.l4 { --cb: var(--h4); color: var(--acc-ink); }
+.cd.lm { --cb: var(--h1); color: var(--ink); background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--h2) 3px 6px); }
+.cd.future { background: transparent; box-shadow: none; transform: none; outline: 1px dashed var(--line); outline-offset: -1px; opacity: .55; }
 :root[data-theme="dark"] .cd.l3 { color: #10140f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cd.l3 { color: #10140f; } }
-.cd.today { box-shadow: inset 0 -3px 0 var(--ink); }
-.cd.future { opacity: .45; }
+.cd.today { text-decoration: underline 2px; text-underline-offset: 3px; }
 .cd.sel::after { content: ""; position: absolute; inset: -5px -4px -4px -5px; pointer-events: none; border: 2.2px solid var(--pin); border-radius: 52% 48% 55% 45% / 48% 55% 45% 52%; transform: rotate(-8deg); }
 .cd .dots { position: absolute; left: 6px; right: 6px; bottom: 5px; display: flex; gap: 2px; }
 .cd .dots i { flex: 0 0 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .75; }
@@ -128,13 +136,12 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .cd .ev { position: absolute; bottom: 3px; right: 3px; display: flex; gap: 2px; }
 .cd .ev i, .evk { width: 14px; height: 14px; border-radius: 3px; background: var(--card); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line); }
 .cd .ev i svg, .evk svg { width: 10px; height: 10px; }
-.ev-s { color: var(--playing); } .ev-f { color: var(--pin); }
-.cd.has-f { box-shadow: inset 0 0 0 2px var(--pin); }
-.cd.has-f.today { box-shadow: inset 0 0 0 2px var(--pin), inset 0 -4px 0 var(--ink); }
+.ev-s { color: var(--playing); } .ev-f { color: var(--finished); }
+.cd.has-f { --ring: inset 0 0 0 2px var(--finished); }
 .evline { font-size: 14px; color: var(--muted); margin: -6px 0 0; }
 .item .evtag { font: 13px var(--sc); display: inline-flex; align-items: center; gap: 5px; }
 .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--fog); border: 1px dashed var(--line); }
+.legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--fog); box-shadow: 1px 1px 0 rgba(43,31,18,.35), 2px 2px 0 rgba(43,31,18,.25); margin-right: 2px; }
 .dayhead { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .dayhead h2 { flex: 1; }
 .list { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
@@ -279,7 +286,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <p class="evline" id="calEv" hidden></p>
   <div class="wk" id="calWk" aria-hidden="true"></div>
   <div class="cal" id="calGrid"></div>
-  <div class="legend" aria-hidden="true">Fog <i></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Explored &nbsp; <span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started &nbsp; <span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span> finished</div>
+  <div class="legend" aria-hidden="true">Fog <i></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Explored &nbsp; <span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started &nbsp; <span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> finished</div>
   <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
   <div id="dayList"></div>
 </section>
@@ -716,7 +723,7 @@ function renderAll() {
 }
 
 /* Calendar */
-var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>', CROSS_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>', CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function eventsIn(pre) {
   var ev = {};
   games.forEach(function (g) {
@@ -748,7 +755,7 @@ function renderCal() {
     var k = pre + pad(d), m = byDay[k] || 0, n = gamesByDay[k] ? Object.keys(gamesByDay[k]).length : 0, dots = "";
     for (var j = 0; j < Math.min(n, 4); j++) dots += "<i></i>";
     h += '<button class="cd l' + level(m) + (!m && marked[k] ? " lm" : "") + (ev[k] && ev[k].f.length ? " has-f" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
-      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") : "")) + '">' + d + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CROSS_SVG + "</i>" : "") + "</span>" : "") + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
+      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") : "")) + '">' + d + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CHECK_SVG + "</i>" : "") + "</span>" : "") + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
   }
   $("calGrid").innerHTML = h;
   $("calEv").hidden = !(nS || nF);
@@ -765,7 +772,7 @@ function renderDay() {
   var evs = [];
   games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay) evs.push({ g: g, f: 1 }); });
   var evHtml = evs.map(function (x) {
-    return '<button class="item" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CROSS_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
+    return '<button class="item" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CHECK_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
   }).join("");
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
