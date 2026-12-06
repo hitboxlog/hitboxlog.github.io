@@ -388,7 +388,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
     <div class="calmid"><div class="wk" id="calWk" aria-hidden="true"></div><div class="cal" id="calGrid"></div></div>
     <button id="calNext" class="side" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
-  <div class="legend" aria-hidden="true"><span class="li"><span class="lp"></span> about an hour of play</span><span class="li"><span class="lp nt"></span> time not logged</span><span class="li"><span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started</span><span class="li"><span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> finished</span></div>
+  <div class="legend" aria-hidden="true"><span class="li"><span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started</span><span class="li"><span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> finished</span></div>
   <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
   <div id="dayList"></div>
 </section>
@@ -494,6 +494,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <label class="f"><span>Game</span><select id="lgGame" required></select></label>
   <div class="frow"><label class="f"><span>Date</span><input id="lgDate" type="date" required></label><label class="f"><span>Started (optional)</span><input id="lgStart" type="time"></label></div>
   <div class="frow"><label class="f"><span>Hours</span><input id="lgH" type="number" min="0" max="48" step="1" inputmode="numeric" value="1"></label><label class="f"><span>Minutes</span><input id="lgM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></label></div>
+  <label class="chk" style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:-4px"><input id="lgUnknown" type="checkbox" style="width:18px;height:18px"> I don't know how long</label>
   <p id="lgMsg" class="msg" style="margin:0;color:var(--dropped)"></p>
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
 </form></dialog>
@@ -925,7 +926,7 @@ function renderDay() {
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
     var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && list.filter(function (x) { return x.gameId === g.id; }).pop() === s;
-    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<button class="t rbjump" data-rib="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': show on Ribbons"><b>' + esc(g.name) + "</b>" + (fin ? '<span class="evtag ev-f"><span class="evk">' + CHECK_SVG + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></button><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<button class="t rbjump" data-rib="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': show on Ribbons"><b>' + esc(g.name) + "</b>" + (fin ? '<span class="evtag ev-f"><span class="evk">' + CHECK_SVG + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></button><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
   }).join("") + "</div>";
 }
 
@@ -1021,7 +1022,7 @@ function pulseHTML(inf, days, pre, maxM) {
     var tot = ss.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
     tip.innerHTML = "<b>" + esc(g.name) + "</b><span>" + esc(parseYmd(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })) + "</span>" +
       '<span class="rt-tot">' + (tot ? fmtMins(tot) + " played" : "Time not logged") + "</span>" +
-      ss.map(function (s) { return "<small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) + " · " + fmtMins(s.mins) : "No start time · " + fmtMins(s.mins)) + "</small>"; }).join("");
+      ss.map(function (s) { return "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) + " · " + fmtMins(s.mins) : "No start time · " + fmtMins(s.mins)) + "</small>"; }).join("");
     tip.hidden = false; place(x, y);
   }
   function place(x, y) { var w = tip.offsetWidth, hh = tip.offsetHeight; var left = Math.min(Math.max(8, x - w / 2), innerWidth - w - 8), top = y - hh - 14; if (top < 8) top = y + 18; tip.style.left = left + "px"; tip.style.top = top + "px"; }
@@ -1224,7 +1225,7 @@ function renderGame(id) {
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="' + esc(String(g.name).replace(/[^A-Za-z0-9]+/g, "").slice(0, 30) + ".exe") + '"></label>' +
     '<p class="muted" style="margin:-6px 0 0;font-size:12.5px">How AppCounter names this game. Imports with these names land here. Separate with commas.</p>' +
     (list.length ? '<h2 style="font-size:15px">Sessions</h2><div class="list" style="background:var(--card2)">' + show.map(function (x) {
-      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? "Time not logged" : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + (x.src === "import" ? " · imported" : x.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + (x.src === "import" ? " · imported" : x.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
     }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
     '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
   body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
@@ -1335,24 +1336,28 @@ function openLog(gameId, sessId, date) {
   $("lgDate").value = s ? s.date : (date || todayKey()); $("lgDate").max = todayKey();
   $("lgStart").value = s ? s.start || "" : "";
   var m = s ? s.mins : 60; $("lgH").value = Math.floor(m / 60); $("lgM").value = m % 60;
+  $("lgUnknown").checked = !!(s && s.noTime); lgDur();
   $("lgTitle").textContent = s ? "Edit session" : "Log a session"; $("lgDel").hidden = !s; $("lgMsg").textContent = "";
   if (!$("dlgLog").open) $("dlgLog").showModal();
 }
 $("lgForm").addEventListener("input", function () { $("lgMsg").textContent = ""; });
+function lgDur() { var u = $("lgUnknown").checked; $("lgH").disabled = u; $("lgM").disabled = u; $("lgH").closest(".frow").style.opacity = u ? ".45" : ""; }
+$("lgUnknown").addEventListener("change", lgDur);
 $("lgForm").addEventListener("submit", function (e) {
   e.preventDefault();
   var gid = $("lgGame").value, date = $("lgDate").value, h = Number($("lgH").value || 0), m = Number($("lgM").value || 0), mins = Math.round(h * 60 + m);
   if (!gameById(gid)) { $("lgMsg").textContent = "Pick a game."; return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("lgMsg").textContent = "Enter a date."; return; }
   if (date > todayKey()) { $("lgMsg").textContent = "That date hasn't happened yet."; return; }
-  if (!(mins > 0) || h < 0 || m < 0) { $("lgMsg").textContent = "Enter how long you played."; return; }
+  var unknown = $("lgUnknown").checked; if (unknown) mins = 0;
+  if (!unknown && (!(mins > 0) || h < 0 || m < 0)) { $("lgMsg").textContent = "Enter how long you played, or tick “I don't know how long”."; return; }
   if (mins > 24 * 60) { $("lgMsg").textContent = "That's more than a day. Split it into sessions."; return; }
   var old = lgEditing && sessions.find(function (x) { return x.id === lgEditing; });
   var s = old ? Object.assign({}, old) : { id: newId(), src: "manual", createdAt: Date.now() };
-  s.gameId = gid; s.date = date; s.mins = mins; delete s.noTime; if ($("lgStart").value) s.start = $("lgStart").value; else delete s.start;
+  s.gameId = gid; s.date = date; s.mins = mins; if (unknown) s.noTime = true; else delete s.noTime; if ($("lgStart").value) s.start = $("lgStart").value; else delete s.start;
   put("sessions", s); promote([gid]);
   $("dlgLog").close(); selDay = date; var d = parseYmd(date); calY = d.getFullYear(); calM = d.getMonth(); renderAll();
-  toast(old ? "Session updated" : "Logged " + fmtMins(mins));
+  toast(old ? "Session updated" : unknown ? "Logged, time unknown" : "Logged " + fmtMins(mins));
 });
 $("lgDel").addEventListener("click", function () { if (!lgEditing) return; delMany("sessions", [lgEditing]); $("dlgLog").close(); toast("Session deleted"); });
 /* a session on a backlog or paused game means you're playing it */
