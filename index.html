@@ -378,6 +378,11 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
       <label class="f"><span>RAWG API key</span><input id="rawgKey" type="password" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers"></label>
       <div class="row-btns"><button id="rawgSave" class="btn pri">Save key</button><button id="rawgTest" class="btn">Test</button></div>
       <p id="rawgMsg" class="msg"></p>
+      <hr style="border:0;border-top:1px dashed var(--line);margin:4px 0">
+      <p style="margin:0"><b>Poster service (IGDB + SteamGridDB).</b> Paste the address of your Cloudflare relay. With it, search uses IGDB and the poster picker shows real box art and community posters.</p>
+      <label class="f"><span>Relay address</span><input id="artUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://hitbox-art.yourname.workers.dev"></label>
+      <div class="row-btns"><button id="artSave" class="btn pri">Save and test</button><button id="artAll" class="btn">Get IGDB box art for all games</button></div>
+      <p id="artMsg" class="msg"></p>
       <div class="row-btns"><button id="coverFind" class="btn">Find missing covers</button><button id="boxFind" class="btn">Use Steam box art</button></div>
       <p id="coverMsg" class="msg"></p>
     </div>
@@ -415,7 +420,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
       <p id="bkMsg" class="msg"></p>
     </div>
   </details>
-  <p class="foot">Game data and covers from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
+  <p class="foot">Game data and covers from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>, <a href="https://www.steamgriddb.com" target="_blank" rel="noopener">SteamGridDB</a> and <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
 </section>
 </main>
 
@@ -436,7 +441,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   </div>
   <p id="srMsg" class="msg" style="margin:0"></p>
   <div id="srResults" class="results"></div>
-  <p class="foot" style="margin:0">Data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
+  <p class="foot" id="srFoot" style="margin:0">Data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
 </div></dialog>
 
 <dialog id="dlgGame" aria-labelledby="gTitle"><div class="sheet" id="gBody"></div></dialog>
@@ -462,7 +467,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
       <b id="pkName" style="font:400 20px var(--display)"></b>
       <label class="f" id="pkPosWrap"><span>Move the crop</span><input id="pkPos" type="range" min="0" max="100" step="1"></label>
       <p id="pkMsg" class="msg" style="margin:0"></p>
-      <button class="btn sm" id="pkMatch" style="align-self:flex-start">Wrong game? Find it on RAWG</button>
+      <button class="btn sm" id="pkMatch" style="align-self:flex-start">Wrong game? Search again</button>
     </div></div>
   <div class="pk-grid" id="pkGrid"></div>
   <div class="frow" style="grid-template-columns:1fr auto"><input id="pkUrl" type="text" inputmode="url" placeholder="Or paste an image link (https://…)" aria-label="Image link"><button class="btn" id="pkUrlGo">Use</button></div>
@@ -519,6 +524,7 @@ var ST_NAME = { playing: "Playing", infinite: "Infinite", paused: "Paused", back
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
 var settings = lsGet("hb-settings", { weekStart: 0 });
 var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; } catch (e) {}
+var artUrl = ""; try { artUrl = localStorage.getItem("hb-art") || ""; } catch (e) {}
 var view = "library", calY = new Date().getFullYear(), calM = new Date().getMonth(), selDay = todayKey();
 var libFilter = "all", openGameId = null, statsCache = null;
 var cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false, bannerLater = false;
@@ -713,6 +719,8 @@ function attachCloud(user) {
     var x = d.exists ? d.data() : {};
     if (x.rawgKey && x.rawgKey !== rawgKeyVal) setRawgKey(x.rawgKey, false);
     else if (!x.rawgKey && rawgKeyVal) cloud.settings.set({ rawgKey: rawgKeyVal }, { merge: true }).catch(function () {});
+    if (x.artUrl && x.artUrl !== artUrl) setArtUrl(x.artUrl, false);
+    else if (!x.artUrl && artUrl) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
     if (x.weekStart === 0 || x.weekStart === 1) { settings.weekStart = x.weekStart; lsSet("hb-settings", settings); renderAll(); }
   }).catch(function () {});
   renderSyncUI(user); setPend();
@@ -989,7 +997,8 @@ $("libQ").addEventListener("input", renderLibrary);
 /* Settings */
 function renderSettings() {
   if (document.activeElement !== $("rawgKey")) $("rawgKey").value = rawgKeyVal;
-  $("rawgState").textContent = rawgKeyVal ? "RAWG key saved" : "No RAWG key yet";
+  $("rawgState").textContent = artUrl ? "IGDB + SteamGridDB" : rawgKeyVal ? "RAWG key saved" : "No RAWG key yet";
+  if (document.activeElement !== $("artUrl")) $("artUrl").value = artUrl;
   $("weekStart").value = String(settings.weekStart === 1 ? 1 : 0);
   $("wsState").textContent = "Week starts on " + (settings.weekStart === 1 ? "Monday" : "Sunday");
   $("dataState").textContent = games.length + " game" + (games.length === 1 ? "" : "s") + " · " + sessions.length + " session" + (sessions.length === 1 ? "" : "s");
@@ -1094,6 +1103,7 @@ function renderGame(id) {
 /* ---------- Search / add ---------- */
 var srMode = { kind: "add" }, srAs = "backlog", srT = null, srSeq = 0, srItems = [];
 function openSearch(mode, q) {
+  $("srFoot").innerHTML = artUrl ? 'Data from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a> and <a href="https://www.steamgriddb.com" target="_blank" rel="noopener">SteamGridDB</a>' : 'Data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>';
   srMode = mode; $("srTitle").textContent = mode.kind === "link" ? "Find the cover" : "Add a game";
   $("srAs").hidden = mode.kind === "link"; $("srQ").value = q || ""; $("srResults").innerHTML = ""; $("srMsg").textContent = "";
   if (!$("dlgSearch").open) $("dlgSearch").showModal();
@@ -1103,20 +1113,33 @@ function openSearch(mode, q) {
 $("srAs").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (!b) return; srAs = b.dataset.st; $("srAs").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); });
 $("srQ").addEventListener("input", function () { clearTimeout(srT); srT = setTimeout(doSearch, 350); });
 $("srQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(srT); doSearch(); } });
-function manualRow(q) { return srMode.kind === "add" && q ? '<button class="item" data-pick="manual">' + coverHTML({ name: q }) + '<span class="t"><b>Add “' + esc(q) + '”</b><small>Without RAWG data. You can find the cover later.</small></span></button>' : ""; }
+function manualRow(q) { return srMode.kind === "add" && q ? '<button class="item" data-pick="manual">' + coverHTML({ name: q }) + '<span class="t"><b>Add “' + esc(q) + '”</b><small>Without a match. You can find the poster later.</small></span></button>' : ""; }
+function sameGame(g, x) { return (x.igdbId && g.igdbId === x.igdbId) || (x.rawgId && g.rawgId === x.rawgId); }
+function showResults(q, src) {
+  $("srMsg").textContent = srItems.length ? "" : "No matches on " + src + ".";
+  $("srResults").innerHTML = srItems.map(function (x, i) {
+    var have = srMode.kind === "add" && games.find(function (g) { return sameGame(g, x); });
+    return '<button class="item" data-pick="' + i + '">' + coverHTML(x) + '<span class="t"><b>' + esc(x.name) + "</b><small>" + esc([x.year, x.platforms].filter(Boolean).join(" · ")) + "</small></span>" + (have ? '<span class="badge s-' + have.status + '">' + ST_NAME[have.status] + "</span>" : "") + "</button>";
+  }).join("") + manualRow(q);
+}
 function doSearch() {
   var q = $("srQ").value.trim(), seq = ++srSeq; srItems = [];
   if (!q) { $("srResults").innerHTML = ""; $("srMsg").textContent = ""; return; }
+  if (artUrl) {
+    $("srMsg").textContent = "Searching…";
+    art("/search", { q: q }).then(function (r) {
+      if (seq !== srSeq) return;
+      srItems = (r.results || []).map(function (x) { return { igdbId: x.id, name: x.name, year: x.year, cover: x.cover, platforms: x.platforms, steamId: x.steam }; });
+      showResults(q, "IGDB");
+    }, function () { if (seq !== srSeq) return; $("srMsg").textContent = "Couldn't reach your poster service. Check the address in Settings."; $("srResults").innerHTML = manualRow(q); });
+    return;
+  }
   if (!rawgKeyVal) { $("srResults").innerHTML = manualRow(q); $("srMsg").textContent = "No RAWG key yet, so there's no search. Add the key in Settings."; return; }
   $("srMsg").textContent = "Searching…";
   rawg("games", { search: q, page_size: 12, search_precise: "true" }).then(function (r) {
     if (seq !== srSeq) return;
     srItems = (r.results || []).map(function (x) { return { rawgId: x.id, name: x.name, year: x.released ? x.released.slice(0, 4) : "", cover: x.background_image || "", platforms: (x.platforms || []).map(function (p) { return p.platform && p.platform.name; }).filter(Boolean).slice(0, 3).join(", ") }; });
-    $("srMsg").textContent = srItems.length ? "" : "No matches on RAWG.";
-    $("srResults").innerHTML = srItems.map(function (x, i) {
-      var have = srMode.kind === "add" && games.find(function (g) { return g.rawgId === x.rawgId; });
-      return '<button class="item" data-pick="' + i + '">' + coverHTML(x) + '<span class="t"><b>' + esc(x.name) + "</b><small>" + esc([x.year, x.platforms].filter(Boolean).join(" · ")) + "</small></span>" + (have ? '<span class="badge s-' + have.status + '">' + ST_NAME[have.status] + "</span>" : "") + "</button>";
-    }).join("") + manualRow(q);
+    showResults(q, "RAWG");
   }, function (e) {
     if (seq !== srSeq) return;
     $("srMsg").textContent = e.message === "badkey" ? "RAWG didn't accept your key. Check it in Settings." : "Couldn't reach RAWG. Check your connection.";
@@ -1130,16 +1153,16 @@ $("srResults").addEventListener("click", function (e) {
   if (srMode.kind === "link") {
     var g = gameById(srMode.gameId); if (!g) return; var c = Object.assign({}, g);
     if (normName(x.name) !== normName(g.name)) { c.aliases = (c.aliases || []).concat(g.name).filter(function (v, i, a) { return a.indexOf(v) === i; }); }
-    c.name = x.name; c.rawgId = x.rawgId; c.cover = x.cover; c.year = x.year || c.year || "";
+    c.name = x.name; if (x.rawgId) c.rawgId = x.rawgId; if (x.igdbId) c.igdbId = x.igdbId; if (x.steamId) c.steamId = x.steamId; if (x.cover) { c.cover = x.cover; delete c.coverPos; } c.year = x.year || c.year || "";
     put("games", c); $("dlgSearch").close(); toast("Cover updated"); return;
   }
-  var dup = x.rawgId && games.find(function (g) { return g.rawgId === x.rawgId; });
+  var dup = (x.rawgId || x.igdbId) && games.find(function (g) { return sameGame(g, x); });
   if (dup) { $("dlgSearch").close(); openGame(dup.id); return; }
   var ng = addGame(x, srAs); $("dlgSearch").close(); toast("Added " + ng.name + " to " + ST_NAME[srAs]);
 });
 function addGame(x, status) {
   var g = { id: newId(), name: x.name, status: status || "backlog", addedAt: Date.now() };
-  if (x.rawgId) g.rawgId = x.rawgId; if (x.cover) g.cover = x.cover; if (x.year) g.year = x.year; if (x.aliases) g.aliases = x.aliases;
+  if (x.rawgId) g.rawgId = x.rawgId; if (x.igdbId) g.igdbId = x.igdbId; if (x.steamId) g.steamId = x.steamId; if (x.cover) g.cover = x.cover; if (x.year) g.year = x.year; if (x.aliases) g.aliases = x.aliases;
   if (g.status === "backlog") g.order = backlogList().reduce(function (m, b) { return Math.max(m, b.order || 0); }, 0) + 1000;
   if (g.status === "playing") g.startedAt = todayKey();
   if (g.status === "finished") g.finishedAt = todayKey();
@@ -1361,7 +1384,7 @@ function applyBackloggd() {
   $("dlgImport").close(); bkData = null;
   var msg = "Imported " + newG.length + " game" + (newG.length === 1 ? "" : "s") + (upd.length ? ", added Backloggd history to " + upd.length : "") + " and " + newS.length + " session" + (newS.length === 1 ? "" : "s") + ".";
   $("impMsg").textContent = msg; toast(msg);
-  findCovers();
+  if (artUrl) igdbCovers(); else findCovers();
 }
 
 /* ---------- Covers from RAWG, a few at a time ---------- */
@@ -1404,6 +1427,64 @@ $("coverFind").addEventListener("click", function () {
   findCovers();
 });
 
+/* ---------- Poster service: IGDB + SteamGridDB through the user's own relay ---------- */
+function setArtUrl(u, toCloud) {
+  artUrl = String(u || "").trim().replace(/\/+$/, ""); try { localStorage.setItem("hb-art", artUrl); } catch (e) {}
+  if (toCloud !== false && cloud) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
+  renderSettings();
+}
+function art(path, params) {
+  if (!artUrl) return Promise.reject(new Error("noart"));
+  var u = new URL(artUrl + path); Object.keys(params || {}).forEach(function (k) { if (params[k] !== "" && params[k] != null) u.searchParams.set(k, params[k]); });
+  return fetch(u.toString()).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "relay " + r.status); return j; }); });
+}
+$("artSave").addEventListener("click", function () {
+  var u = $("artUrl").value.trim();
+  if (u && !/^https:\/\/[^\s/]+/.test(u)) { $("artMsg").textContent = "The address should start with https://"; return; }
+  setArtUrl(u); if (!u) { $("artMsg").textContent = "Poster service turned off. Search uses RAWG."; return; }
+  $("artMsg").textContent = "Testing…";
+  art("/search", { q: "hades" }).then(function (r) { $("artMsg").textContent = r.results && r.results.length ? "Works. Search now uses IGDB. Tap “Get IGDB box art for all games” to update your posters." : "The relay answered but found nothing. Check the Twitch keys in Cloudflare."; },
+    function (e) { $("artMsg").textContent = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach that address. Check it, and that the Worker is deployed." : e.message; });
+});
+$("artAll").addEventListener("click", function () { if (!artUrl) { $("artMsg").textContent = "Save the relay address first."; return; } igdbCovers(true); });
+
+/* match every game to IGDB: Backloggd games by their id (Backloggd runs on IGDB), the rest by name; never replaces a poster you chose */
+var igdbRun = false;
+function igdbCovers(force) {
+  if (igdbRun || !artUrl) return; igdbRun = true;
+  var todo = games.filter(function (g) { return !g.igdbId && (force || !g.igdbTried); });
+  var total = todo.length, done = 0, got = 0, buf = [];
+  if (!total) { igdbRun = false; $("artMsg").textContent = "Every game is matched to IGDB."; return; }
+  function apply(id, m) {
+    var g = gameById(id); if (!g) return; var c = Object.assign({}, g); c.igdbTried = 1;
+    if (m) { c.igdbId = m.id; if (m.steam && !c.steamId) c.steamId = m.steam; if (m.year && !c.year) c.year = m.year; if (m.cover && !c.coverPicked) { c.cover = m.cover; delete c.coverPos; } got++; }
+    buf.push(c); if (buf.length >= 25) { putMany("games", buf); buf = []; }
+  }
+  function prog() { $("artMsg").textContent = "Matching with IGDB… " + done + " of " + total; }
+  var bk = todo.filter(function (g) { return g.bk && /^\d+$/.test(g.bk.id); }), rest = todo.filter(function (g) { return !(g.bk && /^\d+$/.test(g.bk.id)); });
+  var chunks = []; for (var i = 0; i < bk.length; i += 200) chunks.push(bk.slice(i, i + 200));
+  chunks.reduce(function (pr, ch) {
+    return pr.then(function () {
+      return art("/games", { ids: ch.map(function (g) { return g.bk.id; }).join(",") }).then(function (r) {
+        var by = {}; (r.results || []).forEach(function (x) { by[x.id] = x; });
+        ch.forEach(function (g) { var m = by[g.bk.id]; if (m && normName(m.name).replace(/^the/, "") === normName(g.name).replace(/^the/, "")) { apply(g.id, m); done++; } else rest.push(g); });
+        prog();
+      }, function () { ch.forEach(function (g) { rest.push(g); }); });
+    });
+  }, Promise.resolve()).then(function () {
+    function one() {
+      var g = rest.shift(); if (!g) return Promise.resolve();
+      return art("/search", { q: g.name }).then(function (r) { apply(g.id, pickMatch(g.name, r.results || [])); }, function () { apply(g.id, null); })
+        .then(function () { done++; prog(); return new Promise(function (res) { setTimeout(res, 260); }); }).then(one);
+    }
+    return Promise.all([one(), one()]);
+  }).then(function () {
+    if (buf.length) putMany("games", buf); igdbRun = false;
+    var t = "Matched " + got + " of " + total + " game" + (total === 1 ? "" : "s") + " with IGDB box art." + (got < total ? " Use “Choose poster” for the rest." : "");
+    $("artMsg").textContent = t; toast(t);
+  });
+}
+
 /* ---------- Posters: Steam box art, RAWG key art and screenshots ---------- */
 function steamApp(stores) { for (var i = 0; i < stores.length; i++) { var m = /store\.steampowered\.com\/app\/(\d+)/.exec(stores[i].url || ""); if (m) return m[1]; } return ""; }
 function steamArt(app) {
@@ -1436,15 +1517,28 @@ function renderPk() {
 }
 function pkAdd(url, label) { if (!url || pk.opts.some(function (o) { return o.url === url; })) return; var o = { url: url, label: label }; if (label === "Box art") pk.opts.splice(pk.opts.length && pk.opts[0].label === "Current" ? 1 : 0, 0, o); else pk.opts.push(o); renderPk(); }
 function loadPosterOpts(g, seq) {
+  if (artUrl) {
+    $("pkMsg").textContent = "Looking for art…";
+    var mine0 = function () { return pk && pk.seq === seq; };
+    art("/art", { id: g.igdbId || "", steam: g.steamId || "", name: g.name }).then(function (r) {
+      if (!mine0()) return;
+      pkAdd(r.cover, "Box art");
+      (r.grids || []).forEach(function (x, i) { pkAdd(x.url, "Poster " + (i + 1)); });
+      (r.artworks || []).forEach(function (u, i) { pkAdd(u, "Art " + (i + 1)); });
+      (r.screenshots || []).forEach(function (u, i) { pkAdd(u, "Screenshot " + (i + 1)); });
+      $("pkMsg").textContent = pk.opts.length ? "" : "No art found. Paste a link instead.";
+    }, function () { if (mine0()) $("pkMsg").textContent = "Couldn't reach your poster service."; });
+    if (!g.rawgId || !rawgKeyVal) return;
+  }
   if (!g.rawgId) { $("pkMsg").textContent = "This game isn't matched on RAWG yet. Find it there for more choices, or paste a link."; return; }
   if (!rawgKeyVal) { $("pkMsg").textContent = "Add your RAWG key in Settings for more choices."; return; }
   $("pkMsg").textContent = "Looking for art…";
   var mine = function () { return pk && pk.seq === seq; };
   Promise.all([
-    rawgStores(g.rawgId).then(function (st) { var app = steamApp(st); if (!app || !mine()) return; return Promise.all(steamArt(app).map(function (a) { return imgLoads(a[0]).then(function (ok) { return ok ? a : null; }); })).then(function (rs) { if (!mine()) return; var box = false; rs.forEach(function (a) { if (!a) return; if (a[1] === "Box art") { if (box) return; box = true; } pkAdd(a[0], a[1]); }); }); }),
+    rawgStores(g.rawgId).then(function (st) { var app = steamApp(st); if (!app || !mine()) return; return Promise.all(steamArt(app).map(function (a) { return imgLoads(a[0]).then(function (ok) { return ok ? a : null; }); })).then(function (rs) { if (!mine()) return; var box = false; rs.forEach(function (a) { if (!a) return; if (a[1] === "Box art") { if (box) return; box = true; } pkAdd(a[0], a[1] === "Box art" ? "Steam box art" : a[1]); }); }); }),
     rawg("games/" + g.rawgId, {}).then(function (d) { if (!mine()) return; pkAdd(d.background_image, "Key art"); pkAdd(d.background_image_additional, "More art"); }, function () {}),
     rawg("games/" + g.rawgId + "/screenshots", { page_size: 12 }).then(function (r) { if (!mine()) return; (r.results || []).forEach(function (s, i) { pkAdd(s.image, "Screenshot " + (i + 1)); }); }, function () {})
-  ]).then(function () { if (mine()) $("pkMsg").textContent = pk.opts.length ? "" : "No art found. Paste a link instead."; });
+  ]).then(function () { if (mine() && !artUrl) $("pkMsg").textContent = pk.opts.length ? "" : "No art found. Paste a link instead."; });
 }
 $("pkGrid").addEventListener("click", function (e) { var b = e.target.closest(".pk-opt"); if (!b) return; pk.sel = pk.opts[Number(b.dataset.i)].url; pk.pos = 50; pk.wide = false; renderPk(); });
 $("pkPos").addEventListener("input", function () { pk.pos = Number($("pkPos").value); var im = $("pkPrev").querySelector("img"); if (im) im.style.objectPosition = pk.pos + "% 50%"; });
