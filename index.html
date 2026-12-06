@@ -2212,7 +2212,7 @@ function psnPull(manual) {
   if (!psn.url || !psn.key || psnState.busy) return Promise.resolve();
   psnState.busy = true; if (manual) $("psnMsg").textContent = "Checking your PS5 service…";
   return psnGet("/sessions?since=" + encodeURIComponent(new Date(Date.now() - 100 * 864e5).toISOString())).then(function (j) {
-    psnState.busy = false; psnState.at = Date.now(); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; psnState.err = j.error || ""; nowPaint();
+    psnState.busy = false; psnState.at = Date.now(); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; psnState.err = j.error || ""; nowSave(); nowPaint();
     var rows = psnRows(j.sessions), groups = pcGroups(rows), map = {}, pend = []; psnState.rows = rows;
     Object.keys(groups).forEach(function (k) { var m = pcMatchGame(groups[k].rows[0]); if (m) map[k] = m.id; else { map[k] = "skip"; if ((psn.skip || []).indexOf(k) < 0) pend = pend.concat(groups[k].rows); } });
     var keepData = pcData; pcData = { p: { rows: rows }, groups: groups, keys: Object.keys(groups) };
@@ -2238,12 +2238,22 @@ function nowPaint() {
   }).join("");
 }
 setInterval(function () { if (!document.hidden) nowPaint(); }, 60e3);
+/* on load: show the last known "playing now" at once (if it's fresh), then ask the service right away */
+function nowSave() { try { localStorage.setItem("hb-now", JSON.stringify({ at: Date.now(), now: psnState.now || null, pcNow: psnState.pcNow || null })); } catch (e) {} }
+function nowQuick() {
+  if (!psn || !psn.url || !psn.key) return;
+  psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) { psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; if (j.error) psnState.err = j.error; nowSave(); nowPaint(); svcBarPaint(); }).catch(function () {});
+}
+(function () {
+  try { var c = JSON.parse(localStorage.getItem("hb-now") || "null"); if (c && Date.now() - c.at < 5 * 60e3) { psnState.now = c.now; psnState.pcNow = c.pcNow; } } catch (e) {}
+  nowPaint(); nowQuick();
+})();
 /* while Hitbox is open on Games, check what's playing every 2 minutes (a light read on your service) */
 setInterval(function () {
   if (document.hidden || !psn || !psn.url || !psn.key || psnState.busy) return;
   var was = [psnState.now, psnState.pcNow].map(function (x) { return x ? x.title : ""; }).join("|");
   psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) {
-    psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; nowPaint();
+    psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; nowSave(); nowPaint();
     /* a game just stopped, or it's been a while: collect the finished sessions now */
     var is = [psnState.now, psnState.pcNow].map(function (x) { return x ? x.title : ""; }).join("|");
     if (is !== was || Date.now() - psnState.at > 10 * 60e3) psnPull(false);
