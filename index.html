@@ -23,7 +23,7 @@
   --bg: #e9dcc0; --card: #f4ead3; --card2: #e0d1ae; --ink: #3b2f22; --muted: #7d6c55; --line: rgba(59,47,34,.2);
   --acc: #2f6b5e; --acc-ink: #f4ead3; --acc-soft: rgba(47,107,94,.13); --pin: #a8402f;
   --fog: #e2d5b8; --h1: #cdd0a0; --h2: #a3bb8b; --h3: #6f9a7a; --h4: #2f6b5e;
-  --playing: #1b8f86; --started: #76a832; --infinite: #2f6db5; --paused: #d9661f; --backlog: #8c7b66; --wishlist: #a1458a; --finished: #c4952a; --dropped: #a8302a;
+  --playing: #c0436a; --started: #2f6db5; --infinite: #7a4fb0; --paused: #d9661f; --backlog: #8c7b66; --wishlist: #c39a17; --finished: #3d8f3e; --dropped: #8a3a2c;
   --tw: rgba(255,255,255,.34); --tk: rgba(59,47,34,.09); --poster-edge: rgba(59,47,34,.75);
   --desk: repeating-linear-gradient(92deg, #4a3526 0 7px, #523b2a 7px 9px, #47331f 9px 17px, #4d3724 17px 23px);
   --contour: rgba(59,47,34,.07); --shadow: 0 1px 0 rgba(59,47,34,.08), 0 6px 18px rgba(59,47,34,.10);
@@ -35,7 +35,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
   --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
   --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-  --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: repeating-linear-gradient(92deg, #17100b 0 7px, #1c140d 7px 9px, #140e09 9px 17px, #19110b 17px 23px);
+  --playing: #ef86a6; --started: #7eaaf0; --infinite: #b997ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #ecd067; --finished: #88d281; --dropped: #d4826f; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: repeating-linear-gradient(92deg, #17100b 0 7px, #1c140d 7px 9px, #140e09 9px 17px, #19110b 17px 23px);
   --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -44,7 +44,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
     --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
     --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-    --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: repeating-linear-gradient(92deg, #17100b 0 7px, #1c140d 7px 9px, #140e09 9px 17px, #19110b 17px 23px);
+    --playing: #ef86a6; --started: #7eaaf0; --infinite: #b997ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #ecd067; --finished: #88d281; --dropped: #d4826f; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: repeating-linear-gradient(92deg, #17100b 0 7px, #1c140d 7px 9px, #140e09 9px 17px, #19110b 17px 23px);
     --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -132,11 +132,25 @@ button.cd:active { transform: translateY(1px); box-shadow: var(--ring), 0 1px 0 
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cd.today { --face-a: #5a4f40; --face-b: #4a4134; } }
 .cd.today .dn { text-decoration: underline 2px; text-underline-offset: 3px; }
 .cd.sel { --ring: 0 0 0 2px var(--ink); z-index: 1; transform: translateY(-5px); box-shadow: var(--ring), 0 1px 0 var(--hi) inset, 0 7px 0 var(--base), 0 10px 10px rgba(43,31,18,.32); }
-.cd.has-f { --ring: inset 0 0 0 2px var(--finished); }
-.cd.sel.has-f { --ring: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--finished); }
-.cd .pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 34px; min-height: 6px; }
-.cd .pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: inset 0 1px 1px rgba(0,0,0,.35); }
-.cd .pips i.nt { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+
+@media (min-width: 760px) { body[data-view="cal"] main { max-width: 860px; } body[data-view="cal"] .cal { gap: 12px 10px; } }
+.cal .cd { aspect-ratio: 4 / 5; }
+/* played days: the games' posters fill the tile, side by side; a bar under each in its status colour */
+.cd .covs { position: absolute; inset: 3px 3px 3px; border-radius: 5px; overflow: hidden; display: flex; gap: 1px; background: var(--base); }
+.cd .cs { position: relative; flex: 1 1 0; min-width: 0; display: block; border-bottom: 4px solid var(--c); }
+.cd .cs img { width: 100%; height: 100%; object-fit: cover; display: block; filter: sepia(.15) saturate(.92); }
+.cd .cs .ci { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: #f4ead3; font: 13px var(--display); overflow: hidden; }
+.cd .cmore { flex: 0 0 auto; min-width: 22%; display: flex; align-items: center; justify-content: center; font: 600 11px var(--f); color: var(--ink); background: linear-gradient(var(--face-a), var(--face-b)); }
+.cd.pl .dn { position: absolute; top: 5px; left: 5px; z-index: 1; font-size: 12px; line-height: 1; padding: 2px 4px; border-radius: 4px; background: color-mix(in srgb, var(--face-a) 88%, transparent); }
+.cd .hrs { position: absolute; bottom: 8px; right: 5px; z-index: 1; font: 600 11px/1 var(--f); padding: 2px 4px; border-radius: 4px; background: rgba(20,14,8,.72); color: #f4ead3; font-variant-numeric: lining-nums; }
+/* started / finished: an outline in the event colour, drawn over the posters */
+.cd::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; }
+.cd.has-s::after { box-shadow: inset 0 0 0 3px var(--started); }
+.cd.has-f::after { box-shadow: inset 0 0 0 3px var(--finished); }
+.cd.has-s.has-f::after { box-shadow: inset 0 0 0 3px var(--finished), inset 0 0 0 6px var(--started); }
+.ev-d { color: var(--dropped); }
+@media (max-width: 520px) { .calwrap { grid-template-columns: 18px minmax(0, 1fr) 18px; gap: 3px; margin: 0 -13px; } .calwrap .side svg { width: 18px; height: 18px; } .cal { gap: 7px 4px; } .cd .covs { inset: 2px; } .cd .covs.n3 .cs + .cs { display: none; } }
+@media (max-width: 520px) { .cd.pl .dn { font-size: 10.5px; top: 4px; left: 4px; padding: 1px 3px; } .cd .hrs { display: none; } .cd .cs { border-bottom-width: 3px; } .cd .ev { top: -5px; right: -4px; } }
 .legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); justify-content: flex-end; }
 .legend { font: 13px var(--sc); }
 .cd .ev { position: absolute; top: -6px; right: -5px; display: flex; gap: 1px; z-index: 2; }
@@ -144,7 +158,6 @@ button.cd:active { transform: translateY(1px); box-shadow: var(--ring), 0 1px 0 
 .cd .ev i, .evk { width: 14px; height: 14px; border-radius: 3px; background: var(--card); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line); }
 .cd .ev i svg, .evk svg { width: 10px; height: 10px; }
 .ev-s { color: var(--started); } .ev-f { color: var(--finished); }
-.cd.has-f { --ring: inset 0 0 0 2px var(--finished); }
 .evline { font-size: 14px; color: var(--muted); margin: -6px 0 0; }
 .item.lg { background: var(--tex, none), color-mix(in srgb, var(--c) 22%, var(--card)); border-top-color: color-mix(in srgb, var(--c) 30%, var(--line));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent); }
@@ -260,6 +273,29 @@ div.item:hover { background: transparent; }
 .wsec .sech h2::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); margin: 0 8px 3px 1px; vertical-align: middle; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--muted)) 25%, transparent); }
 .wsec .sbtns { margin-left: auto; display: flex; gap: 6px; }
 .qhint { margin: 0 0 2px; }
+.h1btn { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+#libChips button { border-color: color-mix(in srgb, var(--c, var(--ink)) 40%, var(--line)); background: color-mix(in srgb, var(--c, var(--ink)) 9%, var(--card)); color: color-mix(in srgb, var(--c, var(--ink)) 70%, var(--ink)); }
+#libChips button::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+#libChips button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
+#libChips button[aria-pressed="true"]::before { background: #fff; }
+:root[data-theme="dark"] #libChips button[aria-pressed="true"], :root[data-theme="dark"] #libChips button[aria-pressed="true"]::before { color: #1b1812; }
+:root[data-theme="dark"] #libChips button[aria-pressed="true"]::before { background: #1b1812; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #libChips button[aria-pressed="true"] { color: #1b1812; } :root:not([data-theme="light"]) #libChips button[aria-pressed="true"]::before { background: #1b1812; } }
+.home { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 18px; align-items: start; }
+.home.solo { grid-template-columns: 1fr; }
+.recent { display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
+.recent h3 { margin: 0; font: 400 16px var(--display); }
+.recent h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 7px; vertical-align: 2px; }
+.rf { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; border: 0; background: none; padding: 0; text-align: left; color: inherit; }
+.rfa { width: 34px; aspect-ratio: 2 / 3; border-radius: 3px; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 12px var(--display); color: #f4ead3; box-shadow: 0 0 0 1px var(--line), 0 2px 4px rgba(0,0,0,.2); border-bottom: 3px solid var(--c); }
+.rfa img { width: 100%; height: 100%; object-fit: cover; }
+.rf b { font-size: 12.5px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rf small { display: block; font-size: 11.5px; color: var(--muted); }
+.recent .btn { align-self: flex-start; }
+@media (max-width: 520px) { .home { grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; } .recent { padding-left: 10px; } .rf { grid-template-columns: 30px minmax(0, 1fr); gap: 6px; } .rfa { width: 30px; } .rf b { font-size: 11.5px; } .home .wall.big { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 8px; } .home .wall.big .tile b { font-size: 13.5px; } }
+.sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; flex-wrap: wrap; }
+.sortbar button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 6px; padding: 4px 10px; font: 14px var(--sc); }
+.sortbar button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 9px; }
 .wall.big { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px 12px; }
 .tile { position: relative; min-width: 0; }
@@ -406,7 +442,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 
 <main>
 <section id="view-library" class="view">
-  <div class="calhead"><h1>Games</h1><span id="libCount" class="num muted"></span></div>
+  <div class="calhead"><h1><button id="libHome" class="h1btn">Games</button></h1><span id="libCount" class="num muted"></span></div>
   <input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games">
   <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
   <div id="libList"></div>
@@ -424,7 +460,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
     <div class="calmid"><div class="wk" id="calWk" aria-hidden="true"></div><div class="cal" id="calGrid"></div></div>
     <button id="calNext" class="side" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
-  <div class="legend" aria-hidden="true"><span class="li"><span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started</span><span class="li"><span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> finished</span></div>
+  <div class="legend" aria-hidden="true"><span class="li"><span class="evk ev-s"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span> started</span><span class="li"><span class="evk ev-f"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> finished</span><span class="li"><span class="evk ev-d"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span> dropped</span></div>
   <div class="dayhead"><h2 id="dayTitle"></h2><span id="dayTot" class="num muted"></span><button id="dayLog" class="btn sm">Log session</button></div>
   <div id="dayList"></div>
 </section>
@@ -555,6 +591,12 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
 </form></dialog>
 
+<dialog id="dlgDrop" aria-labelledby="drTitle"><div class="sheet">
+  <div class="shead"><h2 id="drTitle">When did you drop it?</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="row-btns"><button class="btn" id="drToday">Today</button><button class="btn" id="drLast" hidden></button><button class="btn" id="drNone">I don't know</button></div>
+  <div class="frow" style="grid-template-columns:1fr auto"><input id="drDate" type="date" aria-label="Date you dropped it"><button class="btn pri" id="drSave">Save date</button></div>
+  <p class="muted" style="margin:0;font-size:13px">With no date, the game is just marked Dropped. You can add one later in its details.</p>
+</div></dialog>
 <dialog id="dlgAct" aria-labelledby="acTitle"><div class="sheet">
   <div class="shead"><span id="acCover"></span><h2 id="acTitle"></h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="row-btns"><button class="btn pri" id="acLog">Log session</button><button class="btn" id="acInfo">Details</button><button class="btn" id="acPoster">Choose poster</button></div>
@@ -898,7 +940,7 @@ $("rawgTest").addEventListener("click", function () {
 
 /* ---------- Views ---------- */
 function setView(v) {
-  view = v; try { localStorage.setItem("hb-tab2", v); } catch (e) {}
+  view = v; document.body.dataset.view = v; try { localStorage.setItem("hb-tab2", v); } catch (e) {}
   ["cal", "ribbons", "library", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
   document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); window.scrollTo(0, 0);
@@ -918,12 +960,13 @@ function statusOn(g, date) {
   /* "Playing" is only for games you're playing now; anything else you played is "Played" */
   return g.status === "playing" ? "playing" : "played";
 }
+var CROSS_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>', CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function eventsIn(pre) {
   var ev = {};
   games.forEach(function (g) {
-    if (g.startedAt && g.startedAt.indexOf(pre) === 0) (ev[g.startedAt] = ev[g.startedAt] || { s: [], f: [] }).s.push(g);
-    if (g.finishedAt && g.status !== "infinite" && g.finishedAt.indexOf(pre) === 0) (ev[g.finishedAt] = ev[g.finishedAt] || { s: [], f: [] }).f.push(g);
+    if (g.startedAt && g.startedAt.indexOf(pre) === 0) (ev[g.startedAt] = ev[g.startedAt] || { s: [], f: [], d: [] }).s.push(g);
+    if (g.finishedAt && g.status !== "infinite" && g.finishedAt.indexOf(pre) === 0) (ev[g.finishedAt] = ev[g.finishedAt] || { s: [], f: [], d: [] })[g.status === "dropped" ? "d" : "f"].push(g);
   });
   return ev;
 }
@@ -944,26 +987,24 @@ function renderCal() {
     var gd = (gamesByDay[s.date] = gamesByDay[s.date] || {}); gd[s.gameId] = (gd[s.gameId] || 0) + (s.mins || 0);
     perGame[s.gameId] = (perGame[s.gameId] || 0) + (s.mins || 0);
   });
-  var ev = eventsIn(pre), nS = 0, nF = 0; Object.keys(ev).forEach(function (k) { nS += ev[k].s.length; nF += ev[k].f.length; });
+  var ev = eventsIn(pre), nS = 0, nF = 0, nD = 0; Object.keys(ev).forEach(function (k) { nS += ev[k].s.length; nF += ev[k].f.length; nD += ev[k].d.length; });
   var h = "";
   for (i = 0; i < lead; i++) h += '<span class="cd pad"></span>';
   for (var d = 1; d <= days; d++) {
     var k = pre + pad(d), m = byDay[k] || 0, n = gamesByDay[k] ? Object.keys(gamesByDay[k]).length : 0, dots = "";
-    /* one pip per hour (at least one), shared out between the day's games by how long each was played */
-    var gm = gamesByDay[k] || {}, gids = Object.keys(gm).sort(function (a, b) { return gm[b] - gm[a]; }), left = m ? Math.min(8, Math.max(1, Math.round(m / 60))) : 0;
-    gids.forEach(function (gid, j) {
-      var gg = gameById(gid), cls = "s-" + statusOn(gg, k);
-      if (!m) { if (j < 4) dots += '<i class="nt ' + cls + '"></i>'; return; }
-      if (!gm[gid] || left <= 0) return;
-      var c = j === gids.length - 1 ? left : Math.max(1, Math.min(left, Math.round(gm[gid] / m * Math.min(8, Math.max(1, Math.round(m / 60))))));
-      for (var q = 0; q < c; q++) dots += '<i class="' + cls + '"></i>'; left -= c;
+    /* the day's games as poster slices (most played first), each with a bar in its status colour that day */
+    var gm = gamesByDay[k] || {}, gids = Object.keys(gm).sort(function (a, b) { return gm[b] - gm[a]; }), shown = gids.length > 3 ? 2 : gids.length;
+    gids.slice(0, shown).forEach(function (gid) {
+      var gg = gameById(gid) || { name: "?" }, cls = "s-" + statusOn(gg, k);
+      dots += '<span class="cs ' + cls + '" title="' + esc(gg.name + (gm[gid] ? " · " + fmtMins(gm[gid]) : "")) + '">' + (gg.cover ? '<img src="' + esc(thumb(gg.cover)) + '" alt="" loading="lazy"' + posStyle(gg) + ">" : '<span class="ci" style="background:hsl(' + hueOf(gg.name) + ' 28% 40%)">' + esc(initials(gg.name)) + "</span>") + "</span>";
     });
-    h += '<button class="cd' + (ev[k] && ev[k].f.length ? " has-f" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
-      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") : "")) + '"><span class="dn">' + d + "</span>" + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CHECK_SVG + "</i>" : "") + "</span>" : "") + (dots ? '<span class="pips" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
+    if (gids.length > shown) dots += '<span class="cmore">+' + (gids.length - shown) + "</span>";
+    h += '<button class="cd' + (dots ? " pl" : "") + (ev[k] && ev[k].s.length ? " has-s" : "") + (ev[k] && ev[k].f.length ? " has-f" : "") + (ev[k] && ev[k].d.length ? " has-d" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
+      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].d.length ? ", dropped " + ev[k].d.map(function (g) { return g.name; }).join(" and ") : "") : "") + (gids.length ? ". Played " + gids.map(function (x) { var gg = gameById(x); return gg ? gg.name : ""; }).join(", ") : "")) + '">' + (dots ? '<span class="covs n' + Math.min(gids.length, 3) + '" aria-hidden="true">' + dots + "</span>" : "") + '<span class="dn">' + d + "</span>" + (m ? '<span class="hrs" aria-hidden="true">' + fmtHours(m) + "</span>" : "") + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CHECK_SVG + "</i>" : "") + (ev[k].d.length ? '<i class="ev-d">' + CROSS_SVG + "</i>" : "") + "</span>" : "") + "</button>";
   }
   $("calGrid").innerHTML = h;
-  $("calEv").hidden = !(nS || nF);
-  $("calEv").textContent = (nS ? "Started " + nS + " game" + (nS === 1 ? "" : "s") : "") + (nS && nF ? " · " : "") + (nF ? "Finished " + nF + " game" + (nF === 1 ? "" : "s") : "") + " this month";
+  $("calEv").hidden = !(nS || nF || nD);
+  $("calEv").textContent = [nS ? "Started " + nS : "", nF ? "Finished " + nF : "", nD ? "Dropped " + nD : ""].filter(Boolean).join(" · ") + " this month";
   var top = Object.keys(perGame).sort(function (a, b) { return perGame[b] - perGame[a]; })[0], tg = top && gameById(top);
   $("calSum").innerHTML = '<div class="stat"><b>' + fmtHours(monthMins) + '</b><small>played</small></div><div class="stat"><b>' + Object.keys(marked).length + '</b><small>days</small></div><div class="stat" style="min-width:0"><b style="font:700 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0">' + (tg ? esc(tg.name) : "—") + "</b><small>most played</small></div>";
   renderDay();
@@ -976,13 +1017,13 @@ function renderDay() {
   var evs = [];
   games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite" && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 1 }); });
   var evHtml = evs.map(function (x) {
-    return '<button class="item lg ' + (x.f ? (x.g.status === "dropped" ? "s-dropped" : "s-finished") : "s-started") + '" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CHECK_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
+    return '<button class="item lg ' + (x.f ? (x.g.status === "dropped" ? "s-dropped" : "s-finished") : "s-started") + '" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? (x.g.status === "dropped" ? "ev-d" : "ev-f") : "ev-s") + '"><span class="evk">' + (x.f ? (x.g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
   }).join("");
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
     var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && list.filter(function (x) { return x.gameId === g.id; }).pop() === s;
-    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (fin ? '<span class="evtag ev-f"><span class="evk">' + CHECK_SVG + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + srcTag(s) + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (fin ? '<span class="evtag ' + (g.status === "dropped" ? "ev-d" : "ev-f") + '"><span class="evk">' + (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + srcTag(s) + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
   }).join("") + "</div>";
 }
 
@@ -1173,7 +1214,7 @@ function saveBacklogOrder(ids) {
 
 
 /* Library */
-var FILTERS = ["all", "playing", "infinite", "backlog", "paused", "wishlist", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", infinite: "Infinite", backlog: "Up next", paused: "Paused", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
+var FILTERS = ["playing", "infinite", "backlog", "paused", "wishlist", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", infinite: "Infinite", backlog: "Up next", paused: "Paused", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 var DOTS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
 function tileHTML(g, o) {
   o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
@@ -1193,27 +1234,39 @@ function wallSection(key, title, list, o) {
     '<span class="sbtns">' + (more > 0 ? '<button class="btn sm" data-more="' + key + '">Show all ' + list.length + "</button>" : "") + (o.go ? '<button class="btn sm" data-f="' + o.go + '">' + o.goTxt + "</button>" : "") + "</span>" +
     '</div><div class="wall' + (o.big ? " big" : "") + '">' + list.slice(0, lim).map(function (g, i) { return tileHTML(g, { pin: o.pins ? i + 1 : 0 }); }).join("") + "</div></section>";
 }
+var finSort = (function () { try { return localStorage.getItem("hb-finsort") || "fin"; } catch (e) { return "fin"; } })();
+/* Finished: grouped by the year you finished, or by release year */
+function finishedHTML(q) {
+  var list = games.filter(function (g) { return g.status === "finished" && (!q || normName(g.name).indexOf(q) >= 0); });
+  var rel = finSort === "rel";
+  list.sort(rel ? function (a, b) { return String(b.year || "").localeCompare(String(a.year || "")) || a.name.localeCompare(b.name); } : byFinished);
+  var groups = [], cur = null;
+  list.forEach(function (g) { var y = rel ? String(g.year || "") || "Release year unknown" : (g.finishedAt || "").slice(0, 4) || "Finish date unknown"; if (!cur || cur.y !== y) groups.push(cur = { y: y, l: [] }); cur.l.push(g); });
+  var bar = '<div class="sortbar" role="group" aria-label="Sort finished games"><span class="muted">Sort by</span><button data-fs="fin" aria-pressed="' + !rel + '">Date finished</button><button data-fs="rel" aria-pressed="' + rel + '">Release date</button></div>';
+  if (!list.length) return bar + '<div class="empty"><span>No games match.</span></div>';
+  return bar + groups.map(function (gr) { return '<section class="wsec"><div class="sech s-finished"><h2>' + esc(gr.y) + '</h2><span class="num muted">' + gr.l.length + '</span></div><div class="wall">' + gr.l.map(function (g) { return tileHTML(g, { sub: rel ? (g.finishedAt ? "Finished " + parseYmd(g.finishedAt).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "") : g.year ? "Released " + g.year : "" }); }).join("") + "</div></section>"; }).join("");
+}
+document.addEventListener("click", function (e) { var b = e.target.closest("[data-fs]"); if (!b) return; finSort = b.dataset.fs; try { localStorage.setItem("hb-finsort", finSort); } catch (x) {} renderLibrary(); });
 function renderLibrary() {
   var q = normName($("libQ").value), counts = { all: games.length };
   STATUSES.forEach(function (s) { counts[s] = 0; }); games.forEach(function (g) { counts[g.status] = (counts[g.status] || 0) + 1; });
   $("libCount").textContent = games.length ? games.length + " game" + (games.length === 1 ? "" : "s") : "";
-  $("libChips").innerHTML = FILTERS.filter(function (s) { return s === "all" || counts[s] || libFilter === s; }).map(function (s) {
-    return '<button data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
+  $("libChips").innerHTML = FILTERS.filter(function (s) { return counts[s] || libFilter === s; }).map(function (s) {
+    return '<button class="s-' + s + '" data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
   }).join("");
   if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
   if (libFilter === "all" && !q) {
-    var by = {}; STATUSES.forEach(function (s) { by[s] = []; }); games.forEach(function (g) { (by[g.status] = by[g.status] || []).push(g); });
-    var cutoff = ymd(new Date(Date.now() - 120 * 864e5)), fin = by.finished.slice().sort(byFinished), recent = fin.filter(function (g) { return (g.finishedAt || gs(g.id).last || "") >= cutoff; });
-    var h = wallSection("playing", "Playing", by.playing.slice().sort(byLast), { big: true }) +
-      wallSection("infinite", "Infinite", by.infinite.slice().sort(byLast), { limit: 8 }) +
-      wallSection("backlog", "Up next", backlogList(), { limit: 8, pins: true, go: "backlog", goTxt: "Reorder" }) +
-      wallSection("paused", "Paused", by.paused.slice().sort(byLast), { limit: 8 }) +
-      wallSection("finished", recent.length ? "Recently finished" : "Finished", fin, { limit: recent.length ? Math.min(recent.length, 8) : 8 }) +
-      wallSection("wishlist", "Wishlist", by.wishlist.slice().sort(function (a, b) { return (b.addedAt || 0) - (a.addedAt || 0); }), { limit: 8 }) +
-      wallSection("dropped", "Dropped", by.dropped.slice().sort(byLast), { limit: 8 });
-    if (!by.playing.length) h = '<div class="empty"><span>Nothing marked as playing.</span>' + (by.backlog.length ? '<button class="btn sm" data-play="' + esc(backlogList()[0].id) + '">Start ' + esc(backlogList()[0].name) + "</button>" : '<button class="btn sm pri" data-act="add">Add a game</button>') + "</div>" + h;
-    $("libList").innerHTML = h; return;
+    var playing = games.filter(function (g) { return g.status === "playing"; }).sort(byLast);
+    var fin = games.filter(function (g) { return g.status === "finished"; }).sort(byFinished).slice(0, 5);
+    var left = playing.length ? '<div class="wall big">' + playing.map(function (g) { return tileHTML(g); }).join("") + "</div>" :
+      '<div class="empty"><span>Nothing marked as playing.</span>' + (backlogList().length ? '<button class="btn sm" data-play="' + esc(backlogList()[0].id) + '">Start ' + esc(backlogList()[0].name) + "</button>" : '<button class="btn sm pri" data-act="add">Add a game</button>') + "</div>";
+    var right = fin.length ? '<aside class="recent s-finished" aria-label="Recently finished"><div class="sech"><h3>Recently finished</h3></div>' + fin.map(function (g) {
+      return '<button class="rf" data-game="' + esc(g.id) + '">' + (g.cover ? '<span class="rfa">' + imgHTML(g) + "</span>" : '<span class="rfa" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name)) + "</span>") + "<span><b>" + esc(g.name) + "</b><small>" + (g.finishedAt ? esc(parseYmd(g.finishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "") + "</small></span></button>";
+    }).join("") + '<button class="btn sm" data-f="finished">All finished</button></aside>' : "";
+    $("libList").innerHTML = '<div class="home' + (right ? "" : " solo") + '"><section class="wsec" aria-label="Playing"><div class="sech s-playing"><h2>Playing</h2><span class="num muted">' + playing.length + "</span></div>" + left + "</section>" + right + "</div>";
+    return;
   }
+  if (libFilter === "finished") { $("libList").innerHTML = finishedHTML(q); return; }
   var list = games.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (libFilter === "backlog") { $("libList").innerHTML = backlogHTML(q); return; }
   if (libFilter === "finished") list.sort(byFinished); else list.sort(byLast);
@@ -1221,11 +1274,12 @@ function renderLibrary() {
 }
 document.addEventListener("click", function (e) {
   var b = e.target.closest("#view-library [data-f]"); if (!b) return;
-  var fromWall = !b.closest("#libChips"); libFilter = b.dataset.f; renderLibrary();
+  var fromWall = !b.closest("#libChips"); libFilter = !fromWall && libFilter === b.dataset.f ? "all" : b.dataset.f; renderLibrary();
   var c = $("libChips").querySelector('[aria-pressed="true"]'); if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (fromWall) window.scrollTo(0, 0);
 });
 $("libQ").addEventListener("input", renderLibrary);
+$("libHome").addEventListener("click", function () { libFilter = "all"; $("libQ").value = ""; renderLibrary(); });
 
 /* Settings */
 function renderSettings() {
@@ -1279,14 +1333,28 @@ function setStatus(id, st) {
   var c = Object.assign({}, g); c.status = st;
   if (st === "backlog") c.order = backlogList().reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1000;
   var wasDone = g.status === "finished" || g.status === "dropped", done = st === "finished" || st === "dropped";
-  if (done && !c.finishedAt) c.finishedAt = todayKey();
+  if (st === "finished" && !c.finishedAt) c.finishedAt = todayKey();
+  /* dropping never fills in a date by itself; the question below sets one if you know it */
+  if (st === "dropped" && g.status === "finished") delete c.finishedAt;
   if (st === "infinite") delete c.finishedAt;
   /* undoing a finish made today (a mis-tap, or a change of mind) takes today's finish date away again */
   if (!done && wasDone && c.finishedAt === todayKey()) delete c.finishedAt;
   /* a game you've already played started on its first session, not today */
   if (st === "playing" && !c.startedAt) c.startedAt = gs(id).first || todayKey();
   put("games", c); toast(g.name + " → " + ST_NAME[st]);
+  if (st === "dropped" && !c.finishedAt) askDrop(id);
 }
+function askDrop(id) {
+  var g = gameById(id); if (!g) return;
+  $("drTitle").textContent = "When did you drop " + g.name + "?"; $("drDate").value = ""; $("drDate").max = todayKey(); $("drDate").dataset.id = id;
+  var last = gs(id).last; $("drLast").hidden = !last; if (last) { $("drLast").textContent = "Last played " + dayName(last).replace(/^./, function (x) { return x.toLowerCase(); }); $("drLast").dataset.d = last; }
+  if (!$("dlgDrop").open) $("dlgDrop").showModal();
+}
+function setDrop(d) { var id = $("drDate").dataset.id, g = gameById(id); $("dlgDrop").close(); if (!g || !d) return; var c = Object.assign({}, g); c.finishedAt = d; put("games", c); toast("Dropped on " + dayName(d)); }
+$("drToday").addEventListener("click", function () { setDrop(todayKey()); });
+$("drLast").addEventListener("click", function () { setDrop($("drLast").dataset.d); });
+$("drSave").addEventListener("click", function () { var d = $("drDate").value; if (!d || d > todayKey()) { $("drDate").focus(); return; } setDrop(d); });
+$("drNone").addEventListener("click", function () { $("dlgDrop").close(); });
 
 /* ---------- Game sheet ---------- */
 function openGame(id) { openGameId = id; renderGame(id); if (!$("dlgGame").open) $("dlgGame").showModal(); }
@@ -1303,7 +1371,7 @@ function renderGame(id) {
     '<div class="ghero" style="margin-top:-24px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId || g.igdbId ? "" : "Not matched yet"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
     '<div class="seg" role="group" aria-label="Status">' + STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("") + "</div>" +
     '<div class="stats4"><button class="stat" id="gTotal" title="Type a different total"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></button><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" +
-    '<div class="dates"><label class="f"><span>Started</span><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '"></label>' + (g.status === "infinite" ? '<p class="muted" style="margin:0;font-size:13px;align-self:end">Infinite: no finish line.</p>' : '<label class="f"><span>Finished</span><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '"></label>') + '</div><p id="gDateMsg" class="msg" style="margin:-6px 0 0"></p>' +
+    '<div class="dates"><label class="f"><span>Started</span><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '"></label>' + (g.status === "infinite" ? '<p class="muted" style="margin:0;font-size:13px;align-self:end">Infinite: no finish line.</p>' : '<label class="f"><span>' + (g.status === "dropped" ? "Dropped" : "Finished") + '</span><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '"></label>') + '</div><p id="gDateMsg" class="msg" style="margin:-6px 0 0"></p>' +
     '<div class="totedit" id="gTotEd" hidden><span style="font-size:14px">Total time played</span><div class="hm"><input id="gTotH" type="number" min="0" inputmode="numeric" aria-label="Hours"> h <input id="gTotM" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"> m <button class="btn sm pri" id="gTotSave">Save</button>' + (g.extraMins > 0 ? '<button class="btn sm" id="gTotReset">Sessions only</button>' : "") + '</div><small class="muted" id="gTotMsg">Sessions add up to ' + fmtMins(s.mins - (g.extraMins > 0 ? g.extraMins : 0)) + '. Anything above that is kept as time not tied to a day; your sessions stay as they are.</small></div>' +
     (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " not tied to a session" + (g.bk && !g.totalSet ? " (from Backloggd)" : "") + ".</p>" : "") +
     '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gPoster">Choose poster</button></div>' +
@@ -1317,7 +1385,7 @@ function renderGame(id) {
   $("gLog").addEventListener("click", function () { openLog(id); });
   function saveDates() {
     var st = $("gStart").value, fi = $("gFin") ? $("gFin").value : "";
-    if (st && fi && fi < st) { $("gDateMsg").textContent = "Finished is before Started."; $("gDateMsg").style.color = "var(--dropped)"; return; }
+    if (st && fi && fi < st) { $("gDateMsg").textContent = (gameById(id).status === "dropped" ? "Dropped" : "Finished") + " is before Started."; $("gDateMsg").style.color = "var(--dropped)"; return; }
     if ((st && st > todayKey()) || (fi && fi > todayKey())) { $("gDateMsg").textContent = "That date hasn't happened yet."; $("gDateMsg").style.color = "var(--dropped)"; return; }
     var c = Object.assign({}, gameById(id)); if (st) c.startedAt = st; else delete c.startedAt; if (fi) c.finishedAt = fi; else if ($("gFin")) delete c.finishedAt;
     var hint = fi && c.status !== "finished" && c.status !== "dropped" && c.status !== "infinite";
