@@ -23,7 +23,7 @@
   --bg: #e9dcc0; --card: #f4ead3; --card2: #e0d1ae; --ink: #3b2f22; --muted: #7d6c55; --line: rgba(59,47,34,.2);
   --acc: #2f6b5e; --acc-ink: #f4ead3; --acc-soft: rgba(47,107,94,.13); --pin: #a8402f;
   --fog: #e2d5b8; --h1: #cdd0a0; --h2: #a3bb8b; --h3: #6f9a7a; --h4: #2f6b5e;
-  --playing: #2f6b5e; --paused: #a8701f; --backlog: #7d6c55; --wishlist: #8a4f7d; --finished: #3d5a8a; --dropped: #a8402f;
+  --playing: #2f6b5e; --infinite: #2c6a86; --paused: #a8701f; --backlog: #7d6c55; --wishlist: #8a4f7d; --finished: #3d5a8a; --dropped: #a8402f;
   --contour: rgba(59,47,34,.07); --shadow: 0 1px 0 rgba(59,47,34,.08), 0 6px 18px rgba(59,47,34,.10);
   color-scheme: light;
   --f: "Spectral", Georgia, "Times New Roman", serif; --mono: "Spectral", Georgia, serif; --display: "IM Fell English", Georgia, serif; --sc: "IM Fell English SC", Georgia, serif;
@@ -33,7 +33,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
   --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
   --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-  --playing: #8fcdb2; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
+  --playing: #8fcdb2; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
   --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -42,7 +42,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
     --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
     --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-    --playing: #8fcdb2; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
+    --playing: #8fcdb2; --infinite: #86c3de; --paused: #e3ad57; --backlog: #a3937a; --wishlist: #d49ac4; --finished: #9db6e3; --dropped: #e0785e;
     --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -173,7 +173,7 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .tile .st { position: absolute; right: 6px; bottom: 6px; z-index: 1; font: 12px var(--sc); padding: 0 7px; border-radius: 4px; background: var(--card); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 /* status badges and pickers */
 .badge { font: 13.5px var(--sc); padding: 1px 9px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
-.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
+.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-infinite { --c: var(--infinite); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
 .seg { display: flex; gap: 4px; background: var(--card2); padding: 4px; border-radius: 8px; flex-wrap: wrap; }
 .seg button { flex: 1 1 auto; border: 0; background: transparent; border-radius: 5px; padding: 6px 8px; font: 15px var(--sc); color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--c, var(--ink)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
@@ -309,6 +309,14 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
       <label class="f"><span>Week starts on</span><select id="weekStart"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
     </div>
   </details>
+  <details class="setsec" id="secInf">
+    <summary><b>Infinite games</b><small>Multiplayer and endless games</small></summary>
+    <div class="in">
+      <p style="margin:0">Infinite is for games without an ending that you keep coming back to. Logging a session on one doesn't move it to Playing.</p>
+      <div class="row-btns"><button id="infPick" class="btn pri">Choose infinite games</button></div>
+      <p id="infMsg" class="msg"></p>
+    </div>
+  </details>
   <details class="setsec" id="secImport">
     <summary><b>Import</b><small>Your Backloggd export, or a file of sessions</small></summary>
     <div class="in">
@@ -363,6 +371,13 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
 </form></dialog>
 
+<dialog id="dlgInf" aria-labelledby="infTitle"><div class="sheet">
+  <div class="shead"><h2 id="infTitle">Infinite games</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="muted" style="margin:0;font-size:14px">Multiplayer games from your library. The ones that are online-only are ticked; tick or untick any.</p>
+  <input id="infQ" type="search" placeholder="Find another game" aria-label="Find another game">
+  <div id="infList" class="list" style="background:var(--card2);max-height:46vh;overflow-y:auto"></div>
+  <div class="row-btns"><button id="infGo" class="btn pri">Mark as Infinite</button><button class="btn" data-close>Cancel</button></div>
+</div></dialog>
 <dialog id="dlgImport" aria-labelledby="imTitle"><div class="sheet">
   <div class="shead"><h2 id="imTitle">Import sessions</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p id="imSum" style="margin:0"></p>
@@ -400,8 +415,8 @@ function relDay(key) {
 }
 function endTime(start, mins) { if (!start) return ""; var p = start.split(":").map(Number), t = p[0] * 60 + p[1] + Math.round(mins); return pad(Math.floor(t / 60) % 24) + ":" + pad(t % 60); }
 
-var STATUSES = ["playing", "paused", "backlog", "wishlist", "finished", "dropped"];
-var ST_NAME = { playing: "Playing", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
+var STATUSES = ["playing", "infinite", "paused", "backlog", "wishlist", "finished", "dropped"];
+var ST_NAME = { playing: "Playing", infinite: "Infinite", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 
 /* ---------- State (var: render functions run during start-up) ---------- */
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
@@ -787,7 +802,7 @@ function saveBacklogOrder(ids) {
 })();
 
 /* Library */
-var FILTERS = ["all", "playing", "backlog", "paused", "wishlist", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", backlog: "Up next", paused: "Paused", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
+var FILTERS = ["all", "playing", "infinite", "backlog", "paused", "wishlist", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", infinite: "Infinite", backlog: "Up next", paused: "Paused", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 function tileHTML(g, o) {
   o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
   return '<button class="tile" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
@@ -816,6 +831,7 @@ function renderLibrary() {
     var by = {}; STATUSES.forEach(function (s) { by[s] = []; }); games.forEach(function (g) { (by[g.status] = by[g.status] || []).push(g); });
     var cutoff = ymd(new Date(Date.now() - 120 * 864e5)), fin = by.finished.slice().sort(byFinished), recent = fin.filter(function (g) { return (g.finishedAt || gs(g.id).last || "") >= cutoff; });
     var h = wallSection("playing", "Playing", by.playing.slice().sort(byLast), { big: true }) +
+      wallSection("infinite", "Infinite", by.infinite.slice().sort(byLast), { limit: 8 }) +
       wallSection("backlog", "Up next", backlogList(), { limit: 8, pins: true, go: "backlog", goTxt: "Reorder" }) +
       wallSection("paused", "Paused", by.paused.slice().sort(byLast), { limit: 8 }) +
       wallSection("finished", recent.length ? "Recently finished" : "Finished", recent.length ? recent : fin, { limit: 8 }) +
@@ -1220,6 +1236,36 @@ function findCovers() {
 $("coverFind").addEventListener("click", function () {
   if ($("coverFind").dataset.retry) games.forEach(function (g) { if (g.coverTried && !g.cover) delete g.coverTried; });
   findCovers();
+});
+
+/* ---------- Infinite games picker ---------- */
+var INF_SURE = ["leagueoflegends", "pubg", "counterstrike", "hearthstone", "silkroad", "flyff", "maplestory", "muonline", "deeprockgalactic", "helldivers", "callofdutyblackops4", "dota", "fortnite", "valorant", "apexlegends", "overwatch", "rocketleague", "worldofwarcraft", "finalfantasyxiv", "destiny", "warframe", "rainbowsix", "deadbydaylight", "pathofexile", "runescape", "guildwars", "eveonline", "teamfortress", "smite", "marvelrivals", "thefinals", "escapefromtarkov", "seaofthieves", "warthunder", "worldoftanks", "lostark", "blackdesert", "albiononline", "newworld", "elderscrollsonline", "rust", "dayz", "minecraft", "fallguys", "amongus", "phasmophobia", "lethalcompany"];
+var INF_MAYBE = ["tekken", "mortalkombat", "streetfighter", "littlefighter", "left4dead", "battlefield", "overcooked", "ittakestwo", "splitfiction", "awayout", "borderlands", "fifa", "eafc", "nba2k", "gtaonline", "monsterhunter", "dyinglight", "theforest", "projectzomboid", "valheim", "terraria", "deadisland"];
+function infKind(g) { var n = normName(g.name); if (INF_SURE.some(function (k) { return n.indexOf(k) >= 0; })) return 2; if (INF_MAYBE.some(function (k) { return n.indexOf(k) >= 0; })) return 1; return 0; }
+var infSel = {};
+function renderInf() {
+  var q = normName($("infQ").value);
+  var list = games.filter(function (g) { return q ? normName(g.name).indexOf(q) >= 0 : (infKind(g) || g.status === "infinite"); });
+  list.sort(function (a, b) { return infKind(b) - infKind(a) || a.name.localeCompare(b.name); });
+  $("infList").innerHTML = list.length ? list.slice(0, 80).map(function (g) {
+    return '<label class="item" style="cursor:pointer"><input type="checkbox" data-inf="' + esc(g.id) + '"' + (infSel[g.id] ? " checked" : "") + ' style="width:18px;height:18px;flex:0 0 auto">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + '</b></span><span class="badge s-' + g.status + '">' + ST_NAME[g.status] + "</span></label>";
+  }).join("") : '<div class="item"><span class="t"><small>' + (q ? "No games match." : "No multiplayer games found. Search for one above.") + "</small></span></div>";
+}
+$("infPick").addEventListener("click", function () {
+  infSel = {}; games.forEach(function (g) { if (g.status === "infinite" || infKind(g) === 2) infSel[g.id] = 1; });
+  $("infQ").value = ""; renderInf(); $("dlgInf").showModal();
+});
+$("infQ").addEventListener("input", renderInf);
+$("infList").addEventListener("change", function (e) { var c = e.target.closest("[data-inf]"); if (!c) return; if (c.checked) infSel[c.dataset.inf] = 1; else delete infSel[c.dataset.inf]; });
+$("infGo").addEventListener("click", function () {
+  var on = [], off = [];
+  games.forEach(function (g) {
+    if (infSel[g.id] && g.status !== "infinite") { var c = Object.assign({}, g); c.status = "infinite"; delete c.order; on.push(c); }
+    else if (!infSel[g.id] && g.status === "infinite") { var d = Object.assign({}, g); d.status = gs(g.id).last ? "paused" : "backlog"; if (d.status === "backlog") d.order = backlogList().reduce(function (m, b) { return Math.max(m, b.order || 0); }, 0) + 1000; off.push(d); }
+  });
+  putMany("games", on.concat(off)); $("dlgInf").close();
+  var t = on.length + " game" + (on.length === 1 ? "" : "s") + " marked as Infinite" + (off.length ? ", " + off.length + " moved back" : "") + ".";
+  $("infMsg").textContent = t; toast(t);
 });
 
 /* ---------- Backup ---------- */
