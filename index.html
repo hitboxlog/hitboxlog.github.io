@@ -154,6 +154,7 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .item.lg:hover, div.item.lg:hover { background: var(--tex, none), color-mix(in srgb, var(--c) 30%, var(--card)); }
 .item.lg small { color: color-mix(in srgb, var(--c) 35%, var(--ink)); }
 .item.lg .btn.sm { background: color-mix(in srgb, var(--card) 85%, transparent); }
+.item.lg .t > .evtag { display: flex; line-height: 1.2; }
 .item.lg .lgtag { font: 13px var(--sc); color: color-mix(in srgb, var(--c) 75%, var(--ink)); display: flex; align-items: center; gap: 5px; line-height: 1.2; }
 .item.lg .lgtag::before { content: ""; width: 10px; height: 10px; border-radius: 2px; flex: 0 0 auto; display: inline-block;
   background: var(--tex, none), color-mix(in srgb, var(--c) 45%, var(--card)); box-shadow: inset 0 0 0 1px var(--c); }
@@ -869,15 +870,15 @@ function renderDay() {
   var tot = list.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
   $("dayTot").textContent = tot ? fmtMins(tot) : "";
   var evs = [];
-  games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite") evs.push({ g: g, f: 1 }); });
+  games.forEach(function (g) { if (g.startedAt === selDay) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite" && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 1 }); });
   var evHtml = evs.map(function (x) {
     return '<button class="item lg ' + (x.f ? (x.g.status === "dropped" ? "s-dropped" : "s-finished") : "s-started") + '" data-game="' + esc(x.g.id) + '">' + coverHTML(x.g) + '<span class="t"><b>' + esc(x.g.name) + '</b><span class="evtag ' + (x.f ? "ev-f" : "ev-s") + '"><span class="evk">' + (x.f ? CHECK_SVG : FLAG_SVG) + "</span>" + (x.f ? (x.g.status === "dropped" ? "Dropped" : "Finished") : "Started") + "</span></span></button>";
   }).join("");
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
-    var so = statusOn(g, s.date);
-    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+    var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && list.filter(function (x) { return x.gameId === g.id; }).pop() === s;
+    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (fin ? '<span class="evtag ev-f"><span class="evk">' + CHECK_SVG + "</span>" + ST_NAME[g.status] + "</span>" : g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
   }).join("") + "</div>";
 }
 
