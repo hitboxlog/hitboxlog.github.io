@@ -1,0 +1,5 @@
+# Cloudflare deploy settings for the Hitbox art relay (secrets are added in the dashboard, never here)
+name = "hitbox-art"
+main = "hitbox-art-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
