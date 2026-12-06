@@ -233,11 +233,12 @@ div.item:hover { background: transparent; }
 .tile .st { position: absolute; right: 6px; bottom: 6px; z-index: 1; font: 12px var(--sc); padding: 0 7px; border-radius: 4px; background: var(--card); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 /* status badges and pickers */
 .badge { font: 13.5px var(--sc); padding: 1px 9px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
-.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-infinite { --c: var(--infinite); } .s-started { --c: var(--started); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
+.s-playing { --c: var(--playing); } .s-paused { --c: var(--paused); } .s-backlog { --c: var(--backlog); } .s-wishlist { --c: var(--wishlist); } .s-infinite { --c: var(--infinite); } .s-started { --c: var(--started); } .s-played { --c: color-mix(in srgb, var(--playing) 55%, var(--backlog)); } .s-finished { --c: var(--finished); } .s-dropped { --c: var(--dropped); }
 /* light map-legend patterns, inked in each status's own colour: dots, forest stripes, waves, dune lines, cross-hatch, scattered stars, a clean wash, embers */
 .s-started, .s-playing, .s-infinite, .s-paused, .s-backlog, .s-wishlist, .s-finished, .s-dropped { --ink-c: color-mix(in srgb, var(--c) 30%, transparent); }
 .s-started { --tex: radial-gradient(circle, var(--ink-c) 1.1px, transparent 1.5px) 0 0/7px 7px; }
 .s-playing { --tex: repeating-linear-gradient(60deg, var(--ink-c) 0 1.2px, transparent 1.2px 7px); }
+.s-played { --ink-c: color-mix(in srgb, var(--c) 25%, transparent); --tex: repeating-linear-gradient(60deg, var(--ink-c) 0 1px, transparent 1px 10px); }
 .s-infinite { --tex: repeating-radial-gradient(circle at 50% 160%, transparent 0 7px, color-mix(in srgb, var(--c) 20%, transparent) 7px 8px); }
 .s-paused { --tex: repeating-linear-gradient(0deg, var(--ink-c) 0 1.2px, transparent 1.2px 6px); }
 .s-backlog { --tex: repeating-linear-gradient(45deg, var(--ink-c) 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, var(--ink-c) 0 1px, transparent 1px 7px); }
@@ -519,7 +520,7 @@ function relDay(key) {
 function endTime(start, mins) { if (!start) return ""; var p = start.split(":").map(Number), t = p[0] * 60 + p[1] + Math.round(mins); return pad(Math.floor(t / 60) % 24) + ":" + pad(t % 60); }
 
 var STATUSES = ["playing", "infinite", "paused", "backlog", "wishlist", "finished", "dropped"];
-var ST_NAME = { playing: "Playing", infinite: "Infinite", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
+var ST_NAME = { played: "Played", playing: "Playing", infinite: "Infinite", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 
 /* ---------- State (var: render functions run during start-up) ---------- */
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
@@ -817,10 +818,11 @@ function renderAll() {
 /* Calendar */
 /* what a game was on a given day: before its finish date you were playing it */
 function statusOn(g, date) {
-  if (!g || !g.status) return "backlog";
+  if (!g || !g.status) return "played";
   if (g.status === "infinite") return "infinite";
-  if ((g.status === "finished" || g.status === "dropped") && g.finishedAt && date >= g.finishedAt) return g.status;
-  return "playing";
+  if ((g.status === "finished" || g.status === "dropped") && g.finishedAt === date) return g.status;
+  /* "Playing" is only for games you're playing now; anything else you played is "Played" */
+  return g.status === "playing" ? "playing" : "played";
 }
 var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>', CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function eventsIn(pre) {
