@@ -303,12 +303,13 @@ textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--
 .stgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .stgrid .stat b { font-size: 22px; }
 @media (max-width: 520px) { .stgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.stnote { margin: 8px 0 4px; }
+.stgrid .stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.stgrid .stx { font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 #view-stats .wsec { margin-top: 14px; }
 .bars { display: flex; flex-direction: column; gap: 5px; }
 .barrow { display: grid; grid-template-columns: minmax(70px, 34%) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13.5px; }
 .barrow[data-game] { cursor: pointer; }
-.barrow .bl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barrow .bl { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barrow .bt { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: hidden; }
 .barrow .bt i { display: block; height: 100%; border-radius: 6px; background: color-mix(in srgb, var(--acc) 55%, var(--card2)); }
 .barrow.hi .bt i { background: var(--acc); }
@@ -1556,10 +1557,11 @@ function renderStats() {
   var bm = months.indexOf(Math.max.apply(null, months)), MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var ws = settings.weekStart === 1 ? 1 : 0, bw = wk.indexOf(Math.max.apply(null, wk));
   var lg = longest && gameById(longest.gameId);
-  function card(v, l) { return '<div class="stat"><b>' + v + "</b><small>" + l + "</small></div>"; }
+  function card(v, l, extra) { return '<div class="stat"><b>' + v + "</b><small>" + l + "</small>" + (extra ? '<em class="stx">' + extra + "</em>" : "") + "</div>"; }
+  function shortDay(k) { return parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
   var h = '<div class="stgrid">' + card(fmtHours(tot), "played") + card(dk.length, "days played") + card(S.length, "sessions") + card(top.length, "games played") +
-    card(fin.length, "finished") + card(started, "started") + card(best + (best === 1 ? " day" : " days"), "longest streak") + card(longest ? fmtMins(longest.mins) : "—", "longest session") + "</div>";
-  if (longest && lg) h += '<p class="hint stnote">Longest session: ' + esc(lg.name) + ", " + esc(dayName(longest.date)) + (drop ? " · dropped " + drop + " game" + (drop === 1 ? "" : "s") : "") + (best > 1 ? " · streak ended " + esc(dayName(bestEnd)) : "") + "</p>";
+    card(fin.length, "finished", drop ? "and " + drop + " dropped" : "") + card(started, "started") + card(best + (best === 1 ? " day" : " days"), "longest streak", best > 1 ? "ended " + esc(shortDay(bestEnd)) : "") +
+    card(longest ? fmtMins(longest.mins) : "—", "longest session", longest && lg ? esc(lg.name) + " · " + esc(shortDay(longest.date)) : "") + "</div>";
   h += '<section class="wsec"><div class="sech"><h2>Most played</h2></div>' + bars(top.slice(0, 8).map(function (id, i) { var g = gameById(id) || { name: "Removed game" }; return { id: g.id, label: esc(g.name), v: per[id], hi: i === 0 }; }), fmtMins) + "</section>";
   h += '<section class="wsec"><div class="sech"><h2>By month</h2><span class="muted">busiest: ' + MN[bm] + "</span></div>" + bars(MN.map(function (n, i) { return { label: n, v: months[i], hi: i === bm }; }), function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";
   h += '<section class="wsec"><div class="sech"><h2>By weekday</h2><span class="muted">most: ' + WD[bw] + "</span></div>" + bars([0,1,2,3,4,5,6].map(function (i) { var d = (i + ws) % 7; return { label: WD[d], v: wk[d], hi: d === bw }; }), function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";

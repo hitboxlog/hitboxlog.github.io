@@ -411,6 +411,11 @@ function Tick {
     if ((-not $running -and ($now - $s.exited).TotalSeconds -ge $script:restartLimit -and $quiet -ge $script:restartLimit) -or $quiet -ge $script:breakLimit) { Close-Session $s }
   }
 
+  # "playing now" ends as soon as the game is closed or hasn't been played for 2 minutes (it comes back when you do)
+  if ($script:nowSent) {
+    $ns = $script:open[$script:nowSent]
+    if (-not $ns -or $ns.exited -or ($now - $ns.lastActive).TotalSeconds -ge 120) { Send-Now $null }
+  }
   if ($script:queue.Count -gt 0 -and ($now - $script:lastPush).TotalSeconds -ge 60) { Send-Queue }
   if (($now - $script:lastCfg).TotalMinutes -ge 60) { Get-Config }
   if (($now - $script:lastSave).TotalSeconds -ge 60) { $script:lastSave = $now; Save-State }
