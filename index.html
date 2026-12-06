@@ -778,6 +778,13 @@ function renderAll() {
 }
 
 /* Calendar */
+/* what a game was on a given day: before its finish date you were playing it */
+function statusOn(g, date) {
+  if (!g || !g.status) return "backlog";
+  if (g.status === "infinite") return "infinite";
+  if ((g.status === "finished" || g.status === "dropped") && g.finishedAt && date >= g.finishedAt) return g.status;
+  return "playing";
+}
 var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>', CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function eventsIn(pre) {
   var ev = {};
@@ -809,7 +816,7 @@ function renderCal() {
   for (var d = 1; d <= days; d++) {
     var k = pre + pad(d), m = byDay[k] || 0, n = gamesByDay[k] ? Object.keys(gamesByDay[k]).length : 0, dots = "";
     var gids = gamesByDay[k] ? Object.keys(gamesByDay[k]) : [];
-    for (var j = 0; j < Math.min(n, 4); j++) { var gg = gameById(gids[j]); dots += '<i class="s-' + (gg ? gg.status : "backlog") + '"></i>'; }
+    for (var j = 0; j < Math.min(n, 4); j++) { var gg = gameById(gids[j]); dots += '<i class="s-' + statusOn(gg, k) + '"></i>'; }
     h += '<button class="cd l' + level(m) + (!m && marked[k] ? " lm" : "") + (ev[k] && ev[k].f.length ? " has-f" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
       esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") : "")) + '">' + d + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CHECK_SVG + "</i>" : "") + "</span>" : "") + (n ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
   }
@@ -833,7 +840,8 @@ function renderDay() {
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
-    return '<div class="item lg s-' + (g.status || "backlog") + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (g.status ? '<span class="lgtag">' + ST_NAME[g.status] + "</span>" : "") + "<small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+    var so = statusOn(g, s.date);
+    return '<div class="item lg s-' + so + '">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b>" + (g.status ? '<span class="lgtag">' + ST_NAME[so] + "</span>" : "") + "<small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
   }).join("") + "</div>";
 }
 
