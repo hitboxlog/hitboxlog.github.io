@@ -190,7 +190,7 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .cv[data-game]:hover { box-shadow: 0 0 0 2px var(--acc); }
 div.item:hover { background: transparent; }
 .item .btn.sm { flex: 0 0 auto; }
-.tile:hover .art, .tile .art.pressed { --lift: 1.03; }
+.tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; }
 @media (prefers-reduced-motion: no-preference) { .tile .art, .cv.lg, .pk-prev { transition: transform .3s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s; } }
 .ghero { align-items: flex-end; }
 
@@ -211,7 +211,16 @@ div.item:hover { background: transparent; }
 .wsec .sech .btn { margin-left: auto; }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 9px; }
 .wall.big { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px 12px; }
-.tile { position: relative; border: 0; background: transparent; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.tile { position: relative; min-width: 0; }
+.tilebtn { position: relative; width: 100%; border: 0; background: transparent; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 5px; min-width: 0; color: inherit; }
+.tile .tmore, .tile .grip { position: absolute; z-index: 4; width: 30px; height: 30px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--card) 88%, transparent); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.tile .tmore { top: 6px; right: 6px; }
+.tile { container-type: inline-size; }
+.tile .grip { left: 6px; top: calc(150cqw - 36px); cursor: grab; touch-action: none; }
+.tile .grip:active { cursor: grabbing; }
+.tile.drag { z-index: 10; opacity: .92; }
+.tile.drag .art { box-shadow: 0 16px 30px rgba(0,0,0,.3); }
 .tile .art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 30px var(--display); color: #f4ead3; }
 
 .tile .art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.18) saturate(.9); }
@@ -346,8 +355,8 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
 
 <section id="view-backlog" class="view" hidden>
   <div class="calhead"><h1>Backlog</h1><span id="blCount" class="num muted"></span></div>
-  <p class="hint">Drag the handle to reorder. The top of the list is up next.</p>
-  <ol id="blList" class="bl"></ol>
+  <p class="hint">Drag a poster by its handle to reorder. Number 1 is up next.</p>
+  <div id="blList" class="wall big"></div>
   <div id="blEmpty" class="empty" hidden><span>Your backlog is empty.</span><button class="btn sm pri" data-act="add">Add a game</button></div>
 </section>
 
@@ -441,6 +450,11 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
 </form></dialog>
 
+<dialog id="dlgAct" aria-labelledby="acTitle"><div class="sheet">
+  <div class="shead"><span id="acCover"></span><h2 id="acTitle"></h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="row-btns"><button class="btn pri" id="acLog">Log session</button><button class="btn" id="acInfo">Details</button><button class="btn" id="acPoster">Choose poster</button></div>
+  <div class="seg" id="acSt" role="group" aria-label="Status"></div>
+</div></dialog>
 <dialog id="dlgPoster" aria-labelledby="pkTitle"><div class="sheet">
   <div class="shead"><h2 id="pkTitle">Choose poster</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="pk-top"><div class="pk-prev" id="pkPrev"></div>
@@ -880,10 +894,7 @@ function renderBacklog() {
   var bl = backlogList();
   $("blCount").textContent = bl.length ? bl.length + " game" + (bl.length === 1 ? "" : "s") : "";
   $("blEmpty").hidden = bl.length > 0;
-  $("blList").innerHTML = bl.map(function (g, i) {
-    return '<li data-id="' + esc(g.id) + '"><button class="grip" aria-label="Move ' + esc(g.name) + '. Use arrow keys to move up or down.">' + GRIP + '</button><span class="pos">' + (i + 1) + "</span>" + coverHTML(g, "", true) +
-      '<button class="t" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + "</b><small>" + (g.year ? esc(g.year) + " · " : "") + "added " + new Date(g.addedAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + '</small></button><button class="btn sm" data-play="' + esc(g.id) + '">Play</button></li>';
-  }).join("");
+  $("blList").innerHTML = bl.map(function (g, i) { return tileHTML(g, { pin: i + 1, grip: true, sub: g.year || "" }); }).join("");
 }
 function saveBacklogOrder(ids) {
   var changed = [];
@@ -892,42 +903,48 @@ function saveBacklogOrder(ids) {
 }
 (function backlogDrag() {
   var list = $("blList"), drag = null;
+  function tileAt(x, y, not) { var els = document.elementsFromPoint(x, y); for (var i = 0; i < els.length; i++) { var t = els[i].closest && els[i].closest("#blList .tile"); if (t && t !== not) return t; } return null; }
   list.addEventListener("pointerdown", function (e) {
     var grip = e.target.closest(".grip"); if (!grip) return;
-    var li = grip.closest("li"); e.preventDefault(); grip.setPointerCapture(e.pointerId);
-    drag = { li: li, grip: grip, y0: e.clientY, moved: false }; li.classList.add("drag");
+    var t = grip.closest(".tile"); e.preventDefault(); grip.setPointerCapture(e.pointerId);
+    drag = { t: t, x0: e.clientX, y0: e.clientY, moved: false }; t.classList.add("drag");
   });
   list.addEventListener("pointermove", function (e) {
-    if (!drag) return; var li = drag.li, dy = e.clientY - drag.y0;
-    if (Math.abs(dy) > 3) drag.moved = true;
-    li.style.transform = "translateY(" + dy + "px)";
-    var prev = li.previousElementSibling, next = li.nextElementSibling;
-    if (next && dy > next.offsetHeight / 2 + 3) { list.insertBefore(next, li); drag.y0 += next.offsetHeight + 6; li.style.transform = "translateY(" + (e.clientY - drag.y0) + "px)"; }
-    else if (prev && -dy > prev.offsetHeight / 2 + 3) { list.insertBefore(li, prev); drag.y0 -= prev.offsetHeight + 6; li.style.transform = "translateY(" + (e.clientY - drag.y0) + "px)"; }
+    if (!drag) return; var t = drag.t;
+    if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
+    t.style.transform = "translate(" + (e.clientX - drag.x0) + "px," + (e.clientY - drag.y0) + "px)";
+    var over = tileAt(e.clientX, e.clientY, t); if (!over) return;
+    var kids = Array.prototype.slice.call(list.children), i = kids.indexOf(t), j = kids.indexOf(over);
+    var before = t.getBoundingClientRect();
+    list.insertBefore(t, j < i ? over : over.nextSibling);
+    var after = t.getBoundingClientRect(); drag.x0 += after.left - before.left; drag.y0 += after.top - before.top;
+    t.style.transform = "translate(" + (e.clientX - drag.x0) + "px," + (e.clientY - drag.y0) + "px)";
   });
   function end() {
-    if (!drag) return; var li = drag.li, moved = drag.moved; drag = null; li.classList.remove("drag"); li.style.transform = "";
+    if (!drag) return; var t = drag.t, moved = drag.moved; drag = null; t.classList.remove("drag"); t.style.transform = "";
     if (moved) saveBacklogOrder(Array.prototype.map.call(list.children, function (x) { return x.dataset.id; }));
   }
   list.addEventListener("pointerup", end); list.addEventListener("pointercancel", end);
   list.addEventListener("keydown", function (e) {
-    var grip = e.target.closest(".grip"); if (!grip || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-    e.preventDefault(); var ids = backlogList().map(function (g) { return g.id; }), id = grip.closest("li").dataset.id, i = ids.indexOf(id), j = e.key === "ArrowUp" ? i - 1 : i + 1;
+    var grip = e.target.closest(".grip"); if (!grip) return;
+    var back = e.key === "ArrowUp" || e.key === "ArrowLeft", fwd = e.key === "ArrowDown" || e.key === "ArrowRight"; if (!back && !fwd) return;
+    e.preventDefault(); var ids = backlogList().map(function (g) { return g.id; }), id = grip.closest(".tile").dataset.id, i = ids.indexOf(id), j = back ? i - 1 : i + 1;
     if (j < 0 || j >= ids.length) return; ids.splice(i, 1); ids.splice(j, 0, id); saveBacklogOrder(ids);
-    var g2 = list.querySelector('li[data-id="' + id + '"] .grip'); if (g2) g2.focus();
-  });
-  list.addEventListener("click", function (e) {
-    var p = e.target.closest("[data-play]"); if (!p) return; e.stopPropagation(); setStatus(p.dataset.play, "playing");
+    var g2 = list.querySelector('.tile[data-id="' + id + '"] .grip'); if (g2) g2.focus();
   });
 })();
 
+
 /* Library */
 var FILTERS = ["all", "playing", "infinite", "backlog", "paused", "wishlist", "finished", "dropped"], F_NAME = { all: "All", playing: "Playing", infinite: "Infinite", backlog: "Up next", paused: "Paused", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
+var DOTS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
 function tileHTML(g, o) {
   o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
-  return '<button class="tile" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
+  return '<div class="tile" data-id="' + esc(g.id) + '"><button class="tilebtn" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
     (g.cover ? '<span class="art">' + imgHTML(g) : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
-    (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + "</span><b>" + esc(g.name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>";
+    (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + "</span><b>" + esc(g.name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
+    '<button class="tmore" data-menu="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': actions">' + DOTS + "</button>" +
+    (o.grip ? '<button class="grip" aria-label="Move ' + esc(g.name) + '. Arrow keys move it earlier or later.">' + GRIP + "</button>" : "") + "</div>";
 }
 function byLast(a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || (b.addedAt || 0) - (a.addedAt || 0); }
 function byFinished(a, b) { return (b.finishedAt || gs(b.id).last || "").localeCompare(a.finishedAt || gs(a.id).last || ""); }
@@ -986,6 +1003,8 @@ $("weekStart").addEventListener("change", function () {
 /* ---------- Clicks anywhere: open a game, add a game ---------- */
 document.addEventListener("click", function (e) {
   var a = e.target.closest("[data-act='add']"); if (a) { openSearch({ kind: "add" }); return; }
+  var mn = e.target.closest("[data-menu]"); if (mn) { openMenu(mn.dataset.menu); return; }
+  if (e.target.closest(".grip")) return;
   var lg = e.target.closest("[data-log]"); if (lg) { openLog(lg.dataset.log); return; }
   var go = e.target.closest("[data-go]"); if (go) { setView(go.dataset.go); return; }
   var mo = e.target.closest("[data-more]"); if (mo) { wallOpen[mo.dataset.more] = 1; renderLibrary(); return; }
@@ -998,6 +1017,19 @@ document.querySelectorAll("dialog").forEach(function (d) {
 });
 $("addBtn").addEventListener("click", function () { openSearch({ kind: "add" }); });
 document.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".cv[data-game]")) { e.preventDefault(); openGame(e.target.dataset.game); } });
+
+/* ---------- Quick menu on a poster ---------- */
+var acId = null;
+function openMenu(id) {
+  var g = gameById(id); if (!g) return; acId = id;
+  $("acTitle").textContent = g.name; $("acCover").innerHTML = coverHTML(g);
+  $("acSt").innerHTML = STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("");
+  if (!$("dlgAct").open) $("dlgAct").showModal();
+}
+$("acSt").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (!b || !acId) return; setStatus(acId, b.dataset.st); $("dlgAct").close(); });
+$("acLog").addEventListener("click", function () { var id = acId; $("dlgAct").close(); openLog(id); });
+$("acInfo").addEventListener("click", function () { var id = acId; $("dlgAct").close(); openGame(id); });
+$("acPoster").addEventListener("click", function () { var id = acId; $("dlgAct").close(); openPoster(id); });
 
 /* ---------- Status changes ---------- */
 function setStatus(id, st) {
