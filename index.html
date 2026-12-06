@@ -2190,8 +2190,14 @@ function nowPaint() {
 setInterval(function () { if (!document.hidden) nowPaint(); }, 60e3);
 /* while Hitbox is open on Games, check what's playing every 2 minutes (a light read on your service) */
 setInterval(function () {
-  if (document.hidden || view !== "library" || !psn || !psn.url || !psn.key || psnState.busy) return;
-  psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) { psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; nowPaint(); }).catch(function () {});
+  if (document.hidden || !psn || !psn.url || !psn.key || psnState.busy) return;
+  var was = [psnState.now, psnState.pcNow].map(function (x) { return x ? x.title : ""; }).join("|");
+  psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) {
+    psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; nowPaint();
+    /* a game just stopped, or it's been a while: collect the finished sessions now */
+    var is = [psnState.now, psnState.pcNow].map(function (x) { return x ? x.title : ""; }).join("|");
+    if (is !== was || Date.now() - psnState.at > 10 * 60e3) psnPull(false);
+  }).catch(function () {});
 }, 120e3);
 function svcBarPaint() {
   var bar = $("svcBar"); if (!bar || !psn || !psnState) return;
@@ -2199,6 +2205,10 @@ function svcBarPaint() {
   if (psn.url && psnState.err) {
     msg = /npsso|NPSSO|token|refused/.test(psnState.err) ? "PS5 tracking has stopped: the Sony sign-in needs renewing. Play from now on isn't being recorded." : "Your PS5/PC service has a problem: " + psnState.err;
     act = '<button class="btn sm pri" data-svc="fix">How to fix</button>';
+  } else if (psn.url && psnState.pending && psnState.pending.length) {
+    var grp = pcGroups(psnState.pending), names = Object.keys(grp).map(function (k) { return grp[k].name; }), mins = psnState.pending.reduce(function (a, r) { return a + r.mins; }, 0);
+    msg = "You played " + (names.length === 1 ? names[0] : names.length + " games Hitbox doesn't know yet (" + names.slice(0, 3).join(", ") + (names.length > 3 ? "…" : "") + ")") + " (" + fmtMins(mins) + "). " + (names.length === 1 ? "It isn't in your games yet, so its sessions are waiting." : "Their sessions are waiting.");
+    act = '<button class="btn sm pri" data-svc="sort">Add to Hitbox</button>';
   } else if (psn.url && psnState.at) {
     var last = sessions.filter(function (x) { return x.src === "ps5"; }).reduce(function (m, x) { return x.date > m ? x.date : m; }, "");
     var quiet = last ? Math.round((parseYmd(todayKey()) - parseYmd(last)) / 864e5) : 0;
@@ -2212,6 +2222,7 @@ function svcBarPaint() {
 $("svcBar").addEventListener("click", function (e) {
   var b = e.target.closest("[data-svc]"); if (!b) return;
   if (b.dataset.svc === "quiet") { psn.quietOk = todayKey(); lsSet("hb-psn", psn); svcBarPaint(); return; }
+  if (b.dataset.svc === "sort") { $("psnReview").click(); return; }
   setView("settings"); $("secImport").open = true; setTimeout(function () { $("psnMsg").scrollIntoView({ block: "center" }); }, 50);
 });
 function psnPaint(res) {
