@@ -281,7 +281,7 @@ div.item:hover { background: transparent; }
 .qhint { margin: 0 0 2px; }
 #libChips .s-home { --c: var(--ink); }
 #libChips .s-home::before { display: none; }
-@media (max-width: 620px) { #libChips .s-home { position: sticky; left: 0; z-index: 1; background: var(--card); box-shadow: 6px 0 8px -4px var(--bg); } #libChips .s-home[aria-pressed="true"] { background: var(--c); } }
+
 .h1btn { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 #libChips button { border-color: color-mix(in srgb, var(--c, var(--ink)) 40%, var(--line)); background: color-mix(in srgb, var(--c, var(--ink)) 9%, var(--card)); color: color-mix(in srgb, var(--c, var(--ink)) 70%, var(--ink)); }
 #libChips button::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
@@ -302,9 +302,13 @@ div.item:hover { background: transparent; }
 .rf small { display: block; font-size: 11.5px; color: var(--muted); }
 .recent .btn { align-self: flex-start; }
 @media (max-width: 520px) { .home { grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; } .recent { padding-left: 10px; } .rf { grid-template-columns: 30px minmax(0, 1fr); gap: 6px; } .rfa { width: 30px; } .rf b { font-size: 11.5px; } .home .wall.big { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 8px; } .home .wall.big .tile b { font-size: 13.5px; } }
-.sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; flex-wrap: wrap; }
-.sortbar button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 6px; padding: 4px 10px; font: 14px var(--sc); }
+.sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.sortbar > span { flex: 0 0 auto; }
+.sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
+.sortbar button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); padding: 6px 4px; font: 14px/1.15 var(--sc); text-align: center; min-width: 0; }
+.sortbar button:first-child { border-left: 0; }
 .sortbar button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+@media (max-width: 520px) { .sortbar { flex-direction: column; align-items: stretch; gap: 4px; } .sortbar button { font-size: 12.5px; padding: 6px 2px; } }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 9px; }
 .wall.big { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px 12px; }
 .tile { position: relative; min-width: 0; }
@@ -349,7 +353,10 @@ div.item:hover { background: transparent; }
 .seg button { flex: 1 1 22%; border: 0; background: transparent; border-radius: 5px; padding: 6px 8px; font: 15px var(--sc); color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--c, var(--ink)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-@media (max-width: 620px) { #libChips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 0 0; padding: 2px 2px 2px 0; } }
+#libChips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#libChips button { display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; padding: 6px 6px; }
+#libChips button.zero:not([aria-pressed="true"]) { opacity: .5; }
+@media (max-width: 520px) { #libChips { gap: 5px; } #libChips button { font-size: 13.5px; padding: 6px 3px; } #libChips button::before { margin-right: 4px; width: 7px; height: 7px; } #libChips .n { margin-left: 3px; } }
 #libChips::-webkit-scrollbar { display: none; }
 .chips button { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font: 15px var(--sc); background: var(--card); color: var(--muted); }
 .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
@@ -1311,7 +1318,7 @@ function shelfSub(f, g, k) {
 }
 function shelfHTML(f, q) {
   var k = sortOf(f), opts = SORTS[f] || [];
-  var bar = opts.length > 1 ? '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span>' + opts.map(function (o) { return '<button data-fs="' + o[0] + '" aria-pressed="' + (o[0] === k) + '">' + o[1] + "</button>"; }).join("") + "</div>" : "";
+  var bar = opts.length > 1 ? '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + opts.map(function (o) { return '<button data-fs="' + o[0] + '" aria-pressed="' + (o[0] === k) + '">' + o[1] + "</button>"; }).join("") + "</div></div>" : "";
   if (f === "backlog" && k === "queue") return bar + backlogHTML(q);
   var list = games.filter(function (g) { return g.status === f && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (!list.length) return bar + '<div class="empty"><span>' + (q ? "No games match." : "Nothing here yet.") + "</span></div>";
@@ -1334,13 +1341,14 @@ function renderLibrary() {
   var q = normName($("libQ").value), counts = { all: games.length };
   STATUSES.forEach(function (s) { counts[s] = 0; }); games.forEach(function (g) { counts[g.status] = (counts[g.status] || 0) + 1; });
   $("libCount").textContent = games.length ? games.length + " game" + (games.length === 1 ? "" : "s") : "";
-  $("libChips").innerHTML = '<button class="s-home" data-f="all" aria-pressed="' + (libFilter === "all") + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>' + FILTERS.filter(function (s) { return counts[s] || libFilter === s; }).map(function (s) {
-    return '<button class="s-' + s + '" data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
+  $("libChips").innerHTML = '<button class="s-home" data-f="all" aria-pressed="' + (libFilter === "all") + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>' + FILTERS.map(function (s) {
+    return '<button class="s-' + s + (counts[s] ? "" : " zero") + '" data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
   }).join("");
   if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
   if (libFilter === "all" && !q) {
     var playing = games.filter(function (g) { return g.status === "playing"; }).sort(byLast);
-    var fin = games.filter(function (g) { return g.status === "finished"; }).sort(byFinished).slice(0, 5);
+    var finCut = ymd(new Date(Date.now() - 365 * 864e5));
+    var fin = games.filter(function (g) { return g.status === "finished" && g.finishedAt && g.finishedAt >= finCut; }).sort(byFinished).slice(0, 5);
     var left = playing.length ? '<div class="wall big">' + playing.map(function (g) { return tileHTML(g); }).join("") + "</div>" :
       '<div class="empty"><span>Nothing marked as playing.</span>' + (backlogList().length ? '<button class="btn sm" data-play="' + esc(backlogList()[0].id) + '">Start ' + esc(backlogList()[0].name) + "</button>" : '<button class="btn sm pri" data-act="add">Add a game</button>') + "</div>";
     var right = fin.length ? '<aside class="recent s-finished" aria-label="Recently finished"><div class="sech"><h3>Recently finished</h3></div>' + fin.map(function (g) {
