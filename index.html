@@ -82,7 +82,8 @@ h2 { font: 400 21px/1.2 var(--display); margin: 0; }
 .ib:hover { background: var(--card2); }
 .ib svg { width: 20px; height: 20px; }
 .sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; }
-.sdot[data-s="ok"] { background: var(--playing); opacity: 1; }
+.sdot[data-s="ok"] { background: #3fae4f; opacity: 1; }
+.sdot[data-s="err"] { background: #d23b2e; opacity: 1; box-shadow: 0 0 0 3px rgba(210,59,46,.25); }
 .sdot[data-s="pend"] { background: var(--paused); opacity: 1; }
 
 main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background: var(--grain), var(--bg); background-size: 160px 160px; border-radius: 6px; min-height: calc(100vh - 150px); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 12px 34px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3); }
@@ -822,7 +823,7 @@ function cloudSet(name, objs) {
   for (var i = 0; i < objs.length; i += 400) {
     var b = fbDb.batch();
     objs.slice(i, i + 400).forEach(function (o) { var d = clean(o); delete d.id; b.set(col.doc(o.id), stamp(d)); });
-    b.commit().catch(function (e) { syncMsg(e && e.code === "permission-denied" ? "Your account refused the save. Check the Firestore rules." : "Couldn't save to your account. It's kept on this device."); });
+    b.commit().then(function () { if (syncErr) { syncErr = ""; setPend(); } }).catch(function (e) { syncMsg(e && e.code === "permission-denied" ? "Your account refused the save. Check the Firestore rules." : "Couldn't save to your account. It's kept on this device."); });
   }
 }
 function cloudDel(name, ids) {
@@ -863,8 +864,8 @@ function watchSyncDoc() {
   }, function () {});
 }
 function setPend() {
-  var n = (pendN.games || 0) + (pendN.sessions || 0), d = $("syncDot"), s = cloud ? (n ? "pend" : "ok") : "";
-  d.dataset.s = s; var t = !cloud ? "Saved on this device only" : n ? "Saving to your account…" : "Synced with your account";
+  var n = (pendN.games || 0) + (pendN.sessions || 0), d = $("syncDot"), s = cloud ? (syncErr ? "err" : n ? "pend" : "ok") : "";
+  d.dataset.s = s; var t = !cloud ? "Saved on this device only" : syncErr ? "Sync isn't working: " + syncErr : n ? "Saving to your account…" : "Synced with your account";
   d.title = t; d.setAttribute("aria-label", t);
 }
 function listenCol(name, user, before, uploadAll, pend) {
@@ -918,7 +919,9 @@ function detachCloud() {
   cloud = null; pendN = {}; renderSyncUI(null); setPend();
 }
 function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { rej(new Error("load " + src)); }; document.head.appendChild(s); }); }
-function syncMsg(t) { $("syncMsg").textContent = t; $("bannerMsg").textContent = t; }
+/* sync light: green = synced, orange = still sending, red = sync isn't working (the reason shows on hover), grey = this device only */
+var syncErr = "";
+function syncMsg(t) { $("syncMsg").textContent = t; $("bannerMsg").textContent = t; syncErr = t || ""; setPend(); }
 function renderSyncUI(user) {
   $("signInBtn").hidden = !!user || !fbAuth; $("signOutBtn").hidden = !user;
   $("syncState").textContent = user ? "Syncing as " + (user.email || "your Google account") : "Not syncing. Your log is only on this device.";
