@@ -1,4 +1,6 @@
-/* Hitbox PS5 service ("hitbox-psn").
+/* Hitbox PS5 + PC service ("hitbox-psn").
+   PC: the Windows tracker (tracker/hitbox-tracker.ps1) posts finished PC sessions to /push; Hitbox keeps a
+   "not a game" list at /pcconfig that the tracker reads.
    Every minute (cron) it asks Sony what your PS5/PS4 is playing. When a game appears a session starts;
    when it disappears the session ends and is kept. Hitbox reads the finished sessions from /sessions.
 
@@ -111,7 +113,7 @@ async function tick(env) {
 /* ---------- What Hitbox reads ---------- */
 function cors(req) {
   const o = req.headers.get("origin") || "";
-  return ORIGINS.includes(o) ? { "access-control-allow-origin": o, "access-control-allow-headers": "authorization", "access-control-allow-methods": "GET, OPTIONS", vary: "origin" } : {};
+  return ORIGINS.includes(o) ? { "access-control-allow-origin": o, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS", vary: "origin" } : {};
 }
 function json(req, body, status) { return new Response(JSON.stringify(body), { status: status || 200, headers: Object.assign({ "content-type": "application/json", "cache-control": "no-store" }, cors(req)) }); }
 
@@ -130,6 +132,24 @@ export default {
         now: cur ? { title: cur.title, platform: cur.platform, start: new Date(cur.start).toISOString() } : null,
         error: st.error || "", signedIn: !!auth.accountId, refreshEnds: auth.refreshEnds ? new Date(auth.refreshEnds).toISOString() : ""
       });
+    }
+    if (url.pathname === "/push" && req.method === "POST") {
+      /* finished PC sessions from the Windows tracker; ids make re-sends harmless */
+      let body; try { body = await req.json(); } catch (e) { return json(req, { error: "Bad JSON" }, 400); }
+      const inc = (Array.isArray(body && body.sessions) ? body.sessions : []).filter((s) => s && s.id && s.title && Date.parse(s.start) && Date.parse(s.end) && Number(s.secs) > 0).slice(0, 200)
+        .map((s) => ({ id: String(s.id).slice(0, 120), title: String(s.title).slice(0, 200), exe: String(s.exe || "").slice(0, 120), platform: "PC", start: new Date(s.start).toISOString(), end: new Date(s.end).toISOString(), secs: Math.round(Number(s.secs)) }));
+      if (!inc.length) return json(req, { ok: true, added: 0 });
+      const list = await getJ(env, "sessions", []), have = new Set(list.map((s) => s.id)), add = inc.filter((s) => !have.has(s.id) && have.add(s.id));
+      if (add.length) { const cut = Date.now() - KEEP_DAYS * 864e5; await putJ(env, "sessions", list.concat(add).filter((s) => Date.parse(s.end) > cut).slice(-MAX_SESSIONS)); }
+      return json(req, { ok: true, added: add.length });
+    }
+    if (url.pathname === "/pcconfig") {
+      if (req.method === "POST") {
+        let body; try { body = await req.json(); } catch (e) { return json(req, { error: "Bad JSON" }, 400); }
+        const ignore = [...new Set((Array.isArray(body && body.ignore) ? body.ignore : []).map((x) => String(x).toLowerCase().replace(/\.exe$/, "").trim()).filter(Boolean))].slice(0, 500);
+        await putJ(env, "pcconfig", { ignore }); return json(req, { ok: true, ignore });
+      }
+      return json(req, await getJ(env, "pcconfig", { ignore: [] }));
     }
     if (url.pathname === "/check") {
       try { const p = await presence(env); return json(req, { ok: true, now: p }); }
