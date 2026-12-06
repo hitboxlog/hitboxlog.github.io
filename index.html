@@ -134,7 +134,10 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 :root[data-theme="dark"] .cd.l3 { color: #10140f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cd.l3 { color: #10140f; } }
 .cd.today { text-decoration: underline 2px; text-underline-offset: 3px; }
-.cd.sel::after { content: ""; position: absolute; inset: -5px -4px -4px -5px; pointer-events: none; border: 2.2px solid var(--pin); border-radius: 52% 48% 55% 45% / 48% 55% 45% 52%; transform: rotate(-8deg); }
+.cd.sel { --ring: inset 0 0 0 2px var(--ink); z-index: 1; transform: translate(-4px, -5px);
+  box-shadow: var(--ring), inset 0 1.5px 0 rgba(255,255,255,.4), 1px 1px 0 var(--cs), 2px 2px 0 var(--cs), 3px 3px 0 var(--cs), 4px 4px 0 var(--cs), 5px 5px 0 var(--cs), 6px 6px 0 var(--cs), 7px 7px 0 var(--cs), 8px 11px 12px rgba(43,31,18,.3); }
+.cd.sel.has-f { --ring: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--finished); }
+@media (prefers-reduced-motion: no-preference) { .cd { transition: transform .18s cubic-bezier(.2,.9,.3,1.3), box-shadow .18s; } }
 .cd .dots { position: absolute; left: 6px; right: 6px; bottom: 5px; display: flex; gap: 2px; }
 .cd .dots i { flex: 0 0 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .75; }
 .legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); justify-content: flex-end; }
@@ -164,7 +167,19 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .cv { flex: 0 0 auto; width: 40px; height: 52px; border-radius: 4px; overflow: hidden; background: var(--card2); display: flex; align-items: center; justify-content: center; font: 15px var(--display); color: #f4ead3; box-shadow: 0 0 0 1px var(--line); }
 .cv img { filter: sepia(.18) saturate(.9); }
 .cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cv.lg { width: 64px; height: 84px; border-radius: 8px; font-size: 18px; }
+.cv.lg { width: 84px; height: 126px; border-radius: 6px; font-size: 22px; }
+.cv { width: 40px; height: 60px; }
+/* posters lean towards the pointer, with a sheen and a printed edge, like Cinecopia's */
+.tile .art, .cv.lg, .pk-prev { --edge: color-mix(in srgb, var(--ink) 75%, transparent); transform-style: preserve-3d; will-change: transform;
+  transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1));
+  box-shadow: calc(3px + var(--mx, 0) * -4px) calc(3px + var(--my, 0) * -4px) 0 var(--edge), 0 8px 18px rgba(43,31,18,.18); }
+.tile .art::before, .cv.lg::before, .pk-prev::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; mix-blend-mode: soft-light;
+  background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%);
+  opacity: calc(.2 + (var(--mx, 0) * var(--mx, 0) + var(--my, 0) * var(--my, 0)) * .7); }
+.cv.lg { position: relative; }
+.tile:hover .art, .tile .art.pressed { --lift: 1.03; }
+@media (prefers-reduced-motion: no-preference) { .tile .art, .cv.lg, .pk-prev { transition: transform .3s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s; } }
+.ghero { align-items: flex-end; }
 
 /* playing cards */
 .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -182,10 +197,10 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .wsec .sech { margin: 0; }
 .wsec .sech .btn { margin-left: auto; }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 9px; }
-.wall.big { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.wall.big { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px 12px; }
 .tile { position: relative; border: 0; background: transparent; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.tile .art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3/4; border-radius: 6px; overflow: hidden; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 30px var(--display); color: #f4ead3; }
-.wall.big .tile .art { aspect-ratio: 16/10; }
+.tile .art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 30px var(--display); color: #f4ead3; }
+
 .tile .art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.18) saturate(.9); }
 .tile:hover .art { border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
 .tile b { font-weight: 600; font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -251,6 +266,14 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
 .shead h2 { flex: 1; }
 .ghero { display: flex; gap: 14px; align-items: flex-start; }
 .ghero h2 { font-size: 26px; line-height: 1.1; }
+.pk-top { display: flex; gap: 16px; align-items: flex-start; }
+.pk-prev { position: relative; flex: 0 0 auto; width: 120px; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--card2); }
+.pk-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; max-height: 42vh; overflow-y: auto; padding: 4px 4px 8px 2px; }
+.pk-opt { border: 0; padding: 0; background: transparent; text-align: left; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.pk-opt span { display: block; aspect-ratio: 2/3; border-radius: 5px; overflow: hidden; background: var(--card2); box-shadow: 0 0 0 1px var(--line); }
+.pk-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pk-opt[aria-pressed="true"] span { box-shadow: 0 0 0 3px var(--acc); }
 .stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .stats4 .stat { background: var(--card2); padding: 8px 10px; }
 .stats4 .stat b { font-size: 14px; }
@@ -323,7 +346,7 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
       <label class="f"><span>RAWG API key</span><input id="rawgKey" type="password" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers"></label>
       <div class="row-btns"><button id="rawgSave" class="btn pri">Save key</button><button id="rawgTest" class="btn">Test</button></div>
       <p id="rawgMsg" class="msg"></p>
-      <div class="row-btns"><button id="coverFind" class="btn">Find missing covers</button></div>
+      <div class="row-btns"><button id="coverFind" class="btn">Find missing covers</button><button id="boxFind" class="btn">Use Steam box art</button></div>
       <p id="coverMsg" class="msg"></p>
     </div>
   </details>
@@ -395,6 +418,19 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
 </form></dialog>
 
+<dialog id="dlgPoster" aria-labelledby="pkTitle"><div class="sheet">
+  <div class="shead"><h2 id="pkTitle">Choose poster</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="pk-top"><div class="pk-prev" id="pkPrev"></div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
+      <b id="pkName" style="font:400 20px var(--display)"></b>
+      <label class="f" id="pkPosWrap"><span>Move the crop</span><input id="pkPos" type="range" min="0" max="100" step="1"></label>
+      <p id="pkMsg" class="msg" style="margin:0"></p>
+      <button class="btn sm" id="pkMatch" style="align-self:flex-start">Wrong game? Find it on RAWG</button>
+    </div></div>
+  <div class="pk-grid" id="pkGrid"></div>
+  <div class="frow" style="grid-template-columns:1fr auto"><input id="pkUrl" type="text" inputmode="url" placeholder="Or paste an image link (https://…)" aria-label="Image link"><button class="btn" id="pkUrlGo">Use</button></div>
+  <div class="row-btns"><button class="btn pri" id="pkSave">Save poster</button><button class="btn" data-close>Cancel</button><button class="btn danger" id="pkNone" style="margin-left:auto">No poster</button></div>
+</div></dialog>
 <dialog id="dlgInf" aria-labelledby="infTitle"><div class="sheet">
   <div class="shead"><h2 id="infTitle">Infinite games</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="muted" style="margin:0;font-size:14px">Multiplayer games from your library. The ones that are online-only are ticked; tick or untick any.</p>
@@ -474,8 +510,10 @@ function gs(id) { return stats()[id] || { mins: 0, n: 0, first: "", last: "" }; 
 function thumb(url) { return url ? String(url).replace("/media/games/", "/media/resize/420/-/games/").replace("/media/screenshots/", "/media/resize/420/-/screenshots/") : ""; }
 function hueOf(s) { return hash32(String(s || ""), 7) % 360; }
 function initials(n) { var w = String(n || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
+function posStyle(g) { return g && g.coverPos != null ? ' style="object-position:' + Number(g.coverPos) + '% 50%"' : ""; }
+function imgHTML(g) { return '<img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"' + posStyle(g) + ">"; }
 function coverHTML(g, cls) {
-  if (g && g.cover) return '<span class="cv ' + (cls || "") + '"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"></span>';
+  if (g && g.cover) return '<span class="cv ' + (cls || "") + '">' + imgHTML(g) + "</span>";
   return '<span class="cv ' + (cls || "") + '" style="background:hsl(' + hueOf(g && g.name) + ' 28% 40%)" aria-hidden="true">' + esc(initials(g && g.name)) + "</span>";
 }
 function artHTML(g) {
@@ -855,7 +893,7 @@ var FILTERS = ["all", "playing", "infinite", "backlog", "paused", "wishlist", "f
 function tileHTML(g, o) {
   o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
   return '<button class="tile" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
-    (g.cover ? '<span class="art"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy">' : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
+    (g.cover ? '<span class="art">' + imgHTML(g) : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
     (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + "</span><b>" + esc(g.name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>";
 }
 function byLast(a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || (b.addedAt || 0) - (a.addedAt || 0); }
@@ -949,12 +987,12 @@ function renderGame(id) {
   function fd(k) { return k ? parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) : "—"; }
   body.innerHTML =
     '<div class="shead"><span style="flex:1"></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-    '<div class="ghero" style="margin-top:-30px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId ? "" : "Not matched on RAWG"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
+    '<div class="ghero" style="margin-top:-24px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId ? "" : "Not matched on RAWG"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
     '<div class="seg" role="group" aria-label="Status">' + STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("") + "</div>" +
     '<div class="stats4"><div class="stat"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></div><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" +
     '<div class="dates"><label class="f"><span>Started</span><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '"></label><label class="f"><span>Finished</span><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '"></label></div><p id="gDateMsg" class="msg" style="margin:-6px 0 0"></p>' +
     (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " logged on Backloggd before Hitbox.</p>" : "") +
-    '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gMatch">' + (g.rawgId ? "Change cover" : "Find on RAWG") + "</button></div>" +
+    '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gPoster">Choose poster</button></div>' +
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="PhantomBladeZero.exe, PBZ"></label>' +
     '<p class="muted" style="margin:-6px 0 0;font-size:12.5px">How AppCounter names this game. Imports with these names land here. Separate with commas.</p>' +
     (list.length ? '<h2 style="font-size:15px">Sessions</h2><div class="list" style="background:var(--card2)">' + show.map(function (x) {
@@ -973,7 +1011,8 @@ function renderGame(id) {
     put("games", c); toast(hint ? c.name + " → Finished" : "Dates saved");
   }
   $("gStart").addEventListener("change", saveDates); $("gFin").addEventListener("change", saveDates);
-  $("gMatch").addEventListener("click", function () { openSearch({ kind: "link", gameId: id }, g.name); });
+  $("gPoster").addEventListener("click", function () { openPoster(id); });
+  var gcv = body.querySelector(".ghero .cv"); if (gcv) { gcv.style.cursor = "pointer"; gcv.setAttribute("role", "button"); gcv.setAttribute("aria-label", "Choose poster"); gcv.addEventListener("click", function () { openPoster(id); }); }
   $("gAlias").addEventListener("change", function () {
     var c = Object.assign({}, gameById(id)); c.aliases = $("gAlias").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); put("games", c); toast("Saved");
   });
@@ -1290,6 +1329,7 @@ function findCovers() {
   }
   Promise.all([one(), one(), one()]).then(function () {
     flush(); coverRun = false;
+    if (!stop) setTimeout(boxArt, 400);
     if (!stop) { var t = "Found covers for " + found + " of " + total + " game" + (total === 1 ? "" : "s") + "." + (found < total ? " Open a game and use “Find on RAWG” for the rest." : ""); coverMsg(t); toast(t); }
   });
 }
@@ -1297,6 +1337,98 @@ $("coverFind").addEventListener("click", function () {
   if ($("coverFind").dataset.retry) games.forEach(function (g) { if (g.coverTried && !g.cover) delete g.coverTried; });
   findCovers();
 });
+
+/* ---------- Posters: Steam box art, RAWG key art and screenshots ---------- */
+function steamApp(stores) { for (var i = 0; i < stores.length; i++) { var m = /store\.steampowered\.com\/app\/(\d+)/.exec(stores[i].url || ""); if (m) return m[1]; } return ""; }
+function steamArt(app) {
+  return [["https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/" + app + "/library_600x900_2x.jpg", "Box art"],
+    ["https://cdn.cloudflare.steamstatic.com/steam/apps/" + app + "/library_600x900_2x.jpg", "Box art"],
+    ["https://cdn.cloudflare.steamstatic.com/steam/apps/" + app + "/library_hero.jpg", "Steam hero"],
+    ["https://cdn.cloudflare.steamstatic.com/steam/apps/" + app + "/header.jpg", "Steam header"]];
+}
+function imgLoads(url) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i.naturalWidth > 10 ? i : null); }; i.onerror = function () { res(null); }; i.src = url; }); }
+function rawgStores(id) { return rawg("games/" + id + "/stores", {}).then(function (r) { return r.results || []; }, function () { return []; }); }
+var pk = null;
+function openPoster(id) {
+  var g = gameById(id); if (!g) return;
+  pk = { id: id, opts: [], sel: g.cover || "", pos: g.coverPos != null ? Number(g.coverPos) : 50, wide: false, seq: (pk ? pk.seq : 0) + 1 };
+  $("pkName").textContent = g.name; $("pkUrl").value = ""; $("pkMsg").textContent = "";
+  if (g.cover) pk.opts.push({ url: g.cover, label: "Current" });
+  renderPk(); if (!$("dlgPoster").open) $("dlgPoster").showModal();
+  loadPosterOpts(g, pk.seq);
+}
+function renderPk() {
+  var g = gameById(pk.id);
+  $("pkPrev").innerHTML = pk.sel ? '<img src="' + esc(thumb(pk.sel)) + '" alt="" style="object-position:' + pk.pos + '% 50%">' : '<span class="cv lg" style="width:100%;height:100%;background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name)) + "</span>";
+  var im = $("pkPrev").querySelector("img");
+  if (im) im.onload = function () { pk.wide = im.naturalWidth > im.naturalHeight * 0.8; $("pkPosWrap").hidden = !pk.wide; };
+  $("pkPosWrap").hidden = !pk.sel || !pk.wide; $("pkPos").value = pk.pos;
+  $("pkGrid").innerHTML = pk.opts.map(function (o, i) {
+    return '<button class="pk-opt" data-i="' + i + '" aria-pressed="' + (o.url === pk.sel) + '"><span><img src="' + esc(thumb(o.url)) + '" alt="" loading="lazy"></span>' + esc(o.label) + "</button>";
+  }).join("");
+  $("pkGrid").querySelectorAll("img").forEach(function (im2) { im2.onerror = function () { var b = im2.closest(".pk-opt"); if (b) b.hidden = true; }; });
+}
+function pkAdd(url, label) { if (!url || pk.opts.some(function (o) { return o.url === url; })) return; var o = { url: url, label: label }; if (label === "Box art") pk.opts.splice(pk.opts.length && pk.opts[0].label === "Current" ? 1 : 0, 0, o); else pk.opts.push(o); renderPk(); }
+function loadPosterOpts(g, seq) {
+  if (!g.rawgId) { $("pkMsg").textContent = "This game isn't matched on RAWG yet. Find it there for more choices, or paste a link."; return; }
+  if (!rawgKeyVal) { $("pkMsg").textContent = "Add your RAWG key in Settings for more choices."; return; }
+  $("pkMsg").textContent = "Looking for art…";
+  var mine = function () { return pk && pk.seq === seq; };
+  Promise.all([
+    rawgStores(g.rawgId).then(function (st) { var app = steamApp(st); if (!app || !mine()) return; return Promise.all(steamArt(app).map(function (a) { return imgLoads(a[0]).then(function (ok) { return ok ? a : null; }); })).then(function (rs) { if (!mine()) return; var box = false; rs.forEach(function (a) { if (!a) return; if (a[1] === "Box art") { if (box) return; box = true; } pkAdd(a[0], a[1]); }); }); }),
+    rawg("games/" + g.rawgId, {}).then(function (d) { if (!mine()) return; pkAdd(d.background_image, "Key art"); pkAdd(d.background_image_additional, "More art"); }, function () {}),
+    rawg("games/" + g.rawgId + "/screenshots", { page_size: 12 }).then(function (r) { if (!mine()) return; (r.results || []).forEach(function (s, i) { pkAdd(s.image, "Screenshot " + (i + 1)); }); }, function () {})
+  ]).then(function () { if (mine()) $("pkMsg").textContent = pk.opts.length ? "" : "No art found. Paste a link instead."; });
+}
+$("pkGrid").addEventListener("click", function (e) { var b = e.target.closest(".pk-opt"); if (!b) return; pk.sel = pk.opts[Number(b.dataset.i)].url; pk.pos = 50; pk.wide = false; renderPk(); });
+$("pkPos").addEventListener("input", function () { pk.pos = Number($("pkPos").value); var im = $("pkPrev").querySelector("img"); if (im) im.style.objectPosition = pk.pos + "% 50%"; });
+$("pkUrlGo").addEventListener("click", function () {
+  var u = $("pkUrl").value.trim(); if (!/^https:\/\/\S+$/.test(u)) { $("pkMsg").textContent = "Paste a link that starts with https://"; return; }
+  $("pkMsg").textContent = "Checking…";
+  imgLoads(u).then(function (ok) { if (!ok) { $("pkMsg").textContent = "That link isn't an image that can be shown."; return; } $("pkMsg").textContent = ""; pkAdd(u, "Your link"); pk.sel = u; pk.pos = 50; renderPk(); });
+});
+$("pkSave").addEventListener("click", function () {
+  var g = gameById(pk.id); if (!g) return; var c = Object.assign({}, g);
+  if (pk.sel) { c.cover = pk.sel; if (pk.wide && pk.pos !== 50) c.coverPos = pk.pos; else delete c.coverPos; } else { delete c.cover; delete c.coverPos; }
+  c.coverPicked = 1; put("games", c); $("dlgPoster").close(); toast("Poster saved");
+});
+$("pkNone").addEventListener("click", function () { pk.sel = ""; renderPk(); });
+$("pkMatch").addEventListener("click", function () { var g = gameById(pk.id); $("dlgPoster").close(); openSearch({ kind: "link", gameId: pk.id }, g ? g.name : ""); });
+
+/* swap RAWG landscape art for Steam box art where the game is on Steam (never touches posters you chose) */
+var boxRun = false;
+function boxArt() {
+  if (boxRun || !rawgKeyVal) return; boxRun = true;
+  var todo = games.filter(function (g) { return g.rawgId && !g.boxTried && !g.coverPicked; }).map(function (g) { return g.id; }), total = todo.length, done = 0, got = 0, buf = [];
+  if (!total) { boxRun = false; coverMsg("Box art is up to date."); return; }
+  function flush() { var ch = buf.map(function (b) { var g = gameById(b.id); if (!g || g.coverPicked) return null; var c = Object.assign({}, g); c.boxTried = 1; if (b.url) { c.cover = b.url; c.steamId = b.app; delete c.coverPos; } return c; }).filter(Boolean); buf = []; putMany("games", ch); }
+  function one() {
+    var id = todo.shift(); if (!id) return Promise.resolve(); var g = gameById(id); if (!g) return one();
+    return rawgStores(g.rawgId).then(function (st) {
+      var app = steamApp(st); if (!app) return { id: id };
+      var arts = steamArt(app).filter(function (a) { return a[1] === "Box art"; });
+      return imgLoads(arts[0][0]).then(function (ok) { return ok ? arts[0][0] : imgLoads(arts[1][0]).then(function (ok2) { return ok2 ? arts[1][0] : ""; }); }).then(function (u) { if (u) got++; return { id: id, url: u, app: app }; });
+    }).then(function (b) { buf.push(b); done++; coverMsg("Fetching box art… " + done + " of " + total); if (buf.length >= 20) flush(); return new Promise(function (r) { setTimeout(r, 120); }); }).then(one);
+  }
+  Promise.all([one(), one(), one()]).then(function () { flush(); boxRun = false; var t = "Box art for " + got + " of " + total + " game" + (total === 1 ? "" : "s") + ". The rest keep their RAWG art."; coverMsg(t); toast(t); });
+}
+$("boxFind").addEventListener("click", boxArt);
+
+/* posters lean towards your finger or mouse */
+(function tilt() {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var SEL = ".tile .art, .cv.lg, .pk-prev";
+  function set(p, e) { var r = p.getBoundingClientRect(); p.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3)); p.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3)); }
+  function clear(p) { p.style.removeProperty("--mx"); p.style.removeProperty("--my"); p.classList.remove("pressed"); }
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "touch") return; var p = e.target.closest && e.target.closest(SEL); if (!p) return;
+    set(p, e); p.classList.add("pressed");
+    var off = function () { clear(p); ["pointerup", "pointercancel"].forEach(function (t) { document.removeEventListener(t, off); }); };
+    ["pointerup", "pointercancel"].forEach(function (t) { document.addEventListener(t, off); });
+  }, { passive: true });
+  document.addEventListener("pointermove", function (e) { if (e.pointerType !== "mouse") return; var p = e.target.closest && e.target.closest(SEL); if (p) set(p, e); }, { passive: true });
+  document.addEventListener("pointerout", function (e) { var p = e.target.closest && e.target.closest(SEL); if (p && !p.contains(e.relatedTarget)) clear(p); });
+})();
 
 /* ---------- Infinite games picker ---------- */
 var INF_SURE = ["leagueoflegends", "pubg", "counterstrike", "hearthstone", "silkroad", "flyff", "maplestory", "muonline", "deeprockgalactic", "helldivers", "callofdutyblackops4", "dota", "fortnite", "valorant", "apexlegends", "overwatch", "rocketleague", "worldofwarcraft", "finalfantasyxiv", "destiny", "warframe", "rainbowsix", "deadbydaylight", "pathofexile", "runescape", "guildwars", "eveonline", "teamfortress", "smite", "marvelrivals", "thefinals", "escapefromtarkov", "seaofthieves", "warthunder", "worldoftanks", "lostark", "blackdesert", "albiononline", "newworld", "elderscrollsonline", "rust", "dayz", "minecraft", "fallguys", "amongus", "phasmophobia", "lethalcompany"];

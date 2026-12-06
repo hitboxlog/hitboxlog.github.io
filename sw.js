@@ -1,6 +1,6 @@
 /* Hitbox offline support.
    The app shell is cached so it opens without signal; your log itself is kept offline by Firebase. */
-const VERSION = "hitbox-v2";
+const VERSION = "hitbox-v3";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, COVERS = `${VERSION}-covers`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png"];
 const MAX_COVERS = 400;
@@ -51,6 +51,6 @@ self.addEventListener("fetch", e => {
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com" ||
       (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"))) { e.respondWith(cacheFirst(req, ASSETS)); return; }
   // Covers: keep the most recent ones for offline browsing
-  if (url.hostname === "media.rawg.io") { e.respondWith(cacheFirst(req, COVERS, MAX_COVERS)); return; }
+  if (url.hostname === "media.rawg.io" || url.hostname.endsWith(".steamstatic.com")) { e.respondWith(cacheFirst(req, COVERS, MAX_COVERS)); return; }
   // Everything else (Firebase sync, RAWG search) goes straight to the network
 });
