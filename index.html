@@ -230,6 +230,11 @@ div.item:hover { background: transparent; }
 .rb-mk.s { color: var(--started); } .rb-mk.f { color: var(--finished); }
 .rb-mk i { width: 14px; height: 14px; border-radius: 3px; background: var(--card); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line); }
 .rb-mk svg { width: 10px; height: 10px; }
+.rb-pulse-h { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 2px; padding-top: 10px; border-top: 1.5px solid var(--line); }
+.rb-pulse-h h2 { font-size: 19px; } .rb-pulse-h .muted { font: 13px var(--sc); }
+.rb-ecg { width: 100%; height: 30px; display: block; overflow: visible; }
+.rb-ecg .rb-hit { fill: transparent; cursor: pointer; }
+.rb-ecg .rb-hit:hover { fill: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-tot { font: 600 13px var(--f); font-variant-numeric: lining-nums; color: var(--muted); text-align: right; }
 
 /* games wall */
@@ -432,14 +437,6 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
       <label class="f"><span>Week starts on</span><select id="weekStart"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
     </div>
   </details>
-  <details class="setsec" id="secInf">
-    <summary><b>Infinite games</b><small>Multiplayer and endless games</small></summary>
-    <div class="in">
-      <p style="margin:0">Infinite is for games without an ending that you keep coming back to. Logging a session on one doesn't move it to Playing.</p>
-      <div class="row-btns"><button id="infPick" class="btn pri">Choose infinite games</button></div>
-      <p id="infMsg" class="msg"></p>
-    </div>
-  </details>
   <details class="setsec" id="secImport">
     <summary><b>Import</b><small>Your Backloggd export, or a file of sessions</small></summary>
     <div class="in">
@@ -512,13 +509,6 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
   <div class="pk-grid" id="pkGrid"></div>
   <div class="frow" style="grid-template-columns:1fr auto"><input id="pkUrl" type="text" inputmode="url" placeholder="Or paste an image link (https://…)" aria-label="Image link"><button class="btn" id="pkUrlGo">Use</button></div>
   <div class="row-btns"><button class="btn pri" id="pkSave">Save poster</button><button class="btn" data-close>Cancel</button><button class="btn danger" id="pkNone" style="margin-left:auto">No poster</button></div>
-</div></dialog>
-<dialog id="dlgInf" aria-labelledby="infTitle"><div class="sheet">
-  <div class="shead"><h2 id="infTitle">Infinite games</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <p class="muted" style="margin:0;font-size:14px">Multiplayer games from your library. The ones that are online-only are ticked; tick or untick any.</p>
-  <input id="infQ" type="search" placeholder="Find another game" aria-label="Find another game">
-  <div id="infList" class="list" style="background:var(--card2);max-height:46vh;overflow-y:auto"></div>
-  <div class="row-btns"><button id="infGo" class="btn pri">Mark as Infinite</button><button class="btn" data-close>Cancel</button></div>
 </div></dialog>
 <dialog id="dlgImport" aria-labelledby="imTitle"><div class="sheet">
   <div class="shead"><h2 id="imTitle">Import sessions</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -958,11 +948,12 @@ function renderRibbons() {
     if (inS) { var sd = Number(g.startedAt.slice(8)); r.sD = sd; r.firstD = Math.min(r.firstD, sd); r.lastD = Math.max(r.lastD, sd); }
     if (inF) { var fd = Number(g.finishedAt.slice(8)); r.fD = fd; r.firstD = Math.min(r.firstD, fd); r.lastD = Math.max(r.lastD, fd); }
   });
-  var list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return a.firstD - b.firstD || b.mins - a.mins; });
+  var all = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return a.firstD - b.firstD || b.mins - a.mins; });
+  var list = all.filter(function (r) { return r.g.status !== "infinite"; }), inf = all.filter(function (r) { return r.g.status === "infinite" && Object.keys(r.days).length; });
   var maxM = list.reduce(function (m, r) { return Object.keys(r.days).reduce(function (mm, d) { return Math.max(mm, r.days[d].m); }, m); }, 60);
-  var tot = list.reduce(function (a, r) { return a + r.mins; }, 0);
-  $("rbSum").textContent = list.length ? list.length + " game" + (list.length === 1 ? "" : "s") + " · " + fmtHours(tot) + " played · tap a bar to open that day" : "";
-  if (!list.length) { $("rbList").innerHTML = '<div class="empty"><span>No games this month.</span></div>'; return; }
+  var tot = all.reduce(function (a, r) { return a + r.mins; }, 0), nG = list.length + inf.length;
+  $("rbSum").textContent = nG ? nG + " game" + (nG === 1 ? "" : "s") + " · " + fmtHours(tot) + " played · tap a bar to open that day" : "";
+  if (!nG) { $("rbList").innerHTML = '<div class="empty"><span>No games this month.</span></div>'; return; }
   var wk = ""; for (var d = 1; d <= days; d++) { var dw = new Date(calY, calM, d).getDay(); if (dw === 5 || dw === 6) wk += '<span class="rb-we" style="left:' + x(d) + "%;width:" + w + '%"></span>'; }
   var nowM = t.indexOf(pre) === 0 ? '<span class="now" style="left:' + (x(Number(t.slice(8))) + w / 2) + '%"></span>' : "";
   $("rbList").innerHTML = list.map(function (r) {
@@ -978,6 +969,22 @@ function renderRibbons() {
     }).join("");
     var mk = (r.sD ? '<span class="rb-mk s" style="left:' + (x(r.sD) + w / 2) + '%"><i>' + FLAG_SVG + "</i></span>" : "") + (r.fD ? '<span class="rb-mk f" style="left:' + (x(r.fD) + w / 2) + '%;top:auto;bottom:-2px"><i>' + CHECK_SVG + "</i></span>" : "");
     return '<div class="rb-row s-' + cls + '"><div class="rb-head"><button class="rb-name" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + '</b></button><span class="rb-tot">' + (r.mins ? fmtHours(r.mins) : "") + '</span></div><div class="rb-tr">' + wk + nowM + line + bars + mk + "</div></div>";
+  }).join("") + pulseHTML(inf, days, pre, maxM);
+}
+/* infinite games have no start or end: a heartbeat line that beats on the days you played */
+function pulseHTML(inf, days, pre, maxM) {
+  if (!inf.length) return "";
+  return '<div class="rb-pulse-h"><h2>Pulse</h2><span class="muted">Infinite games, always on</span></div>' + inf.map(function (r) {
+    var g = r.g, W = days * 10, base = 22, pts = ["0," + base], dots = "";
+    for (var d = 1; d <= days; d++) {
+      var e = r.days[d], cx = (d - 1) * 10 + 5;
+      if (e) { var amp = e.nt ? 9 : 8 + Math.min(1, e.m / 150) * 13; pts.push((cx - 3) + "," + base, (cx - 1.5) + "," + (base - amp), (cx + .5) + "," + (base + 4), (cx + 2) + "," + base);
+        dots += '<rect class="rb-hit" data-day="' + pre + pad(d) + '" x="' + (cx - 5) + '" y="0" width="10" height="30"><title>' + esc(dayName(pre + pad(d)) + ": " + (e.nt ? "time not logged" : fmtMins(e.m))) + "</title></rect>"; }
+    }
+    pts.push(W + "," + base);
+    var n = Object.keys(r.days).length;
+    return '<div class="rb-row rb-pulse s-infinite"><div class="rb-head"><button class="rb-name" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + '</b></button><span class="rb-tot">' + n + " day" + (n === 1 ? "" : "s") + (r.mins ? " · " + fmtHours(r.mins) : "") +
+      '</span></div><svg class="rb-ecg" viewBox="0 0 ' + W + ' 30" preserveAspectRatio="none" role="img" aria-label="' + esc(g.name + ": played on " + n + " days") + '"><polyline points="' + pts.join(" ") + '" fill="none" stroke="var(--c)" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' + dots + "</svg></div>";
   }).join("");
 }
 $("rbList").addEventListener("click", function (e) { var b = e.target.closest("[data-day]"); if (!b) return; selDay = b.dataset.day; setView("cal"); });
@@ -1691,35 +1698,6 @@ $("boxFind").addEventListener("click", boxArt);
   document.addEventListener("pointerout", function (e) { var p = e.target.closest && e.target.closest(SEL); if (p && !p.contains(e.relatedTarget)) clear(p); });
 })();
 
-/* ---------- Infinite games picker ---------- */
-var INF_SURE = ["leagueoflegends", "pubg", "counterstrike", "hearthstone", "silkroad", "flyff", "maplestory", "muonline", "deeprockgalactic", "helldivers", "callofdutyblackops4", "dota", "fortnite", "valorant", "apexlegends", "overwatch", "rocketleague", "worldofwarcraft", "finalfantasyxiv", "destiny", "warframe", "rainbowsix", "deadbydaylight", "pathofexile", "runescape", "guildwars", "eveonline", "teamfortress", "smite", "marvelrivals", "thefinals", "escapefromtarkov", "seaofthieves", "warthunder", "worldoftanks", "lostark", "blackdesert", "albiononline", "newworld", "elderscrollsonline", "rust", "dayz", "minecraft", "fallguys", "amongus", "phasmophobia", "lethalcompany"];
-var INF_MAYBE = ["tekken", "mortalkombat", "streetfighter", "littlefighter", "left4dead", "battlefield", "overcooked", "ittakestwo", "splitfiction", "awayout", "borderlands", "fifa", "eafc", "nba2k", "gtaonline", "monsterhunter", "dyinglight", "theforest", "projectzomboid", "valheim", "terraria", "deadisland"];
-function infKind(g) { var n = normName(g.name); if (INF_SURE.some(function (k) { return n.indexOf(k) >= 0; })) return 2; if (INF_MAYBE.some(function (k) { return n.indexOf(k) >= 0; })) return 1; return 0; }
-var infSel = {};
-function renderInf() {
-  var q = normName($("infQ").value);
-  var list = games.filter(function (g) { return q ? normName(g.name).indexOf(q) >= 0 : (infKind(g) || g.status === "infinite"); });
-  list.sort(function (a, b) { return infKind(b) - infKind(a) || a.name.localeCompare(b.name); });
-  $("infList").innerHTML = list.length ? list.slice(0, 80).map(function (g) {
-    return '<label class="item" style="cursor:pointer"><input type="checkbox" data-inf="' + esc(g.id) + '"' + (infSel[g.id] ? " checked" : "") + ' style="width:18px;height:18px;flex:0 0 auto">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + '</b></span><span class="badge s-' + g.status + '">' + ST_NAME[g.status] + "</span></label>";
-  }).join("") : '<div class="item"><span class="t"><small>' + (q ? "No games match." : "No multiplayer games found. Search for one above.") + "</small></span></div>";
-}
-$("infPick").addEventListener("click", function () {
-  infSel = {}; games.forEach(function (g) { if (g.status === "infinite" || infKind(g) === 2) infSel[g.id] = 1; });
-  $("infQ").value = ""; renderInf(); $("dlgInf").showModal();
-});
-$("infQ").addEventListener("input", renderInf);
-$("infList").addEventListener("change", function (e) { var c = e.target.closest("[data-inf]"); if (!c) return; if (c.checked) infSel[c.dataset.inf] = 1; else delete infSel[c.dataset.inf]; });
-$("infGo").addEventListener("click", function () {
-  var on = [], off = [];
-  games.forEach(function (g) {
-    if (infSel[g.id] && g.status !== "infinite") { var c = Object.assign({}, g); c.status = "infinite"; delete c.order; on.push(c); }
-    else if (!infSel[g.id] && g.status === "infinite") { var d = Object.assign({}, g); d.status = gs(g.id).last ? "paused" : "backlog"; if (d.status === "backlog") d.order = backlogList().reduce(function (m, b) { return Math.max(m, b.order || 0); }, 0) + 1000; off.push(d); }
-  });
-  putMany("games", on.concat(off)); $("dlgInf").close();
-  var t = on.length + " game" + (on.length === 1 ? "" : "s") + " marked as Infinite" + (off.length ? ", " + off.length + " moved back" : "") + ".";
-  $("infMsg").textContent = t; toast(t);
-});
 
 /* ---------- Backup ---------- */
 $("bkDown").addEventListener("click", function () {
