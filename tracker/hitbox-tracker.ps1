@@ -15,7 +15,9 @@
   - sessions under 2 minutes are dropped
   - no internet: sessions wait in a queue and are sent later
   - a session that runs past midnight counts on the day it started
-  - tray icon next to the clock: what's being tracked, Pause tracking, Open Hitbox, Quit
+  - tray icon next to the clock: what's being tracked, Pause tracking, Open Hitbox,
+    "Add a game it doesn't see" (lists open programs; pick a windowed game once and it's always tracked), Quit
+  - also finds games through Windows' list of installed programs, by publisher (Blizzard, Riot, Rockstar, EA...)
   Only game names, the program name and the times are sent.
 
   Setup (once):   powershell -NoProfile -ExecutionPolicy Bypass -File .\hitbox-tracker.ps1 -Setup
@@ -68,7 +70,8 @@ if ($Setup) {
     return
   }
   $extra = @(); if ($old -and $old.extraFolders) { $extra = @($old.extraFolders) }
-  $cfg = [ordered]@{ url = $url; key = $key.Trim(); extraFolders = $extra; idleMinutes = 5; breakMinutes = 15; restartMinutes = 10; minMinutes = 2 }
+  $exes = @(); if ($old -and $old.extraExes) { $exes = @($old.extraExes) }   # games you added from the tray stay added
+  $cfg = [ordered]@{ url = $url; key = $key.Trim(); extraFolders = $extra; extraExes = $exes; idleMinutes = 5; breakMinutes = 15; restartMinutes = 10; minMinutes = 2 }
   $cfg | ConvertTo-Json | Set-Content -Path $ConfigPath -Encoding UTF8
   Copy-Item -Path $PSCommandPath -Destination $Installed -Force
   $cmd = 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""' + $Installed + '""'
