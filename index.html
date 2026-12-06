@@ -115,6 +115,7 @@ main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
 .cd.l3 { background: var(--h3); color: #f4ead3; }
 .cd.l4 { background: var(--h4); color: var(--acc-ink); }
 .cd.future { background: transparent; }
+.cd.lm { border-style: solid; color: var(--ink); background: repeating-linear-gradient(135deg, var(--h1) 0 3px, var(--h2) 3px 6px); }
 :root[data-theme="dark"] .cd.l3 { color: #10140f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cd.l3 { color: #10140f; } }
 .cd.today { box-shadow: inset 0 -3px 0 var(--ink); }
@@ -298,6 +299,8 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
       <label class="f"><span>RAWG API key</span><input id="rawgKey" type="password" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers"></label>
       <div class="row-btns"><button id="rawgSave" class="btn pri">Save key</button><button id="rawgTest" class="btn">Test</button></div>
       <p id="rawgMsg" class="msg"></p>
+      <div class="row-btns"><button id="coverFind" class="btn">Find missing covers</button></div>
+      <p id="coverMsg" class="msg"></p>
     </div>
   </details>
   <details class="setsec" id="secCal">
@@ -307,9 +310,10 @@ dialog::backdrop { background: rgba(30,22,12,.55); }
     </div>
   </details>
   <details class="setsec" id="secImport">
-    <summary><b>Import sessions</b><small>From a file (the PC script will use this)</small></summary>
+    <summary><b>Import</b><small>Your Backloggd export, or a file of sessions</small></summary>
     <div class="in">
-      <p style="margin:0">Pick a <code>.json</code> or <code>.csv</code> file of play sessions. Sessions you've already imported are skipped, so importing the same file twice is safe.</p>
+      <p style="margin:0"><b>From Backloggd:</b> pick the <code>.json</code> file the Toolkittd export made. Re-importing later only adds what's new.</p>
+      <p style="margin:0"><b>Sessions:</b> pick a <code>.json</code> or <code>.csv</code> file of play sessions. Sessions you've already imported are skipped, so importing the same file twice is safe.</p>
       <pre>[{"game": "Phantom Blade Zero", "date": "2026-12-05",
   "start": "20:10", "minutes": 143}]</pre>
       <p style="margin:0" class="muted">CSV: a header row with <code>game,date,start,minutes</code>. Durations like <code>2h 23m</code> or <code>02:23:00</code> also work.</p>
@@ -422,6 +426,7 @@ function stats() {
     if (!g.first || x.date < g.first) g.first = x.date;
     if (!g.last || x.date > g.last) g.last = x.date;
   });
+  games.forEach(function (g) { if (g.extraMins > 0) { var x = s[g.id] || (s[g.id] = { mins: 0, n: 0, first: "", last: "" }); x.mins += g.extraMins; } });
   return (statsCache = s);
 }
 function gs(id) { return stats()[id] || { mins: 0, n: 0, first: "", last: "" }; }
@@ -695,10 +700,10 @@ function renderCal() {
   var names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], wk = "";
   for (var i = 0; i < 7; i++) wk += "<span>" + names[(i + ws) % 7].slice(0, 2) + "</span>";
   $("calWk").innerHTML = wk;
-  var pre = calY + "-" + pad(calM + 1) + "-", byDay = {}, gamesByDay = {}, monthMins = 0, perGame = {};
+  var pre = calY + "-" + pad(calM + 1) + "-", marked = {}, byDay = {}, gamesByDay = {}, monthMins = 0, perGame = {};
   sessions.forEach(function (s) {
     if (s.date.indexOf(pre) !== 0) return;
-    byDay[s.date] = (byDay[s.date] || 0) + (s.mins || 0); monthMins += s.mins || 0;
+    byDay[s.date] = (byDay[s.date] || 0) + (s.mins || 0); monthMins += s.mins || 0; marked[s.date] = 1;
     (gamesByDay[s.date] = gamesByDay[s.date] || {})[s.gameId] = 1;
     perGame[s.gameId] = (perGame[s.gameId] || 0) + (s.mins || 0);
   });
@@ -707,12 +712,12 @@ function renderCal() {
   for (var d = 1; d <= days; d++) {
     var k = pre + pad(d), m = byDay[k] || 0, n = gamesByDay[k] ? Object.keys(gamesByDay[k]).length : 0, dots = "";
     for (var j = 0; j < Math.min(n, 4); j++) dots += "<i></i>";
-    h += '<button class="cd l' + level(m) + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
-      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : "nothing played")) + '">' + d + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
+    h += '<button class="cd l' + level(m) + (!m && marked[k] ? " lm" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
+      esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played")) + '">' + d + (n > 1 ? '<span class="dots" aria-hidden="true">' + dots + "</span>" : "") + "</button>";
   }
   $("calGrid").innerHTML = h;
   var top = Object.keys(perGame).sort(function (a, b) { return perGame[b] - perGame[a]; })[0], tg = top && gameById(top);
-  $("calSum").innerHTML = '<div class="stat"><b>' + fmtHours(monthMins) + '</b><small>played</small></div><div class="stat"><b>' + Object.keys(byDay).length + '</b><small>days</small></div><div class="stat" style="min-width:0"><b style="font:700 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0">' + (tg ? esc(tg.name) : "—") + "</b><small>most played</small></div>";
+  $("calSum").innerHTML = '<div class="stat"><b>' + fmtHours(monthMins) + '</b><small>played</small></div><div class="stat"><b>' + Object.keys(marked).length + '</b><small>days</small></div><div class="stat" style="min-width:0"><b style="font:700 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0">' + (tg ? esc(tg.name) : "—") + "</b><small>most played</small></div>";
   renderDay();
 }
 function renderDay() {
@@ -723,7 +728,7 @@ function renderDay() {
   if (!list.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
-    return '<button class="item" data-sess="' + esc(s.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : "") + '</small></span><span class="num">' + fmtMins(s.mins) + "</span></button>";
+    return '<button class="item" data-sess="' + esc(s.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span></button>";
   }).join("") + "</div>";
 }
 
@@ -882,11 +887,12 @@ function renderGame(id) {
     '<div class="ghero" style="margin-top:-30px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId ? "" : "Not matched on RAWG"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
     '<div class="seg" role="group" aria-label="Status">' + STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("") + "</div>" +
     '<div class="stats4"><div class="stat"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></div><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" +
+    (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " logged on Backloggd before Hitbox.</p>" : "") +
     '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gMatch">' + (g.rawgId ? "Change cover" : "Find on RAWG") + "</button></div>" +
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="PhantomBladeZero.exe, PBZ"></label>' +
     '<p class="muted" style="margin:-6px 0 0;font-size:12.5px">How AppCounter names this game. Imports with these names land here. Separate with commas.</p>' +
     (list.length ? '<h2 style="font-size:15px">Sessions</h2><div class="list" style="background:var(--card2)">' + show.map(function (x) {
-      return '<button class="item" data-sess="' + esc(x.id) + '"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + (x.src === "import" ? " · imported" : "") + '</small></span><span class="num">' + fmtMins(x.mins) + "</span></button>";
+      return '<button class="item" data-sess="' + esc(x.id) + '"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? "Time not logged" : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + (x.src === "import" ? " · imported" : x.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span></button>";
     }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
     '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
   body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
@@ -986,7 +992,7 @@ $("lgForm").addEventListener("submit", function (e) {
   if (mins > 24 * 60) { $("lgMsg").textContent = "That's more than a day. Split it into sessions."; return; }
   var old = lgEditing && sessions.find(function (x) { return x.id === lgEditing; });
   var s = old ? Object.assign({}, old) : { id: newId(), src: "manual", createdAt: Date.now() };
-  s.gameId = gid; s.date = date; s.mins = mins; if ($("lgStart").value) s.start = $("lgStart").value; else delete s.start;
+  s.gameId = gid; s.date = date; s.mins = mins; delete s.noTime; if ($("lgStart").value) s.start = $("lgStart").value; else delete s.start;
   put("sessions", s); promote([gid]);
   $("dlgLog").close(); selDay = date; var d = parseYmd(date); calY = d.getFullYear(); calM = d.getMonth(); renderAll();
   toast(old ? "Session updated" : "Logged " + fmtMins(mins));
@@ -1051,6 +1057,9 @@ var impData = null;
 $("impFile").addEventListener("change", function () {
   var f = $("impFile").files[0]; $("impFile").value = ""; if (!f) return;
   f.text().then(function (text) {
+    var bj = null; try { bj = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (e) {}
+    if (isBackloggd(bj)) { showBackloggd(bj); return; }
+    if (/Backloggd URL/.test(text.slice(0, 600))) { $("impMsg").textContent = "That's the Backloggd CSV. Pick the JSON file from the same export instead: it has your play days."; return; }
     var p; try { p = parseImport(text); } catch (e) { $("impMsg").textContent = "Couldn't read that file. Is it JSON or CSV?"; return; }
     if (!p.rows.length) { $("impMsg").textContent = "No sessions found in that file." + (p.bad ? " " + p.bad + " row" + (p.bad === 1 ? "" : "s") + " were missing a game, date or duration." : ""); return; }
     $("impMsg").textContent = ""; showImport(p);
@@ -1070,9 +1079,11 @@ function showImport(p) {
       '<option value="new"' + (m ? "" : " selected") + ">Add as a new game</option><option value=\"skip\">Skip</option>" +
       opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (m && m.id === o.id ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select></div>";
   }).join("");
-  $("dlgImport").showModal();
+  impMode = "sessions"; $("imTitle").textContent = "Import sessions"; $("imGo").textContent = "Import"; $("dlgImport").showModal();
 }
+var impMode = "sessions";
 $("imGo").addEventListener("click", function () {
+  if (impMode === "backloggd") { applyBackloggd(); return; }
   if (!impData) return;
   var map = {}, newGames = [], aliasUp = {};
   $("imRows").querySelectorAll("select[data-k]").forEach(function (sel) {
@@ -1100,6 +1111,117 @@ $("imGo").addEventListener("click", function () {
   $("impMsg").textContent = msg; toast(msg);
 });
 
+/* ---------- Import from Backloggd (the Toolkittd JSON export) ---------- */
+var BK_ST = { completed: "finished", retired: "finished", shelved: "paused", abandoned: "dropped" };
+function isBackloggd(j) { return Array.isArray(j) && j.length > 0 && j.some(function (x) { return x && x.game_log && x.name; }); }
+function bkMins(h, m) { return (Number(h) || 0) * 60 + (Number(m) || 0); }
+function parseBackloggd(arr) {
+  var out = { games: [], sessions: [] }, now = Date.now(), blN = 0;
+  arr.forEach(function (x, i) {
+    if (!x || !x.name || !x.game_log) return;
+    var l = x.game_log, pts = Object.keys(x.playthroughs || {}).map(function (k) { return x.playthroughs[k]; });
+    var st = l.is_playing ? "playing" : l.is_backlog ? "backlog" : l.is_wishlist ? "wishlist" : l.is_play ? (BK_ST[l.status] || "finished") : "backlog";
+    var gid = "bk" + x.id, start = "", fin = "", timed = 0, finT = 0;
+    function seeStart(d) { if (d && (!start || d < start)) start = d; } function seeFin(d) { if (d && d > fin) fin = d; }
+    pts.forEach(function (p) {
+      seeStart(p.start_date); seeFin(p.finish_date); finT = Math.max(finT, bkMins(p.hours_finished, p.mins_finished));
+      (p.play_dates || []).forEach(function (d) {
+        var date = d.range_start_date || d.start_date || d.finish_date; if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return;
+        seeStart(d.start_date); seeFin(d.finish_date);
+        var m = bkMins(d.hours, d.minutes), s = { id: "bk" + d.id, gameId: gid, date: date, mins: m, src: "backloggd", createdAt: now };
+        if (!m) s.noTime = true; if (d.note) s.note = String(d.note).slice(0, 2000);
+        timed += m; out.sessions.push(s);
+      });
+    });
+    var g = { id: gid, name: x.name, status: st, addedAt: now - i };
+    if (st === "backlog") g.order = ++blN * 1000;
+    if (start) g.startedAt = start; if (fin) g.finishedAt = fin;
+    var extra = Math.max(bkMins(l.total_hours, l.total_minutes), finT) - timed; if (extra > 0) g.extraMins = extra;
+    /* everything Hitbox doesn't show, kept so nothing is lost */
+    g.bk = { id: String(x.id), status: l.status || "", rating: l.rating || 0, liked: !!l.game_liked, coverId: l.override_cover_id || null,
+      playthroughs: pts.map(function (p) { return { id: p.id, title: p.title || "", platform: p.platform, playedPlatform: p.played_platform, medium: p.medium_id, storefront: p.storefront_id, rating: p.rating || 0, review: p.review || "", spoilers: !!p.review_spoilers, replay: !!p.is_replay, mastered: !!p.is_master, playedMins: bkMins(p.hours_played, p.mins_played), finishMins: bkMins(p.hours_finished, p.mins_finished), masterMins: bkMins(p.hours_mastered, p.mins_mastered), start: p.start_date || "", finish: p.finish_date || "", created: p.created_at || "", edition: p.edition_id }; }) };
+    out.games.push(g);
+  });
+  return out;
+}
+var bkData = null;
+function showBackloggd(arr) {
+  bkData = parseBackloggd(arr);
+  var c = {}; STATUSES.forEach(function (s) { c[s] = 0; }); bkData.games.forEach(function (g) { c[g.status]++; });
+  var have = {}; games.forEach(function (g) { have[g.id] = 1; if (g.bk) have["bk" + g.bk.id] = 1; });
+  var fresh = bkData.games.filter(function (g) { return !have[g.id]; }).length, timed = bkData.sessions.filter(function (s) { return !s.noTime; }), days = bkData.sessions.length - timed.length;
+  var extra = bkData.games.filter(function (g) { return g.extraMins; }).length;
+  $("imSum").textContent = bkData.games.length + " games from Backloggd" + (fresh < bkData.games.length ? " (" + (bkData.games.length - fresh) + " already in Hitbox, kept as they are)" : "") + ".";
+  $("imRows").innerHTML = '<div class="list" style="background:var(--card2)">' +
+    STATUSES.filter(function (s) { return c[s]; }).map(function (s) { return '<div class="item"><span class="t"><b>' + ST_NAME[s] + '</b></span><span class="badge s-' + s + '">' + c[s] + "</span></div>"; }).join("") +
+    '<div class="item"><span class="t"><b>Sessions</b><small>' + timed.length + " with times, " + days + " played days without a time</small></span></div>" +
+    (extra ? '<div class="item"><span class="t"><b>Time before Hitbox</b><small>' + extra + (extra === 1 ? " game gets" : " games get") + " hours you logged on Backloggd</small></span></div>" : "") +
+    '</div><p class="muted" style="font-size:13px;margin:10px 0 0">Ratings, likes, reviews and platforms are saved with each game but not shown. After the import, Hitbox looks up covers on RAWG.</p>';
+  impMode = "backloggd"; $("imTitle").textContent = "Import from Backloggd"; $("imGo").textContent = "Import " + bkData.games.length + " games";
+  $("dlgImport").showModal();
+}
+function applyBackloggd() {
+  if (!bkData) return;
+  var have = {}, remap = {}; games.forEach(function (g) { have[g.id] = g; if (g.bk && g.id !== "bk" + g.bk.id) { have["bk" + g.bk.id] = g; remap["bk" + g.bk.id] = g.id; } });
+  /* a game you already added by hand (same name) takes the Backloggd history instead of being duplicated */
+  var byName = {}, dupName = {}; games.forEach(function (g) { if (g.bk) return; var n = normName(g.name); if (byName[n]) dupName[n] = 1; byName[n] = g; });
+  var newG = [], upd = [];
+  bkData.games.forEach(function (g) {
+    if (have[g.id]) return;
+    var n = normName(g.name), mine = !dupName[n] && byName[n];
+    if (mine) { var c = Object.assign({}, mine); c.bk = g.bk; if (g.extraMins) c.extraMins = g.extraMins; if (!c.startedAt && g.startedAt) c.startedAt = g.startedAt; if (!c.finishedAt && g.finishedAt) c.finishedAt = g.finishedAt; remap[g.id] = mine.id; upd.push(c); delete byName[n]; return; }
+    newG.push(g);
+  });
+  var maxOrder = backlogList().reduce(function (m, b) { return Math.max(m, b.order || 0); }, 0);
+  newG.forEach(function (g) { if (g.status === "backlog") g.order += maxOrder; });
+  var haveS = {}; sessions.forEach(function (s) { haveS[s.id] = 1; });
+  var newS = bkData.sessions.filter(function (s) { return !haveS[s.id] && (have[s.gameId] || remap[s.gameId] || newG.some(function (g) { return g.id === s.gameId; })); }).map(function (s) { var c = Object.assign({}, s); if (remap[c.gameId]) c.gameId = remap[c.gameId]; return c; });
+  putMany("games", newG.concat(upd)); putMany("sessions", newS);
+  $("dlgImport").close(); bkData = null;
+  var msg = "Imported " + newG.length + " game" + (newG.length === 1 ? "" : "s") + (upd.length ? ", added Backloggd history to " + upd.length : "") + " and " + newS.length + " session" + (newS.length === 1 ? "" : "s") + ".";
+  $("impMsg").textContent = msg; toast(msg);
+  findCovers();
+}
+
+/* ---------- Covers from RAWG, a few at a time ---------- */
+var coverRun = false;
+function pickMatch(name, results) {
+  var n = normName(name).replace(/^the/, ""), best = null;
+  results.forEach(function (r) { var m = normName(r.name).replace(/^the/, ""); if (!best && m === n) best = r; });
+  if (best) return best;
+  results.forEach(function (r) { var m = normName(r.name).replace(/^the/, ""); if (!best && m && (m.indexOf(n) === 0 || n.indexOf(m) === 0) && Math.abs(m.length - n.length) <= 8) best = r; });
+  return best;
+}
+function coverMsg(t) { $("coverMsg").textContent = t; }
+function findCovers() {
+  if (coverRun) return;
+  if (!rawgKeyVal) { coverMsg("Add your RAWG key to find covers."); return; }
+  var todo = games.filter(function (g) { return !g.cover && !g.rawgId && !g.coverTried; }).map(function (g) { return g.id; });
+  if (!todo.length) { coverMsg("Every game has a cover, or has been looked up already."); return; }
+  coverRun = true; var total = todo.length, done = 0, found = 0, buf = [], stop = false;
+  function flush() {
+    var ch = buf.map(function (b) { var g = gameById(b.id); if (!g) return null; var c = Object.assign({}, g); c.coverTried = 1; if (b.rawgId) { c.rawgId = b.rawgId; if (b.cover) c.cover = b.cover; if (b.year && !c.year) c.year = b.year; } return c; }).filter(Boolean);
+    buf = []; putMany("games", ch);
+  }
+  function one() {
+    if (stop) return Promise.resolve(); var id = todo.shift(); if (!id) return Promise.resolve();
+    var g = gameById(id); if (!g) return one();
+    return rawg("games", { search: g.name, page_size: 6 }).then(function (r) {
+      var b = pickMatch(g.name, r.results || []); if (b) found++;
+      buf.push(b ? { id: id, rawgId: b.id, cover: b.background_image || "", year: b.released ? b.released.slice(0, 4) : "" } : { id: id });
+    }, function (e) { if (e.message === "badkey") { stop = true; coverMsg("RAWG didn't accept your key."); } else todo.push(id); })
+      .then(function () { done++; if (buf.length >= 20) flush(); if (!stop) coverMsg("Finding covers… " + done + " of " + total); return new Promise(function (res) { setTimeout(res, 120); }); }).then(one);
+  }
+  Promise.all([one(), one(), one()]).then(function () {
+    flush(); coverRun = false;
+    if (!stop) { var t = "Found covers for " + found + " of " + total + " game" + (total === 1 ? "" : "s") + "." + (found < total ? " Open a game and use “Find on RAWG” for the rest." : ""); coverMsg(t); toast(t); }
+  });
+}
+$("coverFind").addEventListener("click", function () {
+  if ($("coverFind").dataset.retry) games.forEach(function (g) { if (g.coverTried && !g.cover) delete g.coverTried; });
+  findCovers();
+});
+
 /* ---------- Backup ---------- */
 $("bkDown").addEventListener("click", function () {
   var blob = new Blob([JSON.stringify({ app: "hitbox", v: 1, at: new Date().toISOString(), games: games, sessions: sessions }, null, 1)], { type: "application/json" });
@@ -1111,7 +1233,7 @@ $("bkFile").addEventListener("change", function () {
   f.text().then(function (text) {
     var j; try { j = JSON.parse(text); } catch (e) { j = null; }
     if (!j || j.app !== "hitbox" || !Array.isArray(j.games) || !Array.isArray(j.sessions)) { $("bkMsg").textContent = "That isn't a Hitbox backup."; return; }
-    var okG = j.games.filter(function (g) { return g && g.id && g.name && STATUSES.indexOf(g.status) >= 0; }), okS = j.sessions.filter(function (s) { return s && s.id && s.gameId && s.date && s.mins > 0; });
+    var okG = j.games.filter(function (g) { return g && g.id && g.name && STATUSES.indexOf(g.status) >= 0; }), okS = j.sessions.filter(function (s) { return s && s.id && s.gameId && s.date && (s.mins > 0 || s.noTime); });
     putMany("games", okG.map(clean)); putMany("sessions", okS.map(clean));
     $("bkMsg").textContent = "Restored " + okG.length + " games and " + okS.length + " sessions. Anything already here was kept.";
   });
