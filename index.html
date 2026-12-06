@@ -1045,8 +1045,12 @@ function setStatus(id, st) {
   var g = gameById(id); if (!g || g.status === st) return;
   var c = Object.assign({}, g); c.status = st;
   if (st === "backlog") c.order = backlogList().reduce(function (m, x) { return Math.max(m, x.order || 0); }, 0) + 1000;
-  if (st === "finished" && !c.finishedAt) c.finishedAt = todayKey();
-  if (st === "playing" && !c.startedAt) c.startedAt = todayKey();
+  var wasDone = g.status === "finished" || g.status === "dropped", done = st === "finished" || st === "dropped";
+  if (done && !c.finishedAt) c.finishedAt = todayKey();
+  /* undoing a finish made today (a mis-tap, or a change of mind) takes today's finish date away again */
+  if (!done && wasDone && c.finishedAt === todayKey()) delete c.finishedAt;
+  /* a game you've already played started on its first session, not today */
+  if (st === "playing" && !c.startedAt) c.startedAt = gs(id).first || todayKey();
   put("games", c); toast(g.name + " → " + ST_NAME[st]);
 }
 
@@ -1337,6 +1341,7 @@ function parseBackloggd(arr) {
         timed += m; out.sessions.push(s);
       });
     });
+    if (!start) out.sessions.forEach(function (s) { if (s.gameId === gid && (!start || s.date < start)) start = s.date; });
     var g = { id: gid, name: x.name, status: st, addedAt: now - i };
     if (st === "backlog") g.order = ++blN * 1000;
     if (start) g.startedAt = start; if (fin) g.finishedAt = fin;
