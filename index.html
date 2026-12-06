@@ -148,7 +148,10 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
 .ev-s { color: var(--started); } .ev-f { color: var(--finished); }
 .cd.has-f { --ring: inset 0 0 0 2px var(--finished); }
 .evline { font-size: 14px; color: var(--muted); margin: -6px 0 0; }
-.item.lg { box-shadow: inset 5px 0 0 var(--c); padding-left: 16px; }
+.item.lg { background: color-mix(in srgb, var(--c) 22%, var(--card)); border-top-color: color-mix(in srgb, var(--c) 30%, var(--line)); }
+.item.lg:hover, div.item.lg:hover { background: color-mix(in srgb, var(--c) 30%, var(--card)); }
+.item.lg small { color: color-mix(in srgb, var(--c) 35%, var(--ink)); }
+.item.lg .btn.sm { background: color-mix(in srgb, var(--card) 85%, transparent); }
 .item.lg .lgtag { font: 13px var(--sc); color: var(--c); display: block; line-height: 1.2; }
 .item .evtag { font: 13px var(--sc); color: var(--c); display: inline-flex; align-items: center; gap: 5px; }
 .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
