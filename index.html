@@ -1759,6 +1759,8 @@ function renderGame(id) {
   $("gRemove").addEventListener("click", function () {
     if (rmArmed !== id) { rmArmed = id; renderGame(id); setTimeout(function () { if (rmArmed === id) { rmArmed = null; if (openGameId === id) renderGame(id); } }, 4000); return; }
     rmArmed = null; var name = g.name;
+    var autoIds = list.filter(function (x) { return /^(ps5|pc|playcounter)$/.test(x.src || ""); }).reduce(function (a, x) { return a.concat([x.id], x.pc || []); }, []);
+    if (autoIds.length) psnForget(autoIds); /* so the PS5/PC service can't bring these sessions back */
     delMany("sessions", list.map(function (x) { return x.id; })); delMany("games", [id]);
     $("dlgGame").close(); toast("Removed " + name);
   });
@@ -2188,7 +2190,7 @@ function psnSet(url, key, toCloud) {
 }
 function psnForget(ids) {
   psn.gone = (psn.gone || []).concat(ids.filter(function (id) { return (psn.gone || []).indexOf(id) < 0; })).slice(-3000); lsSet("hb-psn", psn);
-  if (cloud) cloud.settings.set({ psnGone: psn.gone }, { merge: true }).catch(function () {});
+  if (cloud) cloud.settings.set({ psnGone: firebase.firestore.FieldValue.arrayUnion.apply(firebase.firestore.FieldValue, ids) }, { merge: true }).catch(function () {});
 }
 function psnRows(list) {
   var rows = [];
