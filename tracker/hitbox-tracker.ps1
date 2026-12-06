@@ -1,4 +1,4 @@
-<#
+﻿<#
   Hitbox PC tracker (Windows PowerShell 5.1, no install needed).
 
   Notes which game you're actually playing and sends each finished session to your Hitbox service
@@ -71,7 +71,8 @@ if ($Setup) {
   }
   $extra = @(); if ($old -and $old.extraFolders) { $extra = @($old.extraFolders) }
   $exes = @(); if ($old -and $old.extraExes) { $exes = @($old.extraExes) }   # games you added from the tray stay added
-  $cfg = [ordered]@{ url = $url; key = $key.Trim(); extraFolders = $extra; extraExes = $exes; idleMinutes = 5; breakMinutes = 15; restartMinutes = 10; minMinutes = 2 }
+  $notifyOn = $true; if ($old -and ($old.PSObject.Properties.Name -contains 'notify')) { $notifyOn = [bool]$old.notify }
+  $cfg = [ordered]@{ url = $url; key = $key.Trim(); extraFolders = $extra; extraExes = $exes; notify = $notifyOn; idleMinutes = 5; breakMinutes = 15; restartMinutes = 10; minMinutes = 2 }
   $cfg | ConvertTo-Json | Set-Content -Path $ConfigPath -Encoding UTF8
   Copy-Item -Path $PSCommandPath -Destination $Installed -Force
   $cmd = 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""' + $Installed + '""'
@@ -376,6 +377,12 @@ function Get-Config {
     $script:Ignore = @{}; foreach ($x in @($c.ignore)) { if ($x) { $script:Ignore[[string]$x] = $true } }
   } catch { Write-Log ('could not read the not-a-game list: ' + $_.Exception.Message) }
 }
+# Windows notifications when tracking starts and stops (tray menu "Notifications" turns them off)
+$script:notify = $(if ($cfg.PSObject.Properties.Name -contains 'notify') { [bool]$cfg.notify } else { $true })
+function Notify([string]$title, [string]$text) {
+  if (-not $script:notify -or -not $tray) { return }
+  try { $tray.ShowBalloonTip(5000, $title, $text, [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
+}
 function Fmt([double]$secs) { $m = [int][Math]::Floor($secs / 60); if ($m -ge 60) { return ([int][Math]::Floor($m / 60)).ToString() + 'h ' + ($m % 60) + 'm' } return $m.ToString() + 'm' }
 
 # ---- one look every 5 seconds
@@ -405,6 +412,7 @@ function Tick {
       if (-not $s) {
         $s = @{ path = $fgPath; title = (Get-GameName $fgPath); exe = [IO.Path]::GetFileNameWithoutExtension($fgPath).ToLower(); start = $now.AddSeconds(-$step); end = $now; lastActive = $now; active = 0.0; sinceInput = 0.0; exited = $null }
         $script:open[$fgPath] = $s; Write-Log ('playing: ' + $s.title + ' (' + $fgPath + ')')
+        Notify 'Hitbox is tracking' ($s.title + ' · started ' + $now.ToString('HH:mm'))
       }
       $s.active += $step; $s.end = $now; $s.lastActive = $now; $s.exited = $null
       if ($idle -le $step + 1) { $s.sinceInput = 0.0 } else { $s.sinceInput += $step }
@@ -424,10 +432,16 @@ function Tick {
     if ($s.path -ne $fgPath) { $s.sinceInput = 0.0 }
     $name = [IO.Path]::GetFileNameWithoutExtension($s.path)
     $running = @(Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -eq $s.path -or -not $_.Path } catch { $true } }).Count -gt 0
-    if (-not $running -and -not $s.exited) { $s.exited = $now }
-    if ($running) { $s.exited = $null }
+    if (-not $running -and -not $s.exited) {
+      $s.exited = $now
+      Notify 'Stopped playing' ($s.title + ' · ' + (Fmt $s.active) + ' counted')
+    }
+    if ($running -and $s.exited) { $s.exited = $null; Notify 'Hitbox is tracking again' ($s.title + ' · same session') }
     $quiet = ($now - $s.lastActive).TotalSeconds
-    if ((-not $running -and ($now - $s.exited).TotalSeconds -ge $script:restartLimit -and $quiet -ge $script:restartLimit) -or $quiet -ge $script:breakLimit) { Close-Session $s }
+    if ((-not $running -and ($now - $s.exited).TotalSeconds -ge $script:restartLimit -and $quiet -ge $script:restartLimit) -or $quiet -ge $script:breakLimit) {
+      if ($running) { Notify 'Stopped tracking' ($s.title + ' · no play for ' + [int]($script:breakLimit / 60) + ' minutes, ' + (Fmt $s.active) + ' counted') }
+      Close-Session $s
+    }
   }
 
   # "playing now" ends as soon as the game is closed or hasn't been played for 2 minutes (it comes back when you do)
@@ -461,6 +475,9 @@ $miOpen = $menu.Items.Add('Open Hitbox')
 $miAdd = New-Object System.Windows.Forms.ToolStripMenuItem("Add a game it doesn't see")
 [void]$menu.Items.Add($miAdd)
 [void]$miAdd.DropDownItems.Add('(open the game first)')
+$miNotify = New-Object System.Windows.Forms.ToolStripMenuItem('Notifications')
+$miNotify.CheckOnClick = $true; $miNotify.Checked = $script:notify
+[void]$menu.Items.Add($miNotify)
 $miLog = $menu.Items.Add('Open tracker folder')
 [void]$menu.Items.Add('-')
 $miQuit = $menu.Items.Add('Quit')
@@ -473,6 +490,11 @@ $miPause.add_Click({
   Write-Log $(if ($script:paused) { 'paused' } else { 'resumed' })
 })
 $miOpen.add_Click({ Start-Process 'https://hitboxlog.github.io' })
+$miNotify.add_Click({
+  $script:notify = $miNotify.Checked
+  try { $c = Get-Content $ConfigPath -Raw | ConvertFrom-Json; $c | Add-Member -NotePropertyName notify -NotePropertyValue $script:notify -Force; ($c | ConvertTo-Json) | Set-Content -Path $ConfigPath -Encoding UTF8 } catch {}
+  Write-Log $(if ($script:notify) { 'notifications on' } else { 'notifications off' })
+})
 # list running programs with a window, so a game the tracker doesn't recognise can be added with one click
 $miAdd.add_DropDownOpening({
   $miAdd.DropDownItems.Clear()
