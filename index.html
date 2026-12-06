@@ -393,6 +393,9 @@ label.f > span { font-weight: 500; }
 .ignlist { display: flex; flex-wrap: wrap; gap: 6px; }
 .ign { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px 3px 8px; background: var(--card); }
 .ign button { border: 0; background: var(--card2); color: var(--ink); border-radius: 4px; font-size: 12px; padding: 2px 6px; cursor: pointer; }
+.clash { border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
+.svcbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+.svcbar span { flex: 1; min-width: 200px; }
 .ilist { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
 .setsec .in > p, .sub > p { margin: 0; }
 .sub { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
@@ -469,6 +472,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div class="calhead"><h1><button id="libHome" class="h1btn">Games</button></h1><span id="libCount" class="num muted"></span></div>
   <input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games">
   <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
+  <div id="svcBar" class="svcbar" hidden></div>
   <div id="libList"></div>
 </section>
 
@@ -538,7 +542,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
             <li>Open PowerShell and run:<br><code style="word-break:break-all">powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\Downloads\hitbox-tracker.ps1" -Setup</code></li>
             <li>Paste the same service address and key as above. A small round icon appears next to the clock; it starts by itself with Windows.</li>
           </ol>
-          <p class="muted" style="margin:0;font-size:13px">It counts only the game in front, takes out idle time (5 minutes without keyboard, mouse or controller), never counts launchers, sleep or the lock screen, and sends each session about 10 minutes after you close the game. Right-click the icon to pause.</p>
+          <p class="muted" style="margin:0;font-size:13px">It finds games in your game libraries (Steam, Epic, GOG…) and any program you run full screen; new ones wait under "Sort new games" so you can say what they are, once. It counts only the game in front, takes out idle time (5 minutes without keyboard, mouse or controller), never counts launchers, sleep or the lock screen, and sends each session about 10 minutes after you close the game. Right-click the icon to pause.</p>
         </details>
         <div id="pcIgnWrap" hidden><p class="muted" style="margin:0;font-size:13px">Not games (the PC tracker ignores these):</p><div id="pcIgn" class="ignlist"></div></div>
       </div>
@@ -630,6 +634,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div class="frow"><label class="f"><span>Hours</span><input id="lgH" type="number" min="0" max="48" step="1" inputmode="numeric" value="1"></label><label class="f"><span>Minutes</span><input id="lgM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></label></div>
   <label class="chk" style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:-4px"><input id="lgUnknown" type="checkbox" style="width:18px;height:18px"> I don't know how long</label>
   <p id="lgMsg" class="msg" style="margin:0;color:var(--dropped)"></p>
+  <div id="lgClash" class="clash" hidden></div>
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
 </form></dialog>
 
@@ -1345,6 +1350,7 @@ function renderLibrary() {
   $("libChips").innerHTML = '<button class="s-home" data-f="all" aria-pressed="' + (libFilter === "all") + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>' + FILTERS.map(function (s) {
     return '<button class="s-' + s + (counts[s] ? "" : " zero") + '" data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
   }).join("");
+  svcBarPaint();
   if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
   if (libFilter === "all" && !q) {
     var playing = games.filter(function (g) { return g.status === "playing"; }).sort(byLast);
@@ -1584,6 +1590,7 @@ function addGame(x, status) {
 /* ---------- Log / edit a session ---------- */
 var lgEditing = null;
 function openLog(gameId, sessId, date) {
+  lgClashOk = ""; if ($("lgClash")) $("lgClash").hidden = true;
   var s = sessId ? sessions.find(function (x) { return x.id === sessId; }) : null;
   if (sessId && !s) return;
   if (!games.length) { openSearch({ kind: "add" }); toast("Add a game first"); return; }
@@ -1601,6 +1608,18 @@ function openLog(gameId, sessId, date) {
 $("lgForm").addEventListener("input", function () { $("lgMsg").textContent = ""; });
 function lgDur() { var u = $("lgUnknown").checked; $("lgH").disabled = u; $("lgM").disabled = u; $("lgH").closest(".frow").style.opacity = u ? ".45" : ""; }
 $("lgUnknown").addEventListener("change", lgDur);
+var lgClashOk = "";
+$("lgClash").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-clash]"); if (!b) return; var c = $("lgClash"), act = b.dataset.clash;
+  if (act === "cancel") { c.hidden = true; return; }
+  if (act === "replace") {
+    var ids = c.dataset.ids.split(","), gone = sessions.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+    psnForget(gone.reduce(function (a, x) { return a.concat([x.id], x.pc || []); }, []));
+    if (c.dataset.start && !$("lgStart").value) $("lgStart").value = c.dataset.start; /* keep the real clock time */
+    delMany("sessions", ids);
+  }
+  lgClashOk = c.dataset.key; c.hidden = true; $("lgForm").requestSubmit();
+});
 $("lgForm").addEventListener("submit", function (e) {
   e.preventDefault();
   var gid = $("lgGame").value, date = $("lgDate").value, h = Number($("lgH").value || 0), m = Number($("lgM").value || 0), mins = Math.round(h * 60 + m);
@@ -1611,6 +1630,16 @@ $("lgForm").addEventListener("submit", function (e) {
   if (!unknown && (!(mins > 0) || h < 0 || m < 0)) { $("lgMsg").textContent = "Enter how long you played, or tick “I don't know how long”."; return; }
   if (mins > 24 * 60) { $("lgMsg").textContent = "That's more than a day. Split it into sessions."; return; }
   var old = lgEditing && sessions.find(function (x) { return x.id === lgEditing; });
+  /* PS5/PC/PlayCounter already logged this game on that day: replace it, or keep both? */
+  var autos = old ? [] : sessions.filter(function (x) { return x.gameId === gid && x.date === date && /^(ps5|pc|playcounter)$/.test(x.src || ""); });
+  if (autos.length && lgClashOk !== gid + date) {
+    var src = autos[0].src === "pc" ? "PC" : autos[0].src === "ps5" ? "PS5" : "PlayCounter", am = autos.reduce(function (a, x) { return a + (x.mins || 0); }, 0);
+    $("lgClash").innerHTML = "<b>" + src + " already logged " + esc(gameById(gid).name) + " that day</b> (" + autos.map(function (x) { return esc((x.start ? x.start + "–" + endTime(x.start, x.mins) + ", " : "") + fmtMins(x.mins)); }).join("; ") + "). Saving yours as well would count that play twice." +
+      '<div class="row-btns"><button type="button" class="btn pri" data-clash="replace">Replace it with mine</button><button type="button" class="btn" data-clash="both">Keep both</button><button type="button" class="btn" data-clash="cancel">Cancel</button></div>';
+    $("lgClash").hidden = false; $("lgClash").dataset.ids = autos.map(function (x) { return x.id; }).join(","); $("lgClash").dataset.key = gid + date;
+    if (!$("lgStart").value && autos[0].start) $("lgClash").dataset.start = autos[0].start; else delete $("lgClash").dataset.start;
+    return;
+  }
   var s = old ? Object.assign({}, old) : { id: newId(), src: "manual", createdAt: Date.now() };
   s.gameId = gid; s.date = date; s.mins = mins; if (unknown) s.noTime = true; else delete s.noTime; if ($("lgStart").value) s.start = $("lgStart").value; else delete s.start;
   put("sessions", s);
@@ -1787,7 +1816,7 @@ function showPcRows(p, title, srcName) {
   $("imRows").innerHTML = pcData.keys.map(function (k) {
     var g = groups[k], m = pcMatchGame(g.rows[0]);
     return '<div class="imp-row" data-k="' + esc(k) + '"><div><b>' + esc(g.name) + "</b><small>" + g.rows.length + " session" + (g.rows.length === 1 ? "" : "s") + " · " + fmtMins(g.mins) + (g.exe ? " · " + esc(g.exe) : "") + '</small></div><select data-k="' + esc(k) + '" aria-label="Where ' + esc(g.name) + ' goes">' +
-      '<option value="new"' + (m ? "" : " selected") + '>Add as a new game</option><option value="skip">Skip</option>' + (g.rows[0].src === "pc" ? '<option value="notgame">Not a game (stop tracking it)</option>' : "") +
+      '<option value="new"' + (m ? "" : " selected") + '>Add as a new game</option><option value="skip">' + (g.rows[0].src === "pc" || g.rows[0].src === "ps5" ? "Decide later" : "Skip") + '</option>' + (g.rows[0].src === "pc" || g.rows[0].src === "ps5" ? '<option value="notgame">Not a game (stop asking)</option>' : "") +
       opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (m && m.id === o.id ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + '</select><div class="imp-what"></div><details hidden><summary>Show the days</summary><ul></ul></details></div>';
   }).join("") +
     '<label class="imp-opt"><input type="checkbox" id="pcAlso"><span>Also add PlayCounter sessions on days you logged by hand when the lengths don\'t match <small class="muted">(off: your day stays exactly as you logged it)</small></span></label>' +
@@ -1859,11 +1888,11 @@ function applyPlayCounter() {
     /* games you chose to skip stop asking; the rest are now matched */
     var notGame = [];
     Object.keys(map).forEach(function (k) {
-      if (map[k] === "notgame") { var ex = (pcData.groups[k] || { exe: "" }).exe; if (ex) notGame.push(ex.toLowerCase()); }
-      if ((map[k] === "skip" || map[k] === "notgame") && (psn.skip || []).indexOf(k) < 0) psn.skip = (psn.skip || []).concat(k);
+      if (map[k] === "notgame" && (pcData.groups[k] || { rows: [{}] }).rows[0].src === "pc") { var ex = pcData.groups[k].exe; if (ex) notGame.push(ex.toLowerCase()); }
+      if (map[k] === "notgame" && (psn.skip || []).indexOf(k) < 0) psn.skip = (psn.skip || []).concat(k);
     }); lsSet("hb-psn", psn);
     if (notGame.length) pcIgnoreSet((psnState.ignore || []).concat(notGame));
-    psnState.pending = psnState.pending.filter(function (r) { return map[r.key] !== "skip" && map[r.key] !== "notgame" && !pcMatchGame(r); });
+    psnState.pending = psnState.pending.filter(function (r) { return map[r.key] !== "notgame" && !pcMatchGame(r); });
   }
   $("dlgImport").close(); pcData = null; $("imGo").disabled = false;
   var msg = pcSrcName + ": added " + res.add + " session" + (res.add === 1 ? "" : "s") + ", set times on " + res.fill + (res.newGames ? ", " + res.newGames + " new game" + (res.newGames === 1 ? "" : "s") : "") + ".";
@@ -1949,13 +1978,35 @@ function psnPull(manual) {
     psnPaint(manual ? res : null);
   }).catch(function (e) { psnState.busy = false; psnState.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach the service. Check the address and that the Worker is deployed." : e.message; psnPaint(); });
 }
+function svcBarPaint() {
+  var bar = $("svcBar"); if (!bar || !psn || !psnState) return;
+  var msg = "", act = "";
+  if (psn.url && psnState.err) {
+    msg = /npsso|NPSSO|token|refused/.test(psnState.err) ? "PS5 tracking has stopped: the Sony sign-in needs renewing. Play from now on isn't being recorded." : "Your PS5/PC service has a problem: " + psnState.err;
+    act = '<button class="btn sm pri" data-svc="fix">How to fix</button>';
+  } else if (psn.url && psnState.at) {
+    var last = sessions.filter(function (x) { return x.src === "ps5"; }).reduce(function (m, x) { return x.date > m ? x.date : m; }, "");
+    var quiet = last ? Math.round((parseYmd(todayKey()) - parseYmd(last)) / 864e5) : 0;
+    if (last && quiet >= 14 && !psnState.now && (psn.quietOk || "") < last) {
+      msg = "No PS5 play recorded for " + quiet + " days. If you have been playing, check that your PS5 isn't set to Appear offline (that hides what you play), and that the Sony sign-in still works.";
+      act = '<button class="btn sm" data-svc="quiet">I haven\'t played</button>';
+    }
+  }
+  bar.hidden = !msg; bar.innerHTML = msg ? "<span>" + esc(msg) + "</span>" + act : "";
+}
+$("svcBar").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-svc]"); if (!b) return;
+  if (b.dataset.svc === "quiet") { psn.quietOk = todayKey(); lsSet("hb-psn", psn); svcBarPaint(); return; }
+  setView("settings"); $("secImport").open = true; setTimeout(function () { $("psnMsg").scrollIntoView({ block: "center" }); }, 50);
+});
 function psnPaint(res) {
+  svcBarPaint();
   if (!$("psnMsg") || !psn || !psnState) return;
   if (document.activeElement !== $("psnUrl")) $("psnUrl").value = psn.url; if (document.activeElement !== $("psnKey")) $("psnKey").value = psn.key;
   var m = [];
   if (!psn.url) m.push("Not set up yet.");
   else {
-    if (psnState.err) m.push(/npsso|NPSSO|token/.test(psnState.err) ? "Sony sign-in needs renewing: put a new NPSSO secret in Cloudflare. (" + psnState.err + ")" : psnState.err);
+    if (psnState.err) m.push(/npsso|NPSSO|token|refused/.test(psnState.err) ? "Sony sign-in needs renewing: sign in at playstation.com, open ca.account.sony.com/api/v1/ssocookie, copy the npsso value, and replace the NPSSO secret on your hitbox-psn worker in Cloudflare (then Deploy). (" + psnState.err + ")" : psnState.err);
     if (psnState.now) m.push("Playing " + psnState.now.title + " on " + psnState.now.platform + " since " + hhmm(new Date(psnState.now.start)) + ".");
     if (res) psnState.res = res; else if (psnState.res && Date.now() - psnState.at < 60e3) res = psnState.res;
     if (res) m.push(res.add || res.fill ? "Added " + res.add + " session" + (res.add === 1 ? "" : "s") + (res.fill ? ", set times on " + res.fill : "") + "." : "Nothing new.");

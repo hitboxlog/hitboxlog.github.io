@@ -5,7 +5,10 @@
   (the same Cloudflare Worker as PS5). Rules:
   - only the window in front counts; another window in front pauses the clock
   - idle: no keyboard, mouse or controller input for 5 minutes -> those minutes are taken back out
-  - launchers, anti-cheat, crash reporters and installers never count; "not a game" list from Hitbox
+  - a game is anything in a game library folder (Steam, Epic, GOG, ...) or any program running full screen
+    that isn't a known everyday app (browsers, video players, Office, Discord...). New ones are asked about
+    in Hitbox once ("Sort new games"); "Not a game" there stops tracking that program for good.
+  - launchers, anti-cheat, overlays and crash reporters (by their exact names) never count
   - a game that closes and reopens within 10 minutes stays one session
   - a break longer than 15 minutes splits the session
   - sleep, shutdown and the lock screen never count
@@ -174,6 +177,22 @@ public static class HbWin {
   static string[] lastPad = new string[4];
   static bool padOk = true;
 
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int l, t, r, b; }
+  [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int cbSize; public RECT mon; public RECT work; public uint flags; }
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+  [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  /* the window in front covers its whole screen (exclusive or borderless full screen) */
+  public static bool ForegroundFullscreen() {
+    IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return false;
+    StringBuilder c = new StringBuilder(64); GetClassName(h, c, 64); string cls = c.ToString();
+    if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd") return false;
+    RECT r; if (!GetWindowRect(h, out r)) return false;
+    MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(mi);
+    if (!GetMonitorInfo(MonitorFromWindow(h, 2), ref mi)) return false;
+    return r.l <= mi.mon.l && r.t <= mi.mon.t && r.r >= mi.mon.r && r.b >= mi.mon.b;
+  }
   public static uint ForegroundPid() {
     IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return 0;
     uint pid; GetWindowThreadProcessId(h, out pid); return pid;
@@ -214,7 +233,9 @@ $script:restartLimit = [double]$cfg.restartMinutes * 60
 $script:minSecs = [double]$cfg.minMinutes * 60
 
 # Launchers, anti-cheat, overlays, crash reporters, installers, tools: never a game.
-$script:NotGame = '^(steam|steamwebhelper|steamservice|steamerrorreporter.*|gameoverlayui|epicgameslauncher|epicwebhelper|epiconlineservices.*|eadesktop|eabackgroundservice|ealauncher|eaconnect.*|origin|originwebhelperservice|upc|uplaywebcore|ubisoftconnect|ubisoftgamelauncher.*|galaxyclient.*|gog galaxy.*|battle\.net.*|blizzard.*launcher|agent|riotclient.*|xboxpcapp|gamingservices.*|easyanticheat.*|eac.*|beservice.*|bedaisy|vgc|vgtray|.*anticheat.*|crashpad_handler|.*crash.*(handler|report|reporter|sender).*|unitycrashhandler(32|64)?|.*launcher.*|redprelauncher|vrserver|vrmonitor|vrcompositor|vrdashboard|vrstartup|wallpaper(32|64)|webwallpaper32|ui32|unrealcefsubprocess|cefsharp\.browsersubprocess|cefprocess|.*webhelper.*|.*setup.*|.*install.*|unins\d+|dxsetup|vc_?redist.*|dotnetfx.*|directx.*|physx.*|ue4prereqsetup.*|.*updater.*|.*patcher.*|.*helper)$'
+$script:NotGame = '^(steam|steamwebhelper|steamservice|steamerrorreporter(64)?|gameoverlayui|epicgameslauncher|epicwebhelper|epiconlineservicesuserhelper|eadesktop|eabackgroundservice|ealauncher|ealink|origin|originwebhelperservice|upc|uplaywebcore|ubisoftconnect|galaxyclient|galaxyclient helper|gog galaxy notifications renderer|battle\.net|agent|riotclientservices|riotclientux|riotclientuxrender|xboxpcapp|gamingservices|gamingservicesnet|easyanticheat|easyanticheat_eos|easyanticheat_setup|eacoreservice|beservice|beservice_x64|bedaisy|vgc|vgtray|crashpad_handler|crashreportclient|unitycrashhandler32|unitycrashhandler64|crashsender|crashreporter|werfault|vrserver|vrmonitor|vrcompositor|vrdashboard|vrstartup|vrwebhelper|wallpaper32|wallpaper64|webwallpaper32|ui32|unrealcefsubprocess|cefsharp\.browsersubprocess|dxsetup|ue4prereqsetup_x64|vc_redist\.x64|vc_redist\.x86|dotnetfx)$'
+# Everyday apps that often run full screen but are never games
+$script:NotFullscreenGame = '^(chrome|msedge|firefox|opera|opera_gx|brave|vivaldi|arc|iexplore|vlc|mpc-hc|mpc-hc64|mpc-be64|potplayermini|potplayermini64|mpv|wmplayer|video\.ui|microsoft\.media\.player|netflix|disneyplus|plex|plex media player|kodi|stremio|spotify|winword|excel|powerpnt|outlook|olk|onenote|acrobat|acrord32|discord|slack|teams|ms-teams|zoom|whatsapp|telegram|explorer|applicationframehost|systemsettings|searchhost|searchapp|startmenuexperiencehost|shellexperiencehost|textinputhost|lockapp|taskmgr|mmc|cmd|powershell|pwsh|windowsterminal|wt|code|devenv|obs64|obs32|photoshop|lightroom|adobe premiere pro|afterfx|resolve|snippingtool|screenclippinghost|photos|mspaint|notepad|notepad\+\+|magnify|steamwebhelper|nvidia share|nvcontainer|gamebar|gamebarftserver|xboxgamebar)$'
 
 # Where games live. Steam libraries all contain \steamapps\common\; Epic and GOG custom folders are read below.
 $script:GameRoots = New-Object System.Collections.Generic.List[string]
@@ -262,12 +283,14 @@ function Get-GameName([string]$path) {
   $script:NameCache[$lp] = $name
   return $name
 }
-function Test-Game([string]$path) {
+function Test-Game([string]$path, [bool]$fullscreen) {
   if (-not $path) { return $false }
   $lp = $path.ToLower(); $exe = [IO.Path]::GetFileNameWithoutExtension($lp)
   if ($exe -match $script:NotGame) { return $false }
   if ($script:Ignore.ContainsKey($exe)) { return $false }
   foreach ($r in $script:GameRoots) { if ($lp.Contains($r)) { return $true } }
+  # anywhere else: a full-screen program that isn't Windows itself or an everyday app counts, and Hitbox asks about it once
+  if ($fullscreen -and -not $lp.StartsWith(($env:WINDIR + '\').ToLower()) -and $exe -notmatch $script:NotFullscreenGame) { return $true }
   return $false
 }
 
@@ -340,7 +363,11 @@ function Tick {
   $fgPath = $null
   if (-not $script:paused -and -not $locked -and -not $gap) {
     $fgPid = [HbWin]::ForegroundPid()
-    if ($fgPid -gt 0) { $p = [HbWin]::PathOf($fgPid); if (Test-Game $p) { $fgPath = $p } }
+    if ($fgPid -gt 0) {
+      $p = [HbWin]::PathOf($fgPid)
+      if ($p -and $script:open.ContainsKey($p)) { $fgPath = $p }                     # already tracking it: keep going even if it leaves full screen
+      elseif (Test-Game $p ([HbWin]::ForegroundFullscreen())) { $fgPath = $p }
+    }
   }
 
   if ($fgPath) {
