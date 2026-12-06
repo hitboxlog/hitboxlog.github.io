@@ -430,6 +430,11 @@ label.f > span, div.f > span { font-weight: 500; }
 .setsec .in { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .msg { font-size: 13px; color: var(--muted); min-height: 1em; }
 .msg:empty { display: none; }
+.psnlog { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.plrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 13.5px; }
+.plrow b { font-weight: 600; } .plrow small { grid-column: 1; color: var(--muted); font-size: 12px; }
+.plrow .plst { grid-column: 1; font-size: 12.5px; color: var(--muted); } .plrow .plst.ok { color: var(--finished); } .plrow .plst.warn { color: var(--paused); } .plrow .plst.live { color: var(--playing); }
+.plrow .btn { grid-column: 2; grid-row: 1 / span 3; }
 .ignlist { display: flex; flex-wrap: wrap; gap: 6px; }
 .ign { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px 3px 8px; background: var(--card); }
 .ign button { border: 0; background: var(--card2); color: var(--ink); border-radius: 4px; font-size: 12px; padding: 2px 6px; cursor: pointer; }
@@ -592,6 +597,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
         <label class="f"><span>Key</span><input id="psnKey" type="password" autocomplete="off" spellcheck="false" placeholder="The KEY you set in Cloudflare"></label>
         <div class="row-btns"><button id="psnSave" class="btn pri">Save and check</button><button id="psnNow" class="btn">Get sessions now</button><button id="psnReview" class="btn" hidden></button></div>
         <p id="psnMsg" class="msg"></p>
+        <details id="psnLogWrap"><summary>Recent sessions from your service</summary><div id="psnLog" class="psnlog"></div></details>
         <details><summary>PC tracker for Windows</summary>
           <ol class="ilist" style="margin-bottom:8px">
             <li>Update your service in Cloudflare with the newest code (hitbox-psn-worker.js), so it can take PC sessions.</li>
@@ -2025,7 +2031,7 @@ function showPcRows(p, title, srcName) {
 function pcMap() { var map = {}; $("imRows").querySelectorAll("select[data-k]").forEach(function (sel) { map[sel.dataset.k] = sel.value; }); return map; }
 /* Work out, game by game and day by day, what an import would do. Nothing is saved here. */
 function pcPlan(map, also) {
-  var seen = {}; ((psn && psn.gone) || []).forEach(function (id) { seen[id] = 1; }); sessions.forEach(function (s) { seen[s.id] = 1; (s.pc || []).forEach(function (id) { seen[id] = 1; }); });
+  var seen = {}; ((psn && psn.gone) || []).forEach(function (id) { seen[id] = 1; }); sessions.forEach(function (s) { seen[s.id] = 1; if (!/^(ps5|pc|playcounter)$/.test(s.src || "")) (s.pc || []).forEach(function (id) { seen[id] = 1; }); });
   var plan = { add: [], fill: [], kept: [], dup: 0, by: {} };
   Object.keys(pcData.groups).forEach(function (k) {
     var gid = map[k], grp = pcData.groups[k], st = plan.by[k] = { add: 0, fill: 0, kept: 0, dup: 0, lines: [] };
@@ -2034,7 +2040,8 @@ function pcPlan(map, also) {
     grp.rows.forEach(function (r) { if (seen[r.id]) { st.dup++; plan.dup++; return; } (days[r.date] = days[r.date] || []).push(r); });
     Object.keys(days).sort().forEach(function (date) {
       var fresh = days[date], used = {};
-      var mine = gid === "new" ? [] : sessions.filter(function (s) { return s.gameId === gid && s.date === date && s.src !== "playcounter"; });
+      /* only sessions you logged yourself (or imported from a file) count as "yours"; earlier automatic ones from PlayCounter, the PS5 or the PC never block the next one */
+      var mine = gid === "new" ? [] : sessions.filter(function (s) { return s.gameId === gid && s.date === date && !/^(playcounter|ps5|pc)$/.test(s.src || ""); });
       function take(r) { used[r.id] = 1; }
       /* 1. a session you logged with about the same length gets PlayCounter's clock time */
       mine.filter(function (m) { return !m.noTime && m.mins > 0; }).forEach(function (m) {
@@ -2163,10 +2170,10 @@ function psnPull(manual) {
   psnState.busy = true; if (manual) $("psnMsg").textContent = "Checking your PS5 service…";
   return psnGet("/sessions?since=" + encodeURIComponent(new Date(Date.now() - 100 * 864e5).toISOString())).then(function (j) {
     psnState.busy = false; psnState.at = Date.now(); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; psnState.err = j.error || ""; nowPaint();
-    var rows = psnRows(j.sessions), groups = pcGroups(rows), map = {}, pend = [];
+    var rows = psnRows(j.sessions), groups = pcGroups(rows), map = {}, pend = []; psnState.rows = rows;
     Object.keys(groups).forEach(function (k) { var m = pcMatchGame(groups[k].rows[0]); if (m) map[k] = m.id; else { map[k] = "skip"; if ((psn.skip || []).indexOf(k) < 0) pend = pend.concat(groups[k].rows); } });
     var keepData = pcData; pcData = { p: { rows: rows }, groups: groups, keys: Object.keys(groups) };
-    var seen = {}; (psn.gone || []).forEach(function (id) { seen[id] = 1; }); sessions.forEach(function (x) { seen[x.id] = 1; (x.pc || []).forEach(function (id) { seen[id] = 1; }); });
+    var seen = {}; (psn.gone || []).forEach(function (id) { seen[id] = 1; }); sessions.forEach(function (x) { seen[x.id] = 1; if (!/^(ps5|pc|playcounter)$/.test(x.src || "")) (x.pc || []).forEach(function (id) { seen[id] = 1; }); });
     psnState.pending = pend.filter(function (r) { return !seen[r.id]; });
     var res = pcCommit(map, false, true); pcData = keepData;
     if (res.add || res.fill) {
@@ -2225,8 +2232,33 @@ $("svcBar").addEventListener("click", function (e) {
   if (b.dataset.svc === "sort") { $("psnReview").click(); return; }
   setView("settings"); $("secImport").open = true; setTimeout(function () { $("psnMsg").scrollIntoView({ block: "center" }); }, 50);
 });
+/* what Hitbox did with each recent session from the service, so a missing one can be traced */
+function psnLogPaint() {
+  var el = $("psnLog"); if (!el || !psnState) return;
+  var rows = (psnState.rows || []).slice(-12).reverse();
+  if (!rows.length && !psnState.now && !psnState.pcNow) { el.innerHTML = '<p class="muted" style="margin:0">' + (psnState.at ? "Your service hasn't recorded any finished sessions yet." : "Tap Get sessions now to check.") + "</p>"; return; }
+  var have = {}, inPc = {}; sessions.forEach(function (x) { have[x.id] = x; if (!/^(ps5|pc|playcounter)$/.test(x.src || "")) (x.pc || []).forEach(function (id) { inPc[id] = x; }); });
+  var pend = {}; (psnState.pending || []).forEach(function (r) { pend[r.id] = 1; });
+  var live = [psnState.now, psnState.pcNow].filter(Boolean).map(function (x) { return '<div class="plrow"><b>' + esc(x.title) + "</b><small>" + esc(x.platform || "PS5") + " · started " + hhmm(new Date(x.start)) + '</small><span class="plst live">Still playing: saved when the game closes</span></div>'; }).join("");
+  el.innerHTML = live + rows.map(function (r) {
+    var st, cls = "", btn = "";
+    if (have[r.id]) { st = "In your log"; cls = "ok"; }
+    else if (inPc[r.id]) { st = "Clock time added to your session that day"; cls = "ok"; }
+    else if ((psn.gone || []).indexOf(r.id) >= 0) { st = "You deleted it"; }
+    else if ((psn.skip || []).indexOf(r.key) >= 0) { st = "Marked as not a game"; }
+    else if (pend[r.id]) { st = "Waiting: not linked to a game yet"; cls = "warn"; btn = '<button class="btn sm" data-svc-sort>Sort</button>'; }
+    else { var g = pcMatchGame(r); st = g ? "Not added: you logged " + esc(g.name) + " by hand that day" : "Not added"; cls = "warn"; btn = g ? '<button class="btn sm" data-addrow="' + esc(r.id) + '">Add it anyway</button>' : ""; }
+    return '<div class="plrow"><b>' + esc(r.name) + "</b><small>" + esc((r.src === "pc" ? "PC" : "PS5") + " · " + dayName(r.date) + " " + r.start + "–" + endTime(r.start, r.mins) + " · " + fmtMins(r.mins)) + '</small><span class="plst ' + cls + '">' + st + "</span>" + btn + "</div>";
+  }).join("");
+}
+document.addEventListener("click", function (e) {
+  if (e.target.closest("[data-svc-sort]")) { $("psnReview").click(); return; }
+  var b = e.target.closest("[data-addrow]"); if (!b) return;
+  var r = (psnState.rows || []).find(function (x) { return x.id === b.dataset.addrow; }), g = r && pcMatchGame(r); if (!g) return;
+  put("sessions", { id: r.id, gameId: g.id, date: r.date, start: r.start, mins: r.mins, src: r.src, createdAt: Date.now() }); toast("Added " + g.name + " · " + fmtMins(r.mins)); psnLogPaint();
+});
 function psnPaint(res) {
-  svcBarPaint();
+  svcBarPaint(); psnLogPaint();
   if (!$("psnMsg") || !psn || !psnState) return;
   if (document.activeElement !== $("psnUrl")) $("psnUrl").value = psn.url; if (document.activeElement !== $("psnKey")) $("psnKey").value = psn.key;
   var m = [];
