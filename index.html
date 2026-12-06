@@ -741,7 +741,8 @@ function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + p
 function todayKey() { return ymd(new Date()); }
 function parseYmd(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
 function fmtMins(m) { m = Math.round(m || 0); var h = Math.floor(m / 60), r = m % 60; return h ? (r ? h + "h " + r + "m" : h + "h") : r + "m"; }
-function fmtHours(m) { var h = (m || 0) / 60; return h >= 10 ? Math.round(h) + "h" : (Math.round(h * 10) / 10) + "h"; }
+/* time is always shown as hours and minutes ("1h 48m"), never as decimal hours */
+function fmtHours(m) { return fmtMins(m); }
 function clean(o) { return JSON.parse(JSON.stringify(o)); }
 function normName(s) { return String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\.exe$/, "").replace(/[^a-z0-9]+/g, ""); }
 function hash32(s, seed) { var h = seed >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
