@@ -177,6 +177,10 @@ button.cd:active { transform: translate(1px, 1px); box-shadow: var(--ring), inse
   background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%);
   opacity: calc(.2 + (var(--mx, 0) * var(--mx, 0) + var(--my, 0) * var(--my, 0)) * .7); }
 .cv.lg { position: relative; }
+.cv[data-game] { cursor: pointer; }
+.cv[data-game]:hover { box-shadow: 0 0 0 2px var(--acc); }
+div.item:hover { background: transparent; }
+.item .btn.sm { flex: 0 0 auto; }
 .tile:hover .art, .tile .art.pressed { --lift: 1.03; }
 @media (prefers-reduced-motion: no-preference) { .tile .art, .cv.lg, .pk-prev { transition: transform .3s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s; } }
 .ghero { align-items: flex-end; }
@@ -512,9 +516,10 @@ function hueOf(s) { return hash32(String(s || ""), 7) % 360; }
 function initials(n) { var w = String(n || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
 function posStyle(g) { return g && g.coverPos != null ? ' style="object-position:' + Number(g.coverPos) + '% 50%"' : ""; }
 function imgHTML(g) { return '<img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"' + posStyle(g) + ">"; }
-function coverHTML(g, cls) {
-  if (g && g.cover) return '<span class="cv ' + (cls || "") + '">' + imgHTML(g) + "</span>";
-  return '<span class="cv ' + (cls || "") + '" style="background:hsl(' + hueOf(g && g.name) + ' 28% 40%)" aria-hidden="true">' + esc(initials(g && g.name)) + "</span>";
+function coverHTML(g, cls, link) {
+  var a = link && g && g.id ? ' data-game="' + esc(g.id) + '" role="button" tabindex="0" aria-label="' + esc(g.name) + ' details"' : "";
+  if (g && g.cover) return '<span class="cv ' + (cls || "") + '"' + a + ">" + imgHTML(g) + "</span>";
+  return '<span class="cv ' + (cls || "") + '" style="background:hsl(' + hueOf(g && g.name) + ' 28% 40%)"' + (a || ' aria-hidden="true"') + ">" + esc(initials(g && g.name)) + "</span>";
 }
 function artHTML(g) {
   if (g.cover) return '<span class="art"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"></span>';
@@ -822,7 +827,7 @@ function renderDay() {
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   $("dayList").innerHTML = '<div class="list">' + evHtml + list.map(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" };
-    return '<button class="item" data-sess="' + esc(s.id) + '">' + coverHTML(g) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span></button>";
+    return '<div class="item">' + coverHTML(g, "", !!g.id) + '<span class="t"><b>' + esc(g.name) + "</b><small>" + (s.noTime ? "Time not logged" : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) : "Time not set") + (s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
   }).join("") + "</div>";
 }
 
@@ -848,7 +853,7 @@ function renderBacklog() {
   $("blCount").textContent = bl.length ? bl.length + " game" + (bl.length === 1 ? "" : "s") : "";
   $("blEmpty").hidden = bl.length > 0;
   $("blList").innerHTML = bl.map(function (g, i) {
-    return '<li data-id="' + esc(g.id) + '"><button class="grip" aria-label="Move ' + esc(g.name) + '. Use arrow keys to move up or down.">' + GRIP + '</button><span class="pos">' + (i + 1) + "</span>" + coverHTML(g) +
+    return '<li data-id="' + esc(g.id) + '"><button class="grip" aria-label="Move ' + esc(g.name) + '. Use arrow keys to move up or down.">' + GRIP + '</button><span class="pos">' + (i + 1) + "</span>" + coverHTML(g, "", true) +
       '<button class="t" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + "</b><small>" + (g.year ? esc(g.year) + " · " : "") + "added " + new Date(g.addedAt || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + '</small></button><button class="btn sm" data-play="' + esc(g.id) + '">Play</button></li>';
   }).join("");
 }
@@ -964,6 +969,7 @@ document.querySelectorAll("dialog").forEach(function (d) {
   d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
 });
 $("addBtn").addEventListener("click", function () { openSearch({ kind: "add" }); });
+document.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".cv[data-game]")) { e.preventDefault(); openGame(e.target.dataset.game); } });
 
 /* ---------- Status changes ---------- */
 function setStatus(id, st) {
@@ -996,7 +1002,7 @@ function renderGame(id) {
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="PhantomBladeZero.exe, PBZ"></label>' +
     '<p class="muted" style="margin:-6px 0 0;font-size:12.5px">How AppCounter names this game. Imports with these names land here. Separate with commas.</p>' +
     (list.length ? '<h2 style="font-size:15px">Sessions</h2><div class="list" style="background:var(--card2)">' + show.map(function (x) {
-      return '<button class="item" data-sess="' + esc(x.id) + '"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? "Time not logged" : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + (x.src === "import" ? " · imported" : x.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span></button>";
+      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? "Time not logged" : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + (x.src === "import" ? " · imported" : x.src === "backloggd" ? " · from Backloggd" : "") + '</small></span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
     }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
     '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
   body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
