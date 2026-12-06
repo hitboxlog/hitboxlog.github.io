@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hitbox</title>
 <meta name="description" content="A log of what you play: backlog, sessions and a calendar of your gaming.">
-<meta name="theme-color" content="#e9dcc0">
+<meta name="theme-color" content="#3a2a1d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -25,6 +25,7 @@
   --fog: #e2d5b8; --h1: #cdd0a0; --h2: #a3bb8b; --h3: #6f9a7a; --h4: #2f6b5e;
   --playing: #1b8f86; --started: #76a832; --infinite: #2f6db5; --paused: #d9661f; --backlog: #8c7b66; --wishlist: #a1458a; --finished: #c4952a; --dropped: #a8302a;
   --tw: rgba(255,255,255,.34); --tk: rgba(59,47,34,.09); --poster-edge: rgba(59,47,34,.75);
+  --desk: repeating-linear-gradient(92deg, #4a3526 0 7px, #523b2a 7px 9px, #47331f 9px 17px, #4d3724 17px 23px);
   --contour: rgba(59,47,34,.07); --shadow: 0 1px 0 rgba(59,47,34,.08), 0 6px 18px rgba(59,47,34,.10);
   color-scheme: light;
   --f: "Spectral", Georgia, "Times New Roman", serif; --mono: "Spectral", Georgia, serif; --display: "IM Fell English", Georgia, serif; --sc: "IM Fell English SC", Georgia, serif;
@@ -34,7 +35,7 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
   --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
   --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-  --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7);
+  --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: repeating-linear-gradient(92deg, #17100b 0 7px, #1c140d 7px 9px, #140e09 9px 17px, #19110b 17px 23px);
   --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -43,18 +44,16 @@
   --bg: #1b1812; --card: #25211a; --card2: #2f2a20; --ink: #ecdfc4; --muted: #a3937a; --line: rgba(236,223,196,.13);
     --acc: #8fcdb2; --acc-ink: #1b1812; --acc-soft: rgba(143,205,178,.14); --pin: #e0785e;
     --fog: #221e17; --h1: #2f3a2c; --h2: #456047; --h3: #5f8f70; --h4: #9fd6b4;
-    --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7);
+    --playing: #55d1c6; --started: #ade06d; --infinite: #76a8ee; --paused: #f89a5a; --backlog: #bcae9b; --wishlist: #d989c3; --finished: #ecc56a; --dropped: #ec6f66; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: repeating-linear-gradient(92deg, #17100b 0 7px, #1c140d 7px 9px, #140e09 9px 17px, #19110b 17px 23px);
     --contour: rgba(236,223,196,.045); --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
     color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--f); -webkit-text-size-adjust: 100%; }
-body { background-image:
-    repeating-radial-gradient(circle at 88% 6%, transparent 0 26px, var(--contour) 26px 27.5px),
-    repeating-radial-gradient(circle at 6% 62%, transparent 0 22px, var(--contour) 22px 23.5px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 100% 520px, 100% 680px, 160px 160px; background-repeat: no-repeat, no-repeat, repeat; background-attachment: scroll; }
+html, body { margin: 0; background: var(--desk); color: var(--ink); font: 400 16px/1.45 var(--f); -webkit-text-size-adjust: 100%; }
+/* a parchment sheet with paper grain, lying on a wooden desk */
+:root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .13 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+body { background: var(--desk); }
 body { padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 16px); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -68,7 +67,9 @@ h2 { font: 400 21px/1.2 var(--display); margin: 0; }
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* top bar */
-.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: rgba(30,20,12,.55); color: #f1e6cf; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.top .ib:hover { background: rgba(255,255,255,.1); }
+.top { --ink: #f1e6cf; }
 .brand { display: flex; align-items: center; gap: 9px; font: 400 25px var(--display); margin-right: auto; }
 .logo { width: 22px; height: 22px; position: relative; }
 .logo::before { content: ""; position: absolute; inset: 0;
@@ -84,9 +85,10 @@ h2 { font: 400 21px/1.2 var(--display); margin: 0; }
 .sdot[data-s="ok"] { background: var(--playing); opacity: 1; }
 .sdot[data-s="pend"] { background: var(--paused); opacity: 1; }
 
-main { max-width: 560px; margin: 0 auto; padding: 4px 16px 0; }
+main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background: var(--grain), var(--bg); background-size: 160px 160px; border-radius: 6px; min-height: calc(100vh - 150px); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 12px 34px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3); }
+@media (max-width: 620px) { main { margin: 4px 6px 0; } }
 .view { display: flex; flex-direction: column; gap: 14px; }
-.banner { max-width: 560px; margin: 0 auto 8px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--acc-soft); border-radius: var(--r); font-size: 14px; }
+.banner { max-width: 580px; margin: 4px auto 8px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--acc-soft); border-radius: var(--r); font-size: 14px; }
 .banner span { flex: 1 1 200px; }
 
 /* buttons */
@@ -1192,7 +1194,7 @@ function renderGame(id) {
   function fd(k) { return k ? parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) : "—"; }
   body.innerHTML =
     '<div class="shead"><span style="flex:1"></span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-    '<div class="ghero" style="margin-top:-24px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId ? "" : "Not matched on RAWG"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
+    '<div class="ghero" style="margin-top:-24px">' + coverHTML(g, "lg") + '<div style="min-width:0"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId || g.igdbId ? "" : "Not matched yet"].filter(Boolean).map(esc).join(" · ") + "</span></div></div>" +
     '<div class="seg" role="group" aria-label="Status">' + STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("") + "</div>" +
     '<div class="stats4"><div class="stat"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></div><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" +
     '<div class="dates"><label class="f"><span>Started</span><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '"></label>' + (g.status === "infinite" ? '<p class="muted" style="margin:0;font-size:13px;align-self:end">Infinite: no finish line.</p>' : '<label class="f"><span>Finished</span><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '"></label>') + '</div><p id="gDateMsg" class="msg" style="margin:-6px 0 0"></p>' +
@@ -1746,7 +1748,7 @@ $("bkFile").addEventListener("change", function () {
   function current() { return root.getAttribute("data-theme") || (mq && mq.matches ? "dark" : "light"); }
   var SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>';
   var MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>';
-  function paint() { var t = current(); btn.innerHTML = t === "dark" ? SUN : MOON; btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme"); if (meta) meta.setAttribute("content", t === "dark" ? "#1b1812" : "#e9dcc0"); }
+  function paint() { var t = current(); btn.innerHTML = t === "dark" ? SUN : MOON; btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme"); if (meta) meta.setAttribute("content", t === "dark" ? "#120c08" : "#3a2a1d"); }
   btn.addEventListener("click", function () { var n = current() === "dark" ? "light" : "dark"; root.setAttribute("data-theme", n); try { localStorage.setItem("hb-theme", n); } catch (e) {} paint(); });
   if (mq && mq.addEventListener) mq.addEventListener("change", paint);
   paint();
