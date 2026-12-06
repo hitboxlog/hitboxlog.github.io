@@ -1256,8 +1256,9 @@ document.addEventListener("keydown", function (e) {
 });
 $("rbToday").addEventListener("click", function () { var n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); renderRibbons(); });
 (function rbSwipe() {
-  var g = $("rbList"), x0 = null, y0 = 0;
-  g.addEventListener("touchstart", function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  /* swipe left or right anywhere on the Ribbons screen to change month */
+  var g = document, x0 = null, y0 = 0;
+  g.addEventListener("touchstart", function (e) { x0 = null; if (view !== "ribbons" || e.touches.length !== 1 || document.querySelector("dialog[open]") || e.target.closest(".tabs, .top")) return; var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
   g.addEventListener("touchend", function (e) { if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) rbMove(dx < 0 ? 1 : -1); }, { passive: true });
 })();
 
