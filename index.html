@@ -724,6 +724,8 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
     <summary><b>Your data</b><small id="dataState"></small></summary>
     <div class="in">
       <div class="row-btns"><button id="bkDown" class="btn">Download backup</button><label class="btn" for="bkFile">Restore a backup</label><input id="bkFile" type="file" accept=".json,application/json" class="sr"></div>
+      <p class="muted" style="margin:12px 0 6px;font-size:14px">Export as a spreadsheet (opens in Excel or Google Sheets)</p>
+      <div class="row-btns"><button id="csvGames" class="btn">Games (CSV)</button><button id="csvSess" class="btn">Sessions (CSV)</button></div>
       <p id="bkMsg" class="msg"></p>
     </div>
   </details>
@@ -2762,6 +2764,31 @@ $("bkDown").addEventListener("click", function () {
   var blob = new Blob([JSON.stringify({ app: "hitbox", v: 1, at: new Date().toISOString(), games: games, sessions: sessions }, null, 1)], { type: "application/json" });
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "hitbox-backup-" + todayKey() + ".json"; document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); $("bkMsg").textContent = "Backup downloaded.";
+});
+/* spreadsheet export: one file of games, one of sessions */
+function csvCell(v) { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function csvSave(name, rows) {
+  var blob = new Blob(["\ufeff" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+var SRC_NAME = { manual: "By hand", ps5: "PS5", pc: "PC", playcounter: "PlayCounter", backloggd: "Backloggd", import: "Imported file" };
+$("csvGames").addEventListener("click", function () {
+  var rows = [["Name", "Status", "Platforms", "Started", "Finished or dropped", "Time played", "Minutes played", "Sessions", "Last played", "Release date", "Added", "Notes"]];
+  games.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (g) {
+    var s = gs(g.id);
+    rows.push([g.name, F_NAME[g.status] || g.status, platsOf(g).join(", "), g.startedAt || "", g.finishedAt || "", s.mins ? fmtMins(s.mins) : "", s.mins || 0, s.n || 0, s.last || "",
+      g.released || (g.year ? String(g.year) : ""), g.addedAt > 1e11 ? ymd(new Date(g.addedAt)) : "", g.notes || ""]);
+  });
+  csvSave("hitbox-games-" + todayKey() + ".csv", rows); $("bkMsg").textContent = "Games exported (" + games.length + ").";
+});
+$("csvSess").addEventListener("click", function () {
+  var rows = [["Date", "Start", "End", "Length", "Minutes", "Game", "Platform or source", "Note"]];
+  sessions.slice().sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); }).forEach(function (s) {
+    var g = gameById(s.gameId), m = s.noTime ? "" : (s.mins || 0);
+    rows.push([s.date, s.start || "", s.start && m ? endTime(s.start, m) : "", s.noTime ? "Unknown" : fmtMins(m), m, g ? g.name : "(removed game)", SRC_NAME[s.src || "manual"] || s.src, s.note || ""]);
+  });
+  csvSave("hitbox-sessions-" + todayKey() + ".csv", rows); $("bkMsg").textContent = "Sessions exported (" + sessions.length + ").";
 });
 $("bkFile").addEventListener("change", function () {
   var f = $("bkFile").files[0]; $("bkFile").value = ""; if (!f) return;
