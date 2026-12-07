@@ -1203,8 +1203,8 @@ function statusOn(g, date) {
   if (g.status === "infinite") return "infinite";
   if ((g.status === "finished" || g.status === "dropped") && g.finishedAt === date) return g.status;
   if (g.startedAt === date) return "started"; /* the day you started a game is always blue */
-  /* "Playing" is only for games you're playing now; anything else you played is "Played" */
-  return g.status === "playing" ? "playing" : "played";
+  /* other days take the game's status now: a game you finished is green on every day you played it, a dropped one grey, and so on */
+  return /^(playing|paused|finished|dropped)$/.test(g.status) ? g.status : "played";
 }
 var CROSS_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3 2h6.5L8 4.2 9.5 6.5H3" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>', CHECK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1242,7 +1242,8 @@ function renderCal() {
     var gm = gamesByDay[k] || {}, gids = Object.keys(gm).sort(function (a, b) { return gm[b] - gm[a]; }), shown = gids.length > 3 ? 2 : gids.length;
     gids.slice(0, shown).forEach(function (gid) {
       var gg = gameById(gid) || { name: "?" }, cls = "s-" + statusOn(gg, k);
-      dots += '<span class="cs ' + cls + '" title="' + esc(gg.name + (gm[gid] ? " · " + fmtMins(gm[gid]) : "")) + '">' + (gg.cover ? '<img src="' + esc(thumb(gg.cover)) + '" alt="" loading="lazy"' + posStyle(gg) + ">" : '<span class="ci" style="background:hsl(' + hueOf(gg.name) + ' 28% 40%)">' + esc(initials(gg.name)) + "</span>") + "</span>";
+      var evt = gg.finishedAt === k && (gg.status === "finished" || gg.status === "dropped") ? (gg.startedAt === k ? " · Started and " + ST_NAME[gg.status].toLowerCase() : " · " + ST_NAME[gg.status]) : gg.startedAt === k ? " · Started" : "";
+      dots += '<span class="cs ' + cls + '" title="' + esc(gg.name + (gm[gid] ? " · " + fmtMins(gm[gid]) : "") + evt) + '">' + (gg.cover ? '<img src="' + esc(thumb(gg.cover)) + '" alt="" loading="lazy"' + posStyle(gg) + ">" : '<span class="ci" style="background:hsl(' + hueOf(gg.name) + ' 28% 40%)">' + esc(initials(gg.name)) + "</span>") + "</span>";
     });
     if (gids.length > shown) dots += '<span class="cmore">+' + (gids.length - shown) + "</span>";
     h += '<button class="cd' + (dots ? " pl" : "") + (ev[k] && ev[k].s.length ? " has-s" : "") + (ev[k] && ev[k].f.length ? " has-f" : "") + (ev[k] && ev[k].d.length ? " has-d" : "") + (k === selDay ? " sel" : "") + (k === t ? " today" : "") + (k > t ? " future" : "") + '" data-d="' + k + '" aria-pressed="' + (k === selDay) + '" aria-label="' +
@@ -1279,7 +1280,7 @@ function renderDay() {
     var when = s.noTime ? (s.start ? "From " + s.start + " · length unknown" : "Time not logged") : s.start ? s.start + "–" + endTime(s.start, s.mins) : "Time not set";
     stops.push('<div class="stop s-' + (fin ? g.status : so) + '"><div class="rail"><span class="pin"></span><span class="trail"></span></div>' +
       '<div class="ccard" style="--art:' + art(g) + '">' + coverHTML(g, "", !!g.id) +
-      '<span class="t"><b>' + esc(g.name) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : '<span class="stname">' + ST_NAME[so] + "</span>") +
+      '<span class="t"><b>' + esc(g.name) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : '<span class="stname">' + (so === "finished" || so === "dropped" ? "Played · " + ST_NAME[so].toLowerCase() + " later" : ST_NAME[so]) + "</span>") +
       "<small>" + esc(when) + srcTag(s) + "</small>" + (s.note ? '<span class="snote">' + esc(s.note) + "</span>" : "") + "</span>" +
       '<span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" +
       '<span class="acts"><button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' +
