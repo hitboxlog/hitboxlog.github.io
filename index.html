@@ -1513,6 +1513,17 @@ function ambGame(playing) {
   var withArt = playing.filter(function (g) { return g.cover; });
   return withArt.slice().sort(function (a, b) { return (mins[b.id] || 0) - (mins[a.id] || 0); })[0] || null;
 }
+/* the same glow on every status chip, from the game that best stands for that list */
+function ambFor(st, G) {
+  var list = G.filter(function (g) { return g.status === st && g.cover; }); if (!list.length) return null;
+  if (st === "playing") return ambGame(list);
+  if (st === "backlog") return list.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); })[0];
+  if (st === "wishlist") { var t0 = todayKey(); return list.slice().sort(function (a, b) { var ra = a.released && a.released >= t0 ? a.released : "9", rb = b.released && b.released >= t0 ? b.released : "9"; return ra.localeCompare(rb) || (b.addedAt || 0) - (a.addedAt || 0); })[0]; }
+  if (st === "finished" || st === "dropped") return list.slice().sort(function (a, b) { return (b.finishedAt || "").localeCompare(a.finishedAt || "") || (gs(b.id).last || "").localeCompare(gs(a.id).last || ""); })[0];
+  var cut = ymd(new Date(Date.now() - 14 * 864e5)), mins = {};
+  sessions.forEach(function (s) { if (s.date >= cut) mins[s.gameId] = (mins[s.gameId] || 0) + (s.mins || 0); });
+  return list.slice().sort(function (a, b) { return (mins[b.id] || 0) - (mins[a.id] || 0) || (gs(b.id).last || "").localeCompare(gs(a.id).last || ""); })[0];
+}
 function ambSet(g) {
   var el = $("amb"); if (!el) return; var src = g && g.cover ? thumb(g.cover) : "";
   if (!src) { el.classList.remove("on"); return; }
@@ -1610,7 +1621,7 @@ function renderLibrary() {
     $("libList").innerHTML = '<div class="home' + (right ? "" : " solo") + '"><section class="wsec" aria-label="Playing"><div class="sech s-playing"><h2>Playing</h2><span class="num muted">' + playing.length + "</span></div>" + left + "</section>" + right + "</div>" + soonHTML(G);
     return;
   }
-  ambSet(null);
+  ambSet(q ? null : ambFor(libFilter, G));
   if (SORTS[libFilter]) { $("libList").innerHTML = shelfHTML(libFilter, q); return; }
   var list = G.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (libFilter === "backlog") { $("libList").innerHTML = backlogHTML(q); return; }
