@@ -426,6 +426,8 @@ main { position: relative; isolation: isolate; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .soon .wall.pin { --cork: #5a3d4c; --dot: rgba(0,0,0,.3); box-shadow: inset 0 0 0 4px #3a2532, inset 0 2px 10px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3); } }
 .soon .tilebtn > small { color: var(--ink); font-weight: 600; }
 @media (max-width: 520px) { .soon .wall.pin { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); padding: 14px 8px 10px; gap: 16px 8px; } }
+#srAs.ask { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 10px; animation: srAsk .5s 2; }
+@keyframes srAsk { 50% { outline-color: transparent; } }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -772,8 +774,9 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 <dialog id="dlgSearch" aria-labelledby="srTitle"><div class="sheet">
   <div class="shead"><h2 id="srTitle">Add a game</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <input id="srQ" type="search" placeholder="Search for a game" aria-label="Search for a game" autocomplete="off">
-  <div id="srAs" class="seg" role="group" aria-label="Add to">
-    <button data-st="backlog" aria-pressed="true" class="s-backlog">Backlog</button><button data-st="playing" aria-pressed="false" class="s-playing">Playing</button><button data-st="wishlist" aria-pressed="false" class="s-wishlist">Wishlist</button><button data-st="finished" aria-pressed="false" class="s-finished">Finished</button>
+  <p id="srAsQ" class="muted" style="margin:2px 0 -4px;font-size:14px">What is it for?</p>
+  <div id="srAs" class="seg" role="group" aria-label="What is it for?">
+    <button data-st="playing" aria-pressed="false" class="s-playing">Playing</button><button data-st="backlog" aria-pressed="false" class="s-backlog">Up next</button><button data-st="infinite" aria-pressed="false" class="s-infinite">Infinite</button><button data-st="wishlist" aria-pressed="false" class="s-wishlist">Wishlist</button><button data-st="finished" aria-pressed="false" class="s-finished">Finished</button>
   </div>
   <p id="srMsg" class="msg" style="margin:0"></p>
   <div id="srResults" class="results"></div>
@@ -866,7 +869,7 @@ function relDay(key) {
 function endTime(start, mins) { if (!start) return ""; var p = start.split(":").map(Number), t = p[0] * 60 + p[1] + Math.round(mins); return pad(Math.floor(t / 60) % 24) + ":" + pad(t % 60); }
 
 var STATUSES = ["playing", "infinite", "paused", "backlog", "wishlist", "finished", "dropped"];
-var ST_NAME = { started: "Started", played: "Played", playing: "Playing", infinite: "Infinite", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
+var ST_NAME = { started: "Started", played: "Played", playing: "Playing", infinite: "Infinite", paused: "Paused", backlog: "Up next", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 
 /* ---------- State (var: render functions run during start-up) ---------- */
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
@@ -2061,16 +2064,23 @@ function renderGame(id) {
 }
 
 /* ---------- Search / add ---------- */
-var srMode = { kind: "add" }, srAs = "backlog", srT = null, srSeq = 0, srItems = [];
+var srMode = { kind: "add" }, srAs = "", srPend = null, srT = null, srSeq = 0, srItems = [];
 function openSearch(mode, q) {
   $("srFoot").innerHTML = artUrl ? 'Data from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a> and <a href="https://www.steamgriddb.com" target="_blank" rel="noopener">SteamGridDB</a>' : 'Data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>';
   srMode = mode; $("srTitle").textContent = mode.kind === "link" ? "Find the cover" : "Add a game";
-  $("srAs").hidden = mode.kind === "link"; $("srQ").value = q || ""; $("srResults").innerHTML = ""; $("srMsg").textContent = "";
+  $("srAs").hidden = $("srAsQ").hidden = mode.kind === "link"; srAs = ""; srPend = null; $("srAs").classList.remove("ask"); $("srAs").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+  $("srQ").value = q || ""; $("srResults").innerHTML = ""; $("srMsg").textContent = "";
   if (!$("dlgSearch").open) $("dlgSearch").showModal();
   $("srQ").focus(); if (q) doSearch();
   else if (!rawgKeyVal) $("srMsg").textContent = "Add your RAWG key in Settings to search with covers. You can still add a game by name.";
 }
-$("srAs").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (!b) return; srAs = b.dataset.st; $("srAs").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); });
+$("srAs").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (!b) return; srAs = b.dataset.st; $("srAs").classList.remove("ask"); $("srAs").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+  if (srPend) { var x = srPend; srPend = null; srAdd(x); } });
+/* every new game needs a place: if you pick a game before saying what it's for, Hitbox asks and adds it as soon as you choose */
+function srAdd(x) {
+  if (!srAs) { srPend = x; $("srMsg").textContent = "What is " + x.name + " for? Choose above."; $("srAs").classList.add("ask"); $("srAs").scrollIntoView({ block: "nearest" }); return; }
+  var ng = addGame(x, srAs); $("dlgSearch").close(); toast("Added " + ng.name + " to " + ST_NAME[srAs]);
+}
 $("srQ").addEventListener("input", function () { clearTimeout(srT); srT = setTimeout(doSearch, 350); });
 $("srQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(srT); doSearch(); } });
 function manualRow(q) { return srMode.kind === "add" && q ? '<button class="item" data-pick="manual">' + coverHTML({ name: q }) + '<span class="t"><b>Add “' + esc(q) + '”</b><small>Without a match. You can find the poster later.</small></span></button>' : ""; }
@@ -2118,7 +2128,7 @@ $("srResults").addEventListener("click", function (e) {
   }
   var dup = (x.rawgId || x.igdbId) && games.find(function (g) { return sameGame(g, x); });
   if (dup) { $("dlgSearch").close(); openGame(dup.id); return; }
-  var ng = addGame(x, srAs); $("dlgSearch").close(); toast("Added " + ng.name + " to " + ST_NAME[srAs]);
+  srAdd(x);
 });
 function addGame(x, status) {
   var g = { id: newId(), name: x.name, status: status || "backlog", addedAt: Date.now() };
