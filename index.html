@@ -1997,10 +1997,10 @@ function renderGame(id) {
     var h = Number($("gTotH").value || 0), m = Number($("gTotM").value || 0), tot = Math.round(h * 60 + m), base = s.mins - (g.extraMins > 0 ? g.extraMins : 0);
     if (!(h >= 0 && m >= 0)) { $("gTotMsg").textContent = "Enter hours and minutes."; return; }
     if (tot < base) { $("gTotMsg").textContent = "Your sessions already add up to " + fmtMins(base) + ". Edit or delete a session to go lower."; $("gTotMsg").style.color = "var(--dropped)"; return; }
-    var c = Object.assign({}, gameById(id)); if (tot > base) { c.extraMins = tot - base; c.totalSet = true; } else { delete c.extraMins; delete c.totalSet; }
+    var c = Object.assign({}, gameById(id)); if (tot > base) { c.extraMins = tot - base; c.totalSet = true; c.totalAt = todayKey(); } else { delete c.extraMins; delete c.totalSet; delete c.totalAt; }
     put("games", c); toast("Total set to " + fmtMins(tot));
   });
-  if ($("gTotReset")) $("gTotReset").addEventListener("click", function () { var c = Object.assign({}, gameById(id)); delete c.extraMins; delete c.totalSet; put("games", c); toast("Total is sessions only"); });
+  if ($("gTotReset")) $("gTotReset").addEventListener("click", function () { var c = Object.assign({}, gameById(id)); delete c.extraMins; delete c.totalSet; delete c.totalAt; put("games", c); toast("Total is sessions only"); });
   var gcv = body.querySelector(".ghero .cv"); if (gcv) { gcv.style.cursor = "pointer"; gcv.setAttribute("role", "button"); gcv.setAttribute("aria-label", "Choose poster"); gcv.addEventListener("click", function () { openPoster(id); }); }
   $("gAlias").addEventListener("change", function () {
     var c = Object.assign({}, gameById(id)); c.aliases = $("gAlias").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); put("games", c); toast("Saved");
@@ -2418,15 +2418,18 @@ function pcCommit(map, also, keep) {
   var plan = pcPlan(map, also), now = Date.now(), sUp = [], gained = {};
   plan.fill.forEach(function (f) {
     var c = Object.assign({}, f.s); c.start = f.start; c.pc = (c.pc || []).concat(f.pc); c.pcAt = now;
-    if (f.mins != null) { c.mins = f.mins; delete c.noTime; gained[c.gameId] = (gained[c.gameId] || 0) + f.mins; }
+    if (f.mins != null) { c.mins = f.mins; delete c.noTime; (gained[c.gameId] = gained[c.gameId] || []).push([c.date, f.mins]); }
     sUp.push(c);
   });
   plan.add.forEach(function (a) {
     var gid = map[a.k], r = a.r; sUp.push({ id: r.id, gameId: gid, date: r.date, start: r.start, mins: r.mins, src: r.src || "playcounter", createdAt: now });
-    gained[gid] = (gained[gid] || 0) + r.mins;
+    (gained[gid] = gained[gid] || []).push([r.date, r.mins]);
   });
   /* time already counted in a typed (or Backloggd) total is taken out of it, so the total doesn't grow twice */
-  if (keep) Object.keys(gained).forEach(function (gid) { var g = gUp[gid] || gameById(gid); if (g && g.extraMins > 0) { var c = gEdit(gid); c.extraMins = Math.max(0, g.extraMins - gained[gid]); if (!c.extraMins) { delete c.extraMins; delete c.totalSet; } } });
+  /* only play from before you typed the total can be inside it; anything after is new and adds on top */
+  if (keep) Object.keys(gained).forEach(function (gid) { var g = gUp[gid] || gameById(gid); if (!g || !(g.extraMins > 0)) return;
+    var inside = gained[gid].reduce(function (a, x) { return a + (!g.totalAt || x[0] <= g.totalAt ? x[1] : 0); }, 0); if (!inside) return;
+    var c = gEdit(gid); c.extraMins = Math.max(0, g.extraMins - inside); if (!c.extraMins) { delete c.extraMins; delete c.totalSet; delete c.totalAt; } });
   putMany("games", Object.keys(gUp).map(function (k) { return gUp[k]; }));
   if (sUp.length) putMany("sessions", sUp);
   return { add: plan.add.length, fill: plan.fill.length, newGames: newGames, added: plan.add };
@@ -2483,7 +2486,7 @@ function psnPull(manual) {
     var keepData = pcData; pcData = { p: { rows: rows }, groups: groups, keys: Object.keys(groups) };
     var seen = {}; (psn.gone || []).forEach(function (id) { seen[id] = 1; }); sessions.forEach(function (x) { seen[x.id] = 1; if (!/^(ps5|pc|playcounter)$/.test(x.src || "")) (x.pc || []).forEach(function (id) { seen[id] = 1; }); });
     psnState.pending = pend.filter(function (r) { return !seen[r.id]; });
-    var res = pcCommit(map, false, true); pcData = keepData;
+    var res = pcCommit(map, false, false); pcData = keepData;
     if (res.add || res.fill) {
       var names = {}; res.added.forEach(function (a) { var g = gameById(map[a.k]); if (g) names[g.name] = (names[g.name] || 0) + a.r.mins; });
       toast("Played: " + Object.keys(names).map(function (n) { return n + " " + fmtMins(names[n]); }).join(", ") + (res.fill ? (res.add ? " · " : "") + "times set on " + res.fill + " of yours" : ""));
