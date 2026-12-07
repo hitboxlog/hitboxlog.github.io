@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Hitbox">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 /* theme before paint: saved choice, else the system's */
 (function () { try { var t = localStorage.getItem("hb-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
@@ -28,7 +28,7 @@
   --desk: linear-gradient(180deg, #a35a3a 0%, #8a4f35 45%, #6e3c27 100%);
   --contour: rgba(74,44,29,.07); --shadow: 0 1px 0 rgba(74,44,29,.08), 0 6px 18px rgba(74,44,29,.12);
   color-scheme: light;
-  --f: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Rubik", system-ui, sans-serif; --display: "Libre Caslon Text", Georgia, serif; --sc: "Rubik", system-ui, sans-serif;
+  --f: "Oswald", "Arial Narrow", system-ui, sans-serif; --mono: "Oswald", "Arial Narrow", system-ui, sans-serif; --display: "Bungee", Impact, system-ui, sans-serif; --sc: "Oswald", "Arial Narrow", system-ui, sans-serif;
   --r: 8px; --tabh: 62px;
 }
 :root[data-theme="dark"] {
@@ -58,8 +58,8 @@ body { padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 16px); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--acc); }
-h1 { font: 400 30px/1.1 var(--display); margin: 0; }
-h2 { font: 400 21px/1.2 var(--display); margin: 0; }
+h1 { font: 400 26px/1.1 var(--display); margin: 0; letter-spacing: .01em; }
+h2 { font: 400 17px/1.2 var(--display); margin: 0; letter-spacing: .02em; }
 .muted { color: var(--muted); }
 .num { font-family: var(--f); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
 [hidden] { display: none !important; }
@@ -70,7 +70,7 @@ h2 { font: 400 21px/1.2 var(--display); margin: 0; }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: rgba(58,26,16,.5); color: #fbeee0; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .top .ib:hover { background: rgba(255,255,255,.1); }
 .top { --ink: #fbeee0; }
-.brand { display: flex; align-items: center; gap: 9px; font: 400 25px var(--display); margin-right: auto; }
+.brand { display: flex; align-items: center; gap: 9px; font: 400 21px var(--display); margin-right: auto; }
 .logo { width: 22px; height: 22px; position: relative; }
 .logo::before { content: ""; position: absolute; inset: 0;
   background: linear-gradient(var(--ink),var(--ink)) 0 0/7px 2.5px, linear-gradient(var(--ink),var(--ink)) 0 0/2.5px 7px,
@@ -125,7 +125,7 @@ main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background
 .mnav:hover { background: var(--card2); }
 .mnav:active { transform: scale(.94); }
 .rbwrap { display: flex; flex-direction: column; gap: 8px; }
-@media (max-width: 520px) { .monthnav h1 { font-size: 26px; } .mnav { width: 40px; height: 40px; } }
+@media (max-width: 520px) { .monthnav h1 { font-size: 19px; } h1 { font-size: 22px; } .mnav { width: 40px; height: 40px; } }
 .calwrap .side:hover { background: var(--card2); color: var(--ink); }
 .calwrap .side:active { transform: scale(.94); }
 .wk span { text-align: center; font: 14px var(--sc); color: var(--muted); }
@@ -300,7 +300,7 @@ div.item:hover { background: transparent; }
 .rb-ecg .rb-hit { fill: transparent; cursor: pointer; }
 .rb-ecg .rb-hit:hover { fill: color-mix(in srgb, var(--c) 14%, transparent); }
 .rb-tip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 8px 11px; display: flex; flex-direction: column; gap: 1px; max-width: 240px; box-shadow: 0 8px 22px rgba(0,0,0,.3); font-size: 13px; line-height: 1.35; }
-.rb-tip b { font: 400 16px var(--display); } .rb-tip .rt-tot { font-weight: 600; font-variant-numeric: lining-nums; } .rb-tip small { opacity: .85; font-variant-numeric: lining-nums; }
+.rb-tip b { font: 600 16px var(--f); } .rb-tip .rt-tot { font-weight: 600; font-variant-numeric: lining-nums; } .rb-tip small { opacity: .85; font-variant-numeric: lining-nums; }
 .rb-tip.pin { pointer-events: auto; }
 .rb-tip .rt-open { margin-top: 6px; border: 0; border-radius: 6px; padding: 7px 10px; font: 600 13px var(--f); background: var(--bg); color: var(--ink); cursor: pointer; }
 .rb-pick { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 3; }
@@ -365,7 +365,7 @@ textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--
 .home { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 18px; align-items: start; }
 .home.solo { grid-template-columns: 1fr; }
 .recent { display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
-.recent h3 { margin: 0; font: 400 16px var(--display); }
+.recent h3 { margin: 0; font: 400 13px/1.25 var(--display); letter-spacing: .02em; }
 .recent h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 7px; vertical-align: 2px; }
 .rf { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; border: 0; background: none; padding: 0; text-align: left; color: inherit; }
 .rfa { width: 34px; aspect-ratio: 2 / 3; border-radius: 3px; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 12px var(--display); color: #f4ead3; box-shadow: 0 0 0 1px var(--line), 0 2px 4px rgba(0,0,0,.2); border-bottom: 3px solid var(--c); }
@@ -498,7 +498,7 @@ label.f > span, div.f > span { font-weight: 500; }
 .setsec { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
 .setsec > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .setsec > summary::-webkit-details-marker { display: none; }
-.setsec > summary b { font: 400 20px var(--display); }
+.setsec > summary b { font: 400 15px var(--display); letter-spacing: .02em; }
 .setsec > summary small { grid-column: 1; color: var(--muted); font-size: 12.5px; }
 .setsec > summary::after { content: ""; grid-row: 1 / 3; grid-column: 2; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 4px 4px; }
 .setsec[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
@@ -805,7 +805,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div class="shead"><h2 id="pkTitle">Choose poster</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="pk-top"><div class="pk-prev" id="pkPrev"></div>
     <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
-      <b id="pkName" style="font:400 20px var(--display)"></b>
+      <b id="pkName" style="font:600 20px var(--f)"></b>
       <label class="f" id="pkPosWrap"><span>Move the crop</span><input id="pkPos" type="range" min="0" max="100" step="1"></label>
       <p id="pkMsg" class="msg" style="margin:0"></p>
       <button class="btn sm" id="pkMatch" style="align-self:flex-start">Wrong game? Search again</button>
@@ -1817,16 +1817,16 @@ function loadImg(src) {
 function recapDraw(L) {
   /* posters come through your poster service (it adds the permission a picture needs); straight from the image site if that fails */
   function poster(g) { if (!g.cover) return Promise.resolve(null); var u = thumb(g.cover); return (artUrl ? loadImg(artUrl + "/img?u=" + encodeURIComponent(u)) : Promise.resolve(null)).then(function (im) { return im || loadImg(u); }); }
-  var fontsReady = document.fonts && document.fonts.load ? Promise.all(['400 96px "Libre Caslon Text"', '400 30px "Rubik"', '600 30px "Rubik"']
+  var fontsReady = document.fonts && document.fonts.load ? Promise.all(['400 80px "Bungee"', '400 30px "Oswald"', '600 30px "Oswald"']
     .map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
   return Promise.all([fontsReady].concat(L.top.map(function (x) { return poster(x.g); }))).then(function (all) { var imgs = all.slice(1);
     var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
-    var bg = "#2b1d29", ink = "#f2dcc8", mut = "#b89a8e", acc = "#f0a27a", serif = '"Rubik", system-ui, sans-serif', head = '"Libre Caslon Text", Georgia, serif';
+    var bg = "#2b1d29", ink = "#f2dcc8", mut = "#b89a8e", acc = "#f0a27a", serif = '"Oswald", "Arial Narrow", sans-serif', head = '"Bungee", Impact, sans-serif';
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     var art = imgs[0]; if (art) { c.save(); c.globalAlpha = .28; c.filter = "blur(60px)"; c.drawImage(art, -100, -200, W + 200, 900); c.restore(); var gr = c.createLinearGradient(0, 300, 0, 800); gr.addColorStop(0, "rgba(43,29,41,0)"); gr.addColorStop(1, bg); c.fillStyle = gr; c.fillRect(0, 0, W, 800); }
     c.fillStyle = acc; c.font = "600 30px " + serif; c.fillText("HITBOX", 80, 110);
     var R = L.R, title = R.word === "all time" ? "All time" : R.word === "year" ? "Your " + R.title : R.word === "month" ? "Your " + R.title.split(" ")[0] : "Your week";
-    c.fillStyle = ink; c.font = "400 96px " + head; c.fillText(title, 76, 230);
+    c.fillStyle = acc; c.font = "400 " + (title.length > 12 ? 64 : 80) + "px " + head; c.fillText(title.toUpperCase(), 76, 220);
     c.fillStyle = mut; c.font = "400 34px " + serif; c.fillText(R.word === "month" || R.word === "week" ? R.title : R.word === "year" ? "A year of play" : "Everything in Hitbox", 80, 285);
     var stats = [[fmtMins(L.tot), "played"], [String(L.days), L.days === 1 ? "day played" : "days played"], [String(L.games), L.games === 1 ? "game" : "games"], [String(L.fin), "finished"]];
     stats.forEach(function (s, i) { var x = 80 + (i % 2) * 470, y = 390 + Math.floor(i / 2) * 150; c.fillStyle = ink; c.font = "600 72px " + serif; c.fillText(s[0], x, y); c.fillStyle = mut; c.font = "400 32px " + serif; c.fillText(s[1], x, y + 46); });
