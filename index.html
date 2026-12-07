@@ -928,16 +928,52 @@ function thumb(url) {
 function hueOf(s) { return hash32(String(s || ""), 7) % 360; }
 function initials(n) { var w = String(n || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
 function posStyle(g) { return g && g.coverPos != null ? ' style="object-position:' + Number(g.coverPos) + '% 50%"' : ""; }
-function imgHTML(g) { return '<img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"' + posStyle(g) + ">"; }
+/* the browser picks the small or large copy from the poster's real size on screen, so a poster you make bigger by widening the window loads the sharper copy instead of being stretched */
+function srcsetOf(url) {
+  var u = String(url || "");
+  if (/\/t_cover_big(_2x)?\//.test(u)) { var b = function (s) { return u.replace(/\/t_cover_big(_2x)?\//, "/" + s + "/"); }; return b("t_cover_small_2x") + " 180w, " + b("t_cover_big") + " 264w, " + b("t_cover_big_2x") + " 528w"; }
+  if (/\/library_600x900(_2x)?\.jpg/.test(u)) return u.replace(/library_600x900(_2x)?\.jpg/, "library_600x900.jpg") + " 600w, " + u.replace(/library_600x900(_2x)?\.jpg/, "library_600x900_2x.jpg") + " 1200w";
+  return "";
+}
+function imgAttrs(url) { var ss = srcsetOf(url); return 'src="' + esc(thumb(url)) + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="auto, 220px"' : "") + ' alt="" loading="lazy"'; }
+function imgHTML(g) { return "<img " + imgAttrs(g.cover) + posStyle(g) + ">"; }
 function coverHTML(g, cls, link) {
   var a = link && g && g.id ? ' data-game="' + esc(g.id) + '" role="button" tabindex="0" aria-label="' + esc(g.name) + ' details"' : "";
   if (g && g.cover) return '<span class="cv ' + (cls || "") + '"' + a + ">" + imgHTML(g) + "</span>";
   return '<span class="cv ' + (cls || "") + '" style="background:hsl(' + hueOf(g && g.name) + ' 28% 40%)"' + (a || ' aria-hidden="true"') + ">" + esc(initials(g && g.name)) + "</span>";
 }
 function artHTML(g) {
-  if (g.cover) return '<span class="art"><img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy"></span>';
+  if (g.cover) return '<span class="art"><img ' + imgAttrs(g.cover) + "></span>";
   return '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)" aria-hidden="true">' + esc(initials(g.name)) + "</span>";
 }
+
+/* Big posters shrunk a lot by the browser look grainy (Steam only has 600px-wide ones). When a poster is shown at well under its real size,
+   Hitbox makes a smooth copy at the size it's shown, through the poster service, and swaps it in. Redone when the window changes size. */
+var crispCache = {}, crispBusy = {};
+function crispen(img) {
+  if (!artUrl || !img.isConnected) return;
+  var orig = img.dataset.orig || img.currentSrc || img.src; if (!orig || /^(blob|data):/.test(orig)) return;
+  /* the real width of the file (with srcset the browser reports a scaled width, so ask a fresh copy from the cache) */
+  if (!img.dataset.nat) { var pr = new Image(); pr.onload = function () { img.dataset.nat = pr.naturalWidth; img.dataset.orig = orig; crispen(img); }; pr.src = orig; return; }
+  var nat = Number(img.dataset.nat), w = img.getBoundingClientRect().width; if (!nat || !w) return;
+  var dpr = window.devicePixelRatio || 1, target = Math.min(nat, Math.ceil(w * dpr * 1.25 / 32) * 32);
+  img.dataset.orig = orig; img.dataset.nat = nat;
+  if (nat < target * 1.6) { if (img.dataset.crisp) { delete img.dataset.crisp; img.src = orig; } return; }
+  var key = orig + "|" + target; if (img.dataset.crisp === key) return;
+  /* a fresh element, so the browser forgets the srcset scaling of the old one */
+  function use(u) { if (!img.isConnected) return; var n = img.cloneNode(false); n.removeAttribute("srcset"); n.removeAttribute("sizes"); n.removeAttribute("loading"); n.dataset.crisp = key; n.src = u; img.replaceWith(n); img = n; }
+  if (crispCache[key]) return use(crispCache[key]);
+  (crispBusy[key] = crispBusy[key] || loadImg(artUrl + "/img?u=" + encodeURIComponent(orig)).then(function (im) {
+    if (!im) return null;
+    var cw = im.naturalWidth, ch = im.naturalHeight, src = im;
+    while (cw / 2 >= target) { var c1 = document.createElement("canvas"); c1.width = Math.round(cw / 2); c1.height = Math.round(ch / 2); var x1 = c1.getContext("2d"); x1.imageSmoothingQuality = "high"; x1.drawImage(src, 0, 0, c1.width, c1.height); src = c1; cw = c1.width; ch = c1.height; }
+    var cv = document.createElement("canvas"); cv.width = target; cv.height = Math.round(ch * target / cw); var cx = cv.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(src, 0, 0, cv.width, cv.height);
+    return new Promise(function (res) { try { cv.toBlob(function (b) { res(b ? (crispCache[key] = URL.createObjectURL(b)) : null); }, "image/jpeg", .9); } catch (e) { res(null); } });
+  })).then(function (u) { if (u) use(u); });
+}
+document.addEventListener("load", function (e) { var im = e.target; if (im.tagName === "IMG" && im.closest(".art, .cv") && !/^(blob|data):/.test(im.src)) crispen(im); }, true);
+var crispT = null;
+window.addEventListener("resize", function () { clearTimeout(crispT); crispT = setTimeout(function () { document.querySelectorAll(".art img[data-orig], .cv img[data-orig]").forEach(crispen); }, 250); });
 
 /* ---------- Toast ---------- */
 var toastT = null;
