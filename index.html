@@ -199,6 +199,8 @@ button.ccard { cursor: pointer; width: 100%; grid-template-columns: 38px minmax(
 .ccard .tags { display: flex; gap: 8px; flex-wrap: wrap; }
 .ccard .evtag { color: #fff; font-size: 12.5px; }
 .ccard .evtag .evk { color: color-mix(in srgb, var(--c) 40%, #fff); }
+/* a tag keeps its own colour (Started is always blue), whatever the card's status colour is */
+.evtag.ev-s { --c: var(--started); } .evtag.ev-f { --c: var(--finished); } .evtag.ev-d { --c: var(--dropped); }
 .ccard .snote { color: rgba(255,255,255,.8); }
 .ccard .num { font-size: 17px; font-variant-numeric: lining-nums; }
 .ccard .acts { display: flex; gap: 6px; align-items: center; }
