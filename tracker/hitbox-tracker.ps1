@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall)
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.07.4'
+$TrackerVersion = '2026.12.07.5'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -514,9 +514,15 @@ function Tick {
       if ($s -and $s.sinceInput -gt 0) { $s.active -= $s.sinceInput; $s.end = $s.end.AddSeconds(-$s.sinceInput); $s.lastActive = $s.end; $s.sinceInput = 0.0 }
       $script:status = 'Idle: ' + (Get-GameName $fgPath) + ' (not counting)'
     }
-  } elseif ($script:paused) { $script:status = 'Paused' }
-  elseif ($locked) { $script:status = 'Screen locked (not counting)' }
-  else { $script:status = $(if ($script:open.Count) { 'Game not in front (not counting)' } else { 'Waiting for a game' }) }
+  } else {
+    # name the game it's holding a session for, so a quick Alt+Tab shows what's being counted
+    $last = @($script:open.Values | Where-Object { -not $_.exited } | Sort-Object { $_.lastActive } -Descending | Select-Object -First 1)
+    $held = $(if ($last.Count) { $last[0].title + ' (' + (Fmt $last[0].active) + ' so far)' } else { $null })
+    if ($script:paused) { $script:status = 'Paused' + $(if ($held) { ': ' + $held } else { '' }) }
+    elseif ($locked) { $script:status = $(if ($held) { $held + ', on hold (screen locked)' } else { 'Screen locked (not counting)' }) }
+    elseif ($held) { $script:status = $held + ', on hold (not in front)' }
+    else { $script:status = 'Waiting for a game' }
+  }
 
   # close sessions: game closed for 10 minutes (so a quick restart stays one session), or a break over 15 minutes
   foreach ($s in @($script:open.Values)) {
