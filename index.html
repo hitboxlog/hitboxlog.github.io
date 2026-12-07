@@ -157,8 +157,7 @@ button.cd:active { transform: translateY(1px); box-shadow: var(--ring), 0 1px 0 
 .cd .covs { position: absolute; inset: 3px 3px 3px; border-radius: 5px; overflow: hidden; display: flex; gap: 1px; background: var(--base); }
 .cd .cs { position: relative; flex: 1 1 0; min-width: 0; display: block; border-bottom: 4px solid var(--c); }
 .cd .cs img { width: 100%; height: 100%; object-fit: cover; display: block; filter: sepia(.15) saturate(.92); }
-/* posters get their own layer, where the browser shrinks images smoothly (it already did this while hovering, which is why hover looked smoother) */
-.art img, .cv img, .cd .cs img { will-change: transform; }
+
 .cd .cs .ci { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: #f4ead3; font: 13px var(--display); overflow: hidden; }
 .cd .cmore { flex: 0 0 auto; min-width: 22%; display: flex; align-items: center; justify-content: center; font: 600 11px var(--f); color: var(--ink); background: linear-gradient(var(--face-a), var(--face-b)); }
 .cd.pl .dn { position: absolute; top: 5px; left: 5px; z-index: 1; font-size: 12px; line-height: 1; padding: 2px 4px; border-radius: 4px; background: color-mix(in srgb, var(--face-a) 88%, transparent); }
@@ -247,15 +246,15 @@ button.ccard { cursor: pointer; width: 100%; grid-template-columns: 38px minmax(
 .tile .art, .cv.lg, .pk-prev { --edge: var(--poster-edge); transform-style: preserve-3d;
   transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1));
   box-shadow: calc(3px + var(--mx, 0) * -4px) calc(3px + var(--my, 0) * -4px) 0 var(--edge), 0 8px 18px rgba(43,31,18,.18); }
-.tile .art::before, .cv.lg::before, .pk-prev::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; mix-blend-mode: soft-light;
-  background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%);
+.tile .art::before, .cv.lg::before, .pk-prev::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.22) 48%, rgba(255,255,255,.05) 56%, transparent 70%);
   opacity: calc(.2 + (var(--mx, 0) * var(--mx, 0) + var(--my, 0) * var(--my, 0)) * .7); }
 .cv.lg { position: relative; }
 .cv[data-game] { cursor: pointer; }
 .cv[data-game]:hover { box-shadow: 0 0 0 2px var(--acc); }
 div.item:hover { background: transparent; }
 .item .btn.sm { flex: 0 0 auto; }
-.tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; will-change: transform; }
+.tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; }
 @media (prefers-reduced-motion: no-preference) { .tile .art, .cv.lg, .pk-prev { transition: transform .3s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s; } }
 .ghero { align-items: flex-end; }
 
