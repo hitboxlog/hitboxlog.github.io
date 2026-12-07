@@ -1,6 +1,6 @@
 /* Hitbox offline support.
    The app shell is cached so it opens without signal; your log itself is kept offline by Firebase. */
-const VERSION = "hitbox-v4";
+const VERSION = "hitbox-v5";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`, COVERS = `${VERSION}-covers`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon-32.png"];
 const MAX_COVERS = 400;

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Hitbox">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Spectral:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 /* theme before paint: saved choice, else the system's */
 (function () { try { var t = localStorage.getItem("hb-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
@@ -28,7 +28,7 @@
   --desk: linear-gradient(180deg, #a35a3a 0%, #8a4f35 45%, #6e3c27 100%);
   --contour: rgba(74,44,29,.07); --shadow: 0 1px 0 rgba(74,44,29,.08), 0 6px 18px rgba(74,44,29,.12);
   color-scheme: light;
-  --f: "Spectral", Georgia, "Times New Roman", serif; --mono: "Spectral", Georgia, serif; --display: "IM Fell English", Georgia, serif; --sc: "IM Fell English SC", Georgia, serif;
+  --f: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Rubik", system-ui, sans-serif; --display: "Libre Caslon Text", Georgia, serif; --sc: "Rubik", system-ui, sans-serif;
   --r: 8px; --tabh: 62px;
 }
 :root[data-theme="dark"] {
@@ -471,7 +471,7 @@ main { position: relative; isolation: isolate; }
 #libChips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 #libChips button { display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; padding: 6px 6px; }
 #libChips button.zero:not([aria-pressed="true"]) { opacity: .5; }
-@media (max-width: 520px) { #libChips { gap: 5px; } #libChips button { font-size: 13.5px; padding: 6px 3px; } #libChips button::before { margin-right: 4px; width: 7px; height: 7px; } #libChips .n { margin-left: 3px; } }
+@media (max-width: 520px) { #libChips { gap: 5px; } #libChips button { font-size: 12.5px; padding: 6px 3px; letter-spacing: -.01em; } #libChips button::before { margin-right: 4px; width: 7px; height: 7px; } #libChips .n { margin-left: 3px; } }
 #libChips::-webkit-scrollbar { display: none; }
 .chips button { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font: 15px var(--sc); background: var(--card); color: var(--muted); }
 .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
@@ -1817,14 +1817,16 @@ function loadImg(src) {
 function recapDraw(L) {
   /* posters come through your poster service (it adds the permission a picture needs); straight from the image site if that fails */
   function poster(g) { if (!g.cover) return Promise.resolve(null); var u = thumb(g.cover); return (artUrl ? loadImg(artUrl + "/img?u=" + encodeURIComponent(u)) : Promise.resolve(null)).then(function (im) { return im || loadImg(u); }); }
-  return Promise.all(L.top.map(function (x) { return poster(x.g); })).then(function (imgs) {
+  var fontsReady = document.fonts && document.fonts.load ? Promise.all(['400 96px "Libre Caslon Text"', '400 30px "Rubik"', '600 30px "Rubik"']
+    .map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
+  return Promise.all([fontsReady].concat(L.top.map(function (x) { return poster(x.g); }))).then(function (all) { var imgs = all.slice(1);
     var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
-    var bg = "#2b1d29", ink = "#f2dcc8", mut = "#b89a8e", acc = "#f0a27a", serif = 'Georgia, "Times New Roman", serif';
+    var bg = "#2b1d29", ink = "#f2dcc8", mut = "#b89a8e", acc = "#f0a27a", serif = '"Rubik", system-ui, sans-serif', head = '"Libre Caslon Text", Georgia, serif';
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     var art = imgs[0]; if (art) { c.save(); c.globalAlpha = .28; c.filter = "blur(60px)"; c.drawImage(art, -100, -200, W + 200, 900); c.restore(); var gr = c.createLinearGradient(0, 300, 0, 800); gr.addColorStop(0, "rgba(43,29,41,0)"); gr.addColorStop(1, bg); c.fillStyle = gr; c.fillRect(0, 0, W, 800); }
     c.fillStyle = acc; c.font = "600 30px " + serif; c.fillText("HITBOX", 80, 110);
     var R = L.R, title = R.word === "all time" ? "All time" : R.word === "year" ? "Your " + R.title : R.word === "month" ? "Your " + R.title.split(" ")[0] : "Your week";
-    c.fillStyle = ink; c.font = "400 104px " + serif; c.fillText(title, 76, 230);
+    c.fillStyle = ink; c.font = "400 96px " + head; c.fillText(title, 76, 230);
     c.fillStyle = mut; c.font = "400 34px " + serif; c.fillText(R.word === "month" || R.word === "week" ? R.title : R.word === "year" ? "A year of play" : "Everything in Hitbox", 80, 285);
     var stats = [[fmtMins(L.tot), "played"], [String(L.days), L.days === 1 ? "day played" : "days played"], [String(L.games), L.games === 1 ? "game" : "games"], [String(L.fin), "finished"]];
     stats.forEach(function (s, i) { var x = 80 + (i % 2) * 470, y = 390 + Math.floor(i / 2) * 150; c.fillStyle = ink; c.font = "600 72px " + serif; c.fillText(s[0], x, y); c.fillStyle = mut; c.font = "400 32px " + serif; c.fillText(s[1], x, y + 46); });
