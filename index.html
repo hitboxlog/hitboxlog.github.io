@@ -367,6 +367,32 @@ textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--
 .rf small { display: block; font-size: 11.5px; color: var(--muted); }
 .recent .btn { align-self: flex-start; }
 @media (max-width: 520px) { .home { grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; } .recent { padding-left: 10px; } .rf { grid-template-columns: 30px minmax(0, 1fr); gap: 6px; } .rfa { width: 30px; } .rf b { font-size: 11.5px; } .home .wall.big { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 8px; } .home .wall.big .tile b { font-size: 13.5px; } }
+/* home: ambient colour from the game you're playing most, and a pinboard for the posters */
+main { position: relative; isolation: isolate; }
+#amb { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .6s;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.75) 35%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.75) 35%, transparent 85%); }
+#amb img { position: absolute; left: -15%; top: -20%; width: 130%; height: 80%; object-fit: cover; filter: blur(70px) saturate(1.5); }
+#amb.on { opacity: .42; }
+:root[data-theme="dark"] #amb.on { opacity: .34; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #amb.on { opacity: .34; } }
+:root body:not([data-view="library"]) #amb.on, body:not([data-view="library"]) #amb { opacity: 0; }
+.home .wall.pin { --cork: #c79a6c; --dot: rgba(90,50,25,.22); padding: 18px 16px 14px; border-radius: 8px; gap: 22px 16px;
+  background: radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 7px 7px, radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.4px) 3px 4px / 9px 9px, var(--cork);
+  box-shadow: inset 0 0 0 4px #8a5a3b, inset 0 2px 10px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.18); }
+:root[data-theme="dark"] .home .wall.pin { --cork: #5a3d4c; --dot: rgba(0,0,0,.3); box-shadow: inset 0 0 0 4px #3a2532, inset 0 2px 10px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .home .wall.pin { --cork: #5a3d4c; --dot: rgba(0,0,0,.3); box-shadow: inset 0 0 0 4px #3a2532, inset 0 2px 10px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3); } }
+.pin .tile { --rot: -2.5deg; transform: rotate(var(--rot)); transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
+.pin .tile:nth-child(4n+2) { --rot: 2deg; } .pin .tile:nth-child(4n+3) { --rot: -1deg; } .pin .tile:nth-child(4n) { --rot: 3deg; }
+.pin .tile:hover, .pin .tile:focus-within { transform: rotate(0) translateY(-2px); z-index: 3; }
+.pin .tile::before { content: ""; position: absolute; z-index: 6; top: -8px; left: 50%; width: 46px; height: 15px; margin-left: -23px; transform: rotate(-4deg); pointer-events: none;
+  background: rgba(246,236,214,.78); box-shadow: 0 1px 2px rgba(0,0,0,.15); clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%); }
+.pin .tile:nth-child(even)::before { transform: rotate(5deg); }
+.pin .tilebtn > b, .pin .tilebtn > small { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 1px 7px; background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.pin .tilebtn > b { margin-top: 7px; padding-top: 3px; border-radius: 2px 2px 0 0; } .pin .tilebtn > small { padding-bottom: 3px; color: var(--muted); border-radius: 0 2px 2px 2px; }
+.home .recent { position: relative; border-left: 0; padding: 18px 12px 12px; background: var(--card); border-radius: 3px; transform: rotate(1.5deg); box-shadow: 0 2px 8px rgba(0,0,0,.18), 0 1px 0 rgba(0,0,0,.08); }
+.home .recent::before { content: ""; position: absolute; top: 6px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--finished); box-shadow: 0 2px 2px rgba(0,0,0,.3), inset -2px -2px 0 rgba(0,0,0,.18); }
+@media (max-width: 520px) { .home .wall.pin { padding: 14px 8px 10px; gap: 18px 8px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } .pin .tile::before { width: 34px; margin-left: -17px; height: 12px; } .home .recent { padding: 16px 8px 10px; transform: rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) { .pin .tile { transition: none; } }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -548,6 +574,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 <div id="banner" class="banner" hidden><span>Sign in to keep your log on every device.</span><button id="bannerSignIn" class="btn sm pri">Sign in with Google</button><button id="bannerLater" class="btn sm">Later</button><span id="bannerMsg" class="msg" style="flex-basis:100%"></span></div>
 
 <main>
+<div id="amb" aria-hidden="true"></div>
 <section id="view-library" class="view">
   <div class="calhead"><h1><button id="libHome" class="h1btn">Games</button></h1><span id="libCount" class="num muted"></span></div>
   <div class="searchrow"><input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games"><select id="libPlat" aria-label="Platform"></select></div>
@@ -1450,6 +1477,19 @@ function tileHTML(g, o) {
     '<button class="tmore" data-menu="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': actions">' + DOTS + "</button>" +
     (o.grip ? '<button class="grip" aria-label="Move ' + esc(g.name) + '. Arrow keys move it earlier or later.">' + GRIP + "</button>" : "") + "</div>";
 }
+/* the page glows in the colours of the game you've played most in the last two weeks */
+function ambGame(playing) {
+  var cut = ymd(new Date(Date.now() - 14 * 864e5)), mins = {};
+  sessions.forEach(function (s) { if (s.date >= cut) mins[s.gameId] = (mins[s.gameId] || 0) + (s.mins || 0); });
+  var withArt = playing.filter(function (g) { return g.cover; });
+  return withArt.slice().sort(function (a, b) { return (mins[b.id] || 0) - (mins[a.id] || 0); })[0] || null;
+}
+function ambSet(g) {
+  var el = $("amb"); if (!el) return; var src = g && g.cover ? thumb(g.cover) : "";
+  if (!src) { el.classList.remove("on"); return; }
+  if (el.dataset.src !== src) { el.dataset.src = src; el.innerHTML = '<img src="' + esc(src) + '" alt="">'; }
+  el.classList.add("on");
+}
 function byLast(a, b) { return (gs(b.id).last || "").localeCompare(gs(a.id).last || "") || (b.addedAt || 0) - (a.addedAt || 0); }
 function byFinished(a, b) { return (b.finishedAt || gs(b.id).last || "").localeCompare(a.finishedAt || gs(a.id).last || ""); }
 var wallOpen = {};
@@ -1532,7 +1572,8 @@ function renderLibrary() {
     var playing = G.filter(function (g) { return g.status === "playing"; }).sort(byLast);
     var finCut = ymd(new Date(Date.now() - 365 * 864e5));
     var fin = G.filter(function (g) { return g.status === "finished" && g.finishedAt && g.finishedAt >= finCut; }).sort(byFinished).slice(0, 5);
-    var left = playing.length ? '<div class="wall big">' + playing.map(function (g) { return tileHTML(g); }).join("") + "</div>" :
+    ambSet(ambGame(playing));
+    var left = playing.length ? '<div class="wall big pin">' + playing.map(function (g) { return tileHTML(g); }).join("") + "</div>" :
       '<div class="empty"><span>Nothing marked as playing.</span>' + (backlogList().length ? '<button class="btn sm" data-play="' + esc(backlogList()[0].id) + '">Start ' + esc(backlogList()[0].name) + "</button>" : '<button class="btn sm pri" data-act="add">Add a game</button>') + "</div>";
     var right = fin.length ? '<aside class="recent s-finished" aria-label="Recently finished"><div class="sech"><h3>Recently finished</h3></div>' + fin.map(function (g) {
       return '<button class="rf s-finished" data-game="' + esc(g.id) + '">' + (g.cover ? '<span class="rfa">' + imgHTML(g) + "</span>" : '<span class="rfa" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name)) + "</span>") + "<span><b>" + esc(g.name) + "</b><small>" + (g.finishedAt ? esc(parseYmd(g.finishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "") + "</small></span></button>";
@@ -1540,6 +1581,7 @@ function renderLibrary() {
     $("libList").innerHTML = '<div class="home' + (right ? "" : " solo") + '"><section class="wsec" aria-label="Playing"><div class="sech s-playing"><h2>Playing</h2><span class="num muted">' + playing.length + "</span></div>" + left + "</section>" + right + "</div>";
     return;
   }
+  ambSet(null);
   if (SORTS[libFilter]) { $("libList").innerHTML = shelfHTML(libFilter, q); return; }
   var list = G.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (libFilter === "backlog") { $("libList").innerHTML = backlogHTML(q); return; }
