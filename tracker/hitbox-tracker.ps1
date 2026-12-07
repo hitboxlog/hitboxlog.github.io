@@ -29,8 +29,9 @@
 #>
 param([switch]$Setup, [switch]$Uninstall)
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.07.3'
+$TrackerVersion = '2026.12.07.4'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
+$VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
 $ErrorActionPreference = 'Stop'
 $Home2 = Join-Path $env:LOCALAPPDATA 'HitboxTracker'
@@ -446,9 +447,13 @@ function Recap-Tick([DateTime]$now) {
 # ---- self-update: once a day, swap in a newer tracker from hitboxlog.github.io
 $script:lastUpdCheck = [DateTime]::MinValue
 function Update-Tick([DateTime]$now) {
-  if (($now - $script:lastUpdCheck).TotalHours -lt 24) { return }
+  if (($now - $script:lastUpdCheck).TotalMinutes -lt 10) { return }   # every 10 minutes: a tiny file, the full script only when it's newer
   $script:lastUpdCheck = $now
   try {
+    $v = (Invoke-WebRequest -Uri ($VersionUrl + '?t=' + $now.Ticks) -UseBasicParsing -TimeoutSec 15).Content
+    if ($v -is [byte[]]) { $v = [Text.Encoding]::UTF8.GetString($v) }
+    $v = ([string]$v).Trim([char]0xFEFF, ' ', "`r", "`n")
+    if ($v -match '^[\d.]+$' -and [version]$v -le [version]$TrackerVersion) { return }
     $src = (Invoke-WebRequest -Uri ($UpdateUrl + '?t=' + $now.Ticks) -UseBasicParsing -TimeoutSec 30).Content
     if ($src -is [byte[]]) { $src = [Text.Encoding]::UTF8.GetString($src) }
     $src = $src.TrimStart([char]0xFEFF)
