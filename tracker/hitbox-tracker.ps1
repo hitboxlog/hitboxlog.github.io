@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall)
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.07.1'
+$TrackerVersion = '2026.12.07.2'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +40,8 @@ $LogPath = Join-Path $Home2 'log.txt'
 $Installed = Join-Path $Home2 'hitbox-tracker.ps1'
 $Launcher = Join-Path $Home2 'start-hidden.vbs'
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Hitbox tracker.lnk'
+$StartMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Hitbox tracker.lnk'
+$IconPath = Join-Path $Home2 'hitbox.ico'
 
 function Write-Log([string]$msg) {
   try {
@@ -52,6 +54,7 @@ function Write-Log([string]$msg) {
 if ($Uninstall) {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*HitboxTracker*hitbox-tracker.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   if (Test-Path $Shortcut) { Remove-Item $Shortcut -Force }
+  if (Test-Path $StartMenu) { Remove-Item $StartMenu -Force }
   Write-Host 'Hitbox tracker removed from startup and stopped.'
   Write-Host ('Its folder (' + $Home2 + ') still holds your settings and any unsent sessions; delete it if you like.')
   return
@@ -549,6 +552,15 @@ $g = [System.Drawing.Graphics]::FromImage($bmpOff); $g.SmoothingMode = 'AntiAlia
 $g.FillEllipse((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(140, 128, 120))), 1, 1, 14, 14); $g.Dispose()
 $iconOff = [System.Drawing.Icon]::FromHandle($bmpOff.GetHicon())
 
+try {
+  if (-not (Test-Path $IconPath)) { $fs = [IO.File]::Create($IconPath); $icon.Save($fs); $fs.Close() }
+  if (-not (Test-Path $StartMenu)) {
+    $ws = New-Object -ComObject WScript.Shell
+    $lnk = $ws.CreateShortcut($StartMenu); $lnk.TargetPath = 'wscript.exe'; $lnk.Arguments = '"' + $Launcher + '"'
+    $lnk.WorkingDirectory = $Home2; $lnk.Description = 'Start the Hitbox PC tracker'; $lnk.IconLocation = $IconPath; $lnk.Save()
+    Write-Log 'added Hitbox tracker to the Start menu'
+  }
+} catch { Write-Log ('could not add the Start menu entry: ' + $_.Exception.Message) }
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Icon = $icon; $tray.Text = 'Hitbox tracker'; $tray.Visible = $true
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
