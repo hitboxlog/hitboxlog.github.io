@@ -824,6 +824,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div class="shead"><h2 id="imTitle">Import sessions</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p id="imSum" style="margin:0"></p>
   <div id="imRows"></div>
+  <label class="chk" id="imTagRow" hidden style="display:flex;gap:8px;align-items:flex-start;font-size:15px"><input type="checkbox" id="imTag" style="margin-top:4px"><span>Mark these sessions "from Backloggd" in the calendar</span></label>
   <div class="row-btns"><button id="imGo" class="btn pri">Import</button><button class="btn" data-close>Cancel</button></div>
 </div></dialog>
 
@@ -1956,7 +1957,7 @@ function renderGame(id) {
     '<div class="stats4"><button class="stat" id="gTotal" title="Type a different total"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></button><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" +
     '<div class="dates"><label class="f"><span>Started</span><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '"></label>' + (g.status === "infinite" ? '<p class="muted" style="margin:0;font-size:13px;align-self:end">Infinite: no finish line.</p>' : '<label class="f"><span>' + (g.status === "dropped" ? "Dropped" : "Finished") + '</span><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '"></label>') + '</div><p id="gDateMsg" class="msg" style="margin:-6px 0 0"></p>' +
     '<div class="totedit" id="gTotEd" hidden><span style="font-size:14px">Total time played</span><div class="hm"><input id="gTotH" type="number" min="0" inputmode="numeric" aria-label="Hours"> h <input id="gTotM" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"> m <button class="btn sm pri" id="gTotSave">Save</button>' + (g.extraMins > 0 ? '<button class="btn sm" id="gTotReset">Sessions only</button>' : "") + '</div><small class="muted" id="gTotMsg">Sessions add up to ' + fmtMins(s.mins - (g.extraMins > 0 ? g.extraMins : 0)) + '. Anything above that is kept as time not tied to a day; your sessions stay as they are.</small></div>' +
-    (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " not tied to a session" + (g.bk && !g.totalSet ? " (from Backloggd)" : "") + ".</p>" : "") +
+    (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " not tied to a session" + (g.bk && g.bkTag && !g.totalSet ? " (from Backloggd)" : "") + ".</p>" : "") +
     '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gPoster">Choose poster</button></div>' +
     '<label class="f"><span>Notes</span><textarea id="gNotes" rows="3" placeholder="Thoughts, where you left off, tips…">' + esc(g.notes || "") + "</textarea></label>" +
     '<div class="f"><span>Played on</span><div class="platpick">' + PLATS.map(function (p) { return '<button type="button" data-plat="' + esc(p) + '" aria-pressed="' + (platsOf(g).indexOf(p) >= 0) + '">' + esc(p) + "</button>"; }).join("") + "</div></div>" +
@@ -2227,7 +2228,7 @@ function showImport(p) {
       '<option value="new"' + (m ? "" : " selected") + ">Add as a new game</option><option value=\"skip\">Skip</option>" +
       opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (m && m.id === o.id ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select></div>";
   }).join("");
-  impMode = "sessions"; $("imTitle").textContent = "Import sessions"; $("imGo").textContent = "Import"; $("dlgImport").showModal();
+  impMode = "sessions"; $("imTagRow").hidden = true; $("imTitle").textContent = "Import sessions"; $("imGo").textContent = "Import"; $("dlgImport").showModal();
 }
 var impMode = "sessions";
 $("imGo").addEventListener("click", function () {
@@ -2262,7 +2263,7 @@ $("imGo").addEventListener("click", function () {
 
 
 /* ---------- Import from PlayCounter (playcounter-backup-YYYY-MM-DD.json) ---------- */
-function srcTag(s) { return s.src === "pc" ? " · PC" : s.src === "ps5" ? " · PS5" : s.src === "playcounter" ? " · PlayCounter" : s.pcAt ? " · times from PlayCounter" : s.src === "import" ? " · imported" : s.src === "backloggd" ? " · from Backloggd" : ""; }
+function srcTag(s) { return s.src === "pc" ? " · PC" : s.src === "ps5" ? " · PS5" : s.src === "playcounter" ? " · PlayCounter" : s.pcAt ? " · times from PlayCounter" : s.src === "import" ? " · imported" : s.src === "backloggd" ? (s.bkTag ? " · from Backloggd" : "") : ""; }
 function isPlayCounter(j) { return !!(j && typeof j === "object" && !Array.isArray(j) && (j.format === "playcounter-backup" || j.app === "PlayCounter") && j.data && Array.isArray(j.data.sessions)); }
 function hhmm(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
 function minOf(t) { var p = String(t || "").split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); }
@@ -2314,7 +2315,7 @@ function showPcRows(p, title, srcName) {
   }).join("") +
     '<label class="imp-opt"><input type="checkbox" id="pcAlso"><span>Also add PlayCounter sessions on days you logged by hand when the lengths don\'t match <small class="muted">(off: your day stays exactly as you logged it)</small></span></label>' +
     '<label class="imp-opt"><input type="checkbox" id="pcKeep" checked><span>Keep typed totals: new PlayCounter time counts inside time you already typed as a total, so it isn\'t counted twice</span></label>';
-  impMode = "playcounter"; $("imTitle").textContent = title; $("imGo").textContent = "Import";
+  impMode = "playcounter"; $("imTagRow").hidden = true; $("imTitle").textContent = title; $("imGo").textContent = "Import";
   pcPreview(); $("dlgImport").showModal();
 }
 function pcMap() { var map = {}; $("imRows").querySelectorAll("select[data-k]").forEach(function (sel) { map[sel.dataset.k] = sel.value; }); return map; }
@@ -2656,7 +2657,7 @@ function showBackloggd(arr) {
     '<div class="item"><span class="t"><b>Sessions</b><small>' + timed.length + " with times, " + days + " played days without a time</small></span></div>" +
     (extra ? '<div class="item"><span class="t"><b>Time before Hitbox</b><small>' + extra + (extra === 1 ? " game gets" : " games get") + " hours you logged on Backloggd</small></span></div>" : "") +
     '</div><p class="muted" style="font-size:13px;margin:10px 0 0">Ratings, likes, reviews and platforms are saved with each game but not shown. After the import, Hitbox looks up covers on RAWG.</p>';
-  impMode = "backloggd"; $("imTitle").textContent = "Import from Backloggd"; $("imGo").textContent = "Import " + bkData.games.length + " games";
+  impMode = "backloggd"; $("imTagRow").hidden = false; $("imTag").checked = false; $("imTitle").textContent = "Import from Backloggd"; $("imGo").textContent = "Import " + bkData.games.length + " games";
   $("dlgImport").showModal();
 }
 function applyBackloggd() {
@@ -2675,6 +2676,7 @@ function applyBackloggd() {
   newG.forEach(function (g) { if (g.status === "backlog") g.order += maxOrder; });
   var haveS = {}; sessions.forEach(function (s) { haveS[s.id] = 1; });
   var newS = bkData.sessions.filter(function (s) { return !haveS[s.id] && (have[s.gameId] || remap[s.gameId] || newG.some(function (g) { return g.id === s.gameId; })); }).map(function (s) { var c = Object.assign({}, s); if (remap[c.gameId]) c.gameId = remap[c.gameId]; return c; });
+  if ($("imTag").checked) { newS.forEach(function (s) { s.bkTag = 1; }); newG.concat(upd).forEach(function (g) { g.bkTag = 1; }); } /* only if you asked for the label */
   putMany("games", newG.concat(upd)); putMany("sessions", newS);
   $("dlgImport").close(); bkData = null;
   var msg = "Imported " + newG.length + " game" + (newG.length === 1 ? "" : "s") + (upd.length ? ", added Backloggd history to " + upd.length : "") + " and " + newS.length + " session" + (newS.length === 1 ? "" : "s") + ".";
