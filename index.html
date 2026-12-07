@@ -1809,7 +1809,9 @@ function loadImg(src) {
     im.onload = function () { clearTimeout(t); res(im); }; im.onerror = function () { clearTimeout(t); res(null); }; im.src = src; });
 }
 function recapDraw(L) {
-  return Promise.all(L.top.map(function (x) { return loadImg(x.g.cover ? thumb(x.g.cover) : ""); })).then(function (imgs) {
+  /* posters come through your poster service (it adds the permission a picture needs); straight from the image site if that fails */
+  function poster(g) { if (!g.cover) return Promise.resolve(null); var u = thumb(g.cover); return (artUrl ? loadImg(artUrl + "/img?u=" + encodeURIComponent(u)) : Promise.resolve(null)).then(function (im) { return im || loadImg(u); }); }
+  return Promise.all(L.top.map(function (x) { return poster(x.g); })).then(function (imgs) {
     var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
     var bg = "#2b1d29", ink = "#f2dcc8", mut = "#b89a8e", acc = "#f0a27a", serif = 'Georgia, "Times New Roman", serif';
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
@@ -1830,7 +1832,6 @@ function recapDraw(L) {
       c.fillStyle = "rgba(242,220,200,.12)"; c.fillRect(172, y + 62, 620, 14); c.fillStyle = acc; c.fillRect(172, y + 62, Math.max(8, 620 * x.v / max), 14);
       c.fillStyle = mut; c.font = "400 30px " + serif; c.textAlign = "right"; c.fillText(fmtMins(x.v), W - 80, y + 76); c.textAlign = "left";
     });
-    c.fillStyle = mut; c.font = "400 26px " + serif; c.fillText("hitboxlog.github.io", 80, H - 60);
     return cv;
   });
 }

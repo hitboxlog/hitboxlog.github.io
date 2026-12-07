@@ -112,6 +112,15 @@ export default {
     const cors = { "Access-Control-Allow-Origin": allow, "Access-Control-Allow-Methods": "GET, OPTIONS", "Vary": "Origin" };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (origin && !ORIGINS.includes(origin)) return new Response(JSON.stringify({ error: "Not allowed" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+    if (url.pathname.replace(/\/+$/, "") === "/img") {
+      /* posters for Hitbox's share picture: a canvas can only use images served with CORS, so they come through here */
+      let u; try { u = new URL(url.searchParams.get("u") || ""); } catch (e) { u = null; }
+      if (!u || u.protocol !== "https:" || !/(^|\.)(igdb\.com|steamstatic\.com|steamgriddb\.com|rawg\.io|akamaihd\.net)$/.test(u.hostname)) return new Response("Not allowed", { status: 400, headers: cors });
+      const r = await fetch(u.toString(), { cf: { cacheEverything: true, cacheTtl: 604800 } });
+      const type = r.headers.get("Content-Type") || "";
+      if (!r.ok || !/^image\//.test(type)) return new Response("Not found", { status: 404, headers: cors });
+      return new Response(r.body, { headers: { ...cors, "Content-Type": type, "Cache-Control": "public, max-age=604800" } });
+    }
     try {
       const body = await handle(url, env);
       return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } });
