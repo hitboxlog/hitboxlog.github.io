@@ -393,6 +393,14 @@ main { position: relative; isolation: isolate; }
 .home .recent::before { content: ""; position: absolute; top: 6px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--finished); box-shadow: 0 2px 2px rgba(0,0,0,.3), inset -2px -2px 0 rgba(0,0,0,.18); }
 @media (max-width: 520px) { .home .wall.pin { padding: 14px 8px 10px; gap: 18px 8px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } .pin .tile::before { width: 34px; margin-left: -17px; height: 12px; } .home .recent { padding: 16px 8px 10px; transform: rotate(1deg); } }
 @media (prefers-reduced-motion: reduce) { .pin .tile { transition: none; } }
+.soon { margin-top: 22px; }
+.soon .wall.pin { --cork: #c79a6c; --dot: rgba(90,50,25,.22); padding: 16px 14px 12px; border-radius: 8px; gap: 20px 14px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  background: radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 7px 7px, radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.4px) 3px 4px / 9px 9px, var(--cork);
+  box-shadow: inset 0 0 0 4px #8a5a3b, inset 0 2px 10px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.18); }
+:root[data-theme="dark"] .soon .wall.pin { --cork: #5a3d4c; --dot: rgba(0,0,0,.3); box-shadow: inset 0 0 0 4px #3a2532, inset 0 2px 10px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .soon .wall.pin { --cork: #5a3d4c; --dot: rgba(0,0,0,.3); box-shadow: inset 0 0 0 4px #3a2532, inset 0 2px 10px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3); } }
+.soon .tilebtn > small { color: var(--ink); font-weight: 600; }
+@media (max-width: 520px) { .soon .wall.pin { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); padding: 14px 8px 10px; gap: 16px 8px; } }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -1477,6 +1485,27 @@ function tileHTML(g, o) {
     '<button class="tmore" data-menu="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': actions">' + DOTS + "</button>" +
     (o.grip ? '<button class="grip" aria-label="Move ' + esc(g.name) + '. Arrow keys move it earlier or later.">' + GRIP + "</button>" : "") + "</div>";
 }
+/* wishlist games with a release date ahead (or out in the last two weeks), soonest first */
+function soonWhen(rel) {
+  var today = todayKey();
+  if (/^\d{4}$/.test(rel)) return rel;
+  var d = Math.round((parseYmd(rel) - parseYmd(today)) / 864e5);
+  if (d < 0) return "Out now"; if (d === 0) return "Out today"; if (d === 1) return "Tomorrow";
+  if (d < 14) return "in " + d + " days"; if (d < 56) return "in " + Math.round(d / 7) + " weeks";
+  var dt = parseYmd(rel); return /-12-31$/.test(rel) ? String(dt.getFullYear()) : dt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: dt.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+}
+function soonHTML(G) {
+  var today = todayKey(), back = ymd(new Date(Date.now() - 14 * 864e5)), yr = String(new Date().getFullYear());
+  var list = G.filter(function (g) {
+    if (g.status !== "wishlist") return false;
+    var r = g.released || (g.year && String(g.year) > yr ? String(g.year) : "");
+    return r && (r.length === 4 ? r > yr : r >= back);
+  }).map(function (g) { var r = g.released || String(g.year); return { g: g, r: r.length === 4 ? r + "-12-31" : r, show: r }; })
+    .sort(function (a, b) { return a.r.localeCompare(b.r); }).slice(0, 8);
+  if (!list.length) return "";
+  return '<section class="wsec soon" aria-label="Coming out"><div class="sech s-wishlist"><h2>Coming out</h2><span class="num muted">' + list.length + "</span></div>" +
+    '<div class="wall pin soonwall">' + list.map(function (x) { return tileHTML(x.g, { sub: soonWhen(x.show) }); }).join("") + "</div></section>";
+}
 /* the page glows in the colours of the game you've played most in the last two weeks */
 function ambGame(playing) {
   var cut = ymd(new Date(Date.now() - 14 * 864e5)), mins = {};
@@ -1578,7 +1607,7 @@ function renderLibrary() {
     var right = fin.length ? '<aside class="recent s-finished" aria-label="Recently finished"><div class="sech"><h3>Recently finished</h3></div>' + fin.map(function (g) {
       return '<button class="rf s-finished" data-game="' + esc(g.id) + '">' + (g.cover ? '<span class="rfa">' + imgHTML(g) + "</span>" : '<span class="rfa" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name)) + "</span>") + "<span><b>" + esc(g.name) + "</b><small>" + (g.finishedAt ? esc(parseYmd(g.finishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "") + "</small></span></button>";
     }).join("") + '<button class="btn sm" data-f="finished">All finished</button></aside>' : "";
-    $("libList").innerHTML = '<div class="home' + (right ? "" : " solo") + '"><section class="wsec" aria-label="Playing"><div class="sech s-playing"><h2>Playing</h2><span class="num muted">' + playing.length + "</span></div>" + left + "</section>" + right + "</div>";
+    $("libList").innerHTML = '<div class="home' + (right ? "" : " solo") + '"><section class="wsec" aria-label="Playing"><div class="sech s-playing"><h2>Playing</h2><span class="num muted">' + playing.length + "</span></div>" + left + "</section>" + right + "</div>" + soonHTML(G);
     return;
   }
   ambSet(null);
@@ -2546,7 +2575,10 @@ $("artAll").addEventListener("click", function () { if (!artUrl) { $("coverMsg")
 var igdbRun = false;
 function relFill() {
   if (!artUrl || relFill.busy) return;
-  var todo = games.filter(function (g) { return g.igdbId && !g.released && !g.relTried; }).slice(0, 200); if (!todo.length) return;
+  var chk = lsGet("hb-relchk", {}), today = todayKey(), wk = Date.now() - 7 * 864e5;
+  function soonOpen(g) { return g.status === "wishlist" && (!g.released || g.released >= today) && (chk[g.id] || 0) < wk; }
+  var todo = games.filter(function (g) { return g.igdbId && ((!g.released && !g.relTried) || soonOpen(g)); }).slice(0, 200); if (!todo.length) return;
+  todo.forEach(function (g) { chk[g.id] = Date.now(); }); lsSet("hb-relchk", chk);
   relFill.busy = true; var out = [];
   var chunks = []; for (var i = 0; i < todo.length; i += 40) chunks.push(todo.slice(i, i + 40));
   (function next() {
@@ -2555,7 +2587,7 @@ function relFill() {
     fetch(artUrl + "/games?ids=" + ch.map(function (g) { return g.igdbId; }).join(",")).then(function (r) { return r.ok ? r.json() : { results: [] }; }).then(function (j) {
       var by = {}; (j.results || j.games || []).forEach(function (x) { by[x.id] = x; });
       if (!(j.results || j.games || []).some(function (x) { return "released" in x; })) { chunks = []; return; } /* old worker without dates: try again another time */
-      ch.forEach(function (g) { var x = by[g.igdbId], c = Object.assign({}, gameById(g.id) || g); c.relTried = 1; if (x && x.released) c.released = x.released; out.push(c); });
+      ch.forEach(function (g) { var x = by[g.igdbId], c = Object.assign({}, gameById(g.id) || g), was = c.released, tried = c.relTried; c.relTried = 1; if (x && x.released) c.released = x.released; if (c.released !== was || !tried) out.push(c); });
     }).catch(function () { chunks = []; }).then(next);
   })();
 }
