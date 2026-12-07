@@ -718,7 +718,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
       <div class="sub">
         <h3>Poster service <span class="tag">IGDB + SteamGridDB</span></h3>
         <p>The address of your Cloudflare relay. With it, search uses IGDB and the poster picker shows real box art and community posters.</p>
-        <label class="f"><span>Relay address</span><input id="artUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://hitbox-art.yourname.workers.dev"></label>
+        <label class="f"><span>Relay address</span><input id="artUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Built in (leave empty)"></label>
         <div class="row-btns"><button id="artSave" class="btn pri">Save and test</button></div>
         <p id="artMsg" class="msg"></p>
       </div>
@@ -868,7 +868,9 @@ var ST_NAME = { started: "Started", played: "Played", playing: "Playing", infini
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
 var settings = lsGet("hb-settings", { weekStart: 0 });
 var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; } catch (e) {}
-var artUrl = ""; try { artUrl = localStorage.getItem("hb-art") || ""; } catch (e) {}
+/* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
+var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
+var artUrl = ART_DEFAULT; try { artUrl = localStorage.getItem("hb-art") || ART_DEFAULT; } catch (e) {}
 var view = "library", calY = new Date().getFullYear(), calM = new Date().getMonth(), selDay = todayKey();
 /* the calendar opens where you left it (for this browser session) */
 (function () { try { var c = JSON.parse(sessionStorage.getItem("hb-calpos") || "null"); if (c && c.y > 1990 && c.m >= 0 && c.m < 12) { calY = c.y; calM = c.m; if (/^\d{4}-\d{2}-\d{2}$/.test(c.d || "")) selDay = c.d; } } catch (e) {} })();
@@ -1093,7 +1095,7 @@ function attachCloud(user) {
     if (x.rawgKey && x.rawgKey !== rawgKeyVal) setRawgKey(x.rawgKey, false);
     else if (!x.rawgKey && rawgKeyVal) cloud.settings.set({ rawgKey: rawgKeyVal }, { merge: true }).catch(function () {});
     if (x.artUrl && x.artUrl !== artUrl) setArtUrl(x.artUrl, false);
-    else if (!x.artUrl && artUrl) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
+    else if (!x.artUrl && artUrl && artUrl !== ART_DEFAULT) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
     if (x.weekStart === 0 || x.weekStart === 1) { settings.weekStart = x.weekStart; lsSet("hb-settings", settings); renderAll(); }
     if (x.psnUrl && (x.psnUrl !== psn.url || x.psnKey !== psn.key)) { psnSet(x.psnUrl, x.psnKey, false); psnPaint(); }
     if (Array.isArray(x.psnGone) && x.psnGone.some(function (id) { return (psn.gone || []).indexOf(id) < 0; })) { psn.gone = (psn.gone || []).concat(x.psnGone.filter(function (id) { return (psn.gone || []).indexOf(id) < 0; })); lsSet("hb-psn", psn); }
@@ -1689,7 +1691,7 @@ $("libHome").addEventListener("click", function () { libFilter = "all"; $("libQ"
 function renderSettings() {
   if (document.activeElement !== $("rawgKey")) $("rawgKey").value = rawgKeyVal;
   $("rawgState").textContent = artUrl ? "IGDB + SteamGridDB" : rawgKeyVal ? "RAWG key saved" : "No RAWG key yet";
-  if (document.activeElement !== $("artUrl")) $("artUrl").value = artUrl;
+  if (document.activeElement !== $("artUrl")) $("artUrl").value = artUrl === ART_DEFAULT ? "" : artUrl;
   $("weekStart").value = String(settings.weekStart === 1 ? 1 : 0);
   $("wsState").textContent = "Week starts on " + (settings.weekStart === 1 ? "Monday" : "Sunday");
   psnPaint(); if (psnState && !psnState.ignLoaded && psn && psn.url) { psnState.ignLoaded = true; pcIgnoreGet(); }
@@ -2734,7 +2736,7 @@ $("coverFind").addEventListener("click", function () {
 
 /* ---------- Poster service: IGDB + SteamGridDB through the user's own relay ---------- */
 function setArtUrl(u, toCloud) {
-  artUrl = String(u || "").trim().replace(/\/+$/, ""); try { localStorage.setItem("hb-art", artUrl); } catch (e) {}
+  artUrl = String(u || "").trim().replace(/\/+$/, "") || ART_DEFAULT; try { localStorage.setItem("hb-art", artUrl === ART_DEFAULT ? "" : artUrl); } catch (e) {}
   if (toCloud !== false && cloud) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
   renderSettings();
 }
@@ -2746,8 +2748,8 @@ function art(path, params) {
 $("artSave").addEventListener("click", function () {
   var u = $("artUrl").value.trim();
   if (u && !/^https:\/\/[^\s/]+/.test(u)) { $("artMsg").textContent = "The address should start with https://"; return; }
-  setArtUrl(u); if (!u) { $("artMsg").textContent = "Poster service turned off. Search uses RAWG."; return; }
-  $("artMsg").textContent = "Testing…";
+  setArtUrl(u); if (!u) $("artMsg").textContent = "Using the built-in poster service.";
+  else $("artMsg").textContent = "Testing…";
   art("/search", { q: "hades" }).then(function (r) { $("coverMsg").textContent = r.results && r.results.length ? "Works. Search now uses IGDB. Tap “Get IGDB box art for all games” to update your posters." : "The relay answered but found nothing. Check the Twitch keys in Cloudflare."; },
     function (e) { $("artMsg").textContent = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach that address. Check it, and that the Worker is deployed." : e.message; });
 });
