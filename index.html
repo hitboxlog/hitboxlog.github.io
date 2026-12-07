@@ -1319,7 +1319,7 @@ function renderDay() {
     var isStart = g.startedAt === s.date && mine[0] === s, pinIc = fin ? (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : isStart ? FLAG_SVG : "";
     stops.push('<div class="stop s-' + (fin ? g.status : so) + '"><div class="rail"><span class="pin">' + pinIc + '</span><span class="trail"></span></div>' +
       '<div class="ccard" style="--art:' + art(g) + '">' + coverHTML(g, "", !!g.id) +
-      '<span class="t"><b>' + esc(g.name) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : '<span class="stname">' + (so === "finished" || so === "dropped" ? "Played · " + ST_NAME[so].toLowerCase() + " later" : ST_NAME[so]) + "</span>") +
+      '<span class="t"><b>' + esc(g.name) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : '<span class="stname">' + (so === "finished" || so === "dropped" ? (!g.finishedAt || s.date < g.finishedAt ? "Played" : s.date === g.finishedAt ? ST_NAME[so] : "Played after " + (so === "finished" ? "finishing" : "dropping")) : ST_NAME[so]) + "</span>") +
       "<small>" + esc(when) + srcTag(s) + "</small>" + (s.note ? '<span class="snote">' + esc(s.note) + "</span>" : "") + "</span>" +
       '<span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" +
       '<span class="acts"><button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' +
