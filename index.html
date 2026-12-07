@@ -59,6 +59,12 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--acc); }
 h1 { font: 400 26px/1.1 var(--display); margin: 0; letter-spacing: .01em; }
+/* page titles as stickers: cream Bungee with a hard terracotta-and-ink shadow */
+:root { --stk-fill: #f9eddc; --stk-1: #b8572f; --stk-2: #4a2c1d; }
+:root[data-theme="dark"] { --stk-fill: #f2dcc8; --stk-1: #b8572f; --stk-2: #120a12; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --stk-fill: #f2dcc8; --stk-1: #b8572f; --stk-2: #120a12; } }
+h1, h1 .h1btn { color: var(--stk-fill); -webkit-text-stroke: 1.4px var(--stk-2); paint-order: stroke fill; text-shadow: 2px 2px 0 var(--stk-1), 4px 4px 0 var(--stk-2); padding-bottom: 4px; }
+@media (max-width: 520px) { h1, h1 .h1btn { -webkit-text-stroke-width: 1.2px; text-shadow: 2px 2px 0 var(--stk-1), 3.5px 3.5px 0 var(--stk-2); } }
 h2 { font: 400 17px/1.2 var(--display); margin: 0; letter-spacing: .02em; }
 .muted { color: var(--muted); }
 .num { font-family: var(--f); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
