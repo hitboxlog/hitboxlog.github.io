@@ -958,8 +958,10 @@ function crispen(img) {
   if (!artUrl || !img.isConnected) return;
   var orig = img.dataset.orig || img.currentSrc || img.src; if (!orig || /^(blob|data):/.test(orig)) return;
   /* the real width of the file (with srcset the browser reports a scaled width, so ask a fresh copy from the cache) */
-  if (!img.dataset.nat) { var pr = new Image(); pr.onload = function () { img.dataset.nat = pr.naturalWidth; img.dataset.orig = orig; crispen(img); }; pr.src = orig; return; }
-  var nat = Number(img.dataset.nat), w = img.getBoundingClientRect().width; if (!nat || !w) return;
+  if (!img.dataset.nat) { var pr = new Image(); pr.onload = function () { img.dataset.nat = pr.naturalWidth; img.dataset.nh = pr.naturalHeight; img.dataset.orig = orig; crispen(img); }; pr.src = orig; return; }
+  var nat = Number(img.dataset.nat), nh = Number(img.dataset.nh) || nat * 1.5, box = img.getBoundingClientRect(); if (!nat || !box.width) return;
+  /* posters fill their box (cropped), so a narrow slice still needs the width the full poster has at that height */
+  var w = Math.max(box.width, box.height * nat / nh);
   var dpr = window.devicePixelRatio || 1, target = Math.min(nat, Math.ceil(w * dpr * 1.25 / 32) * 32);
   img.dataset.orig = orig; img.dataset.nat = nat;
   if (nat < target * 1.6) { if (img.dataset.crisp) { delete img.dataset.crisp; img.src = orig; } return; }
