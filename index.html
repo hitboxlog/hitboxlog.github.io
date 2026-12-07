@@ -406,6 +406,7 @@ main { position: relative; isolation: isolate; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
 .sortbar button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); padding: 6px 4px; font: 14px/1.15 var(--sc); text-align: center; min-width: 0; }
 .sortbar button:first-child { border-left: 0; }
+.sortbar .sdir { display: inline-block; margin-left: 4px; font-size: 13px; line-height: 1; transform: translateY(-1px); }
 .sortbar button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 @media (max-width: 520px) { .sortbar { flex-direction: column; align-items: stretch; gap: 4px; } .sortbar button { font-size: 12.5px; padding: 6px 2px; } }
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 9px; }
@@ -841,7 +842,7 @@ var view = "library", calY = new Date().getFullYear(), calM = new Date().getMont
 /* the calendar opens where you left it (for this browser session) */
 (function () { try { var c = JSON.parse(sessionStorage.getItem("hb-calpos") || "null"); if (c && c.y > 1990 && c.m >= 0 && c.m < 12) { calY = c.y; calM = c.m; if (/^\d{4}-\d{2}-\d{2}$/.test(c.d || "")) selDay = c.d; } } catch (e) {} })();
 function saveCalPos() { try { sessionStorage.setItem("hb-calpos", JSON.stringify({ y: calY, m: calM, d: selDay })); } catch (e) {} }
-var libFilter = "all", openGameId = null, statsCache = null;
+var libFilter = (function () { try { return localStorage.getItem("hb-filt") || "all"; } catch (e) { return "all"; } })(), openGameId = null, statsCache = null;
 var cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false, bannerLater = false;
 var COL = {
   games: { key: "hb-games", get: function () { return games; }, set: function (v) { games = v; } },
@@ -1553,6 +1554,9 @@ var SORTS = {
 };
 var sortPick = (function () { try { return JSON.parse(localStorage.getItem("hb-sort") || "{}") || {}; } catch (e) { return {}; } })();
 function sortOf(f) { var o = SORTS[f] || [], v = sortPick[f]; return o.some(function (x) { return x[0] === v; }) ? v : (o[0] || [""])[0]; }
+function sortRev(f, k) { return !!sortPick[f + ":" + k + ":rev"]; }
+var DIR_TXT = { name: ["A to Z", "Z to A"], time: ["Most played first", "Least played first"], date: ["Newest first", "Oldest first"] };
+function dirTxt(k, rev) { return (DIR_TXT[k] || DIR_TXT.date)[rev ? 1 : 0]; }
 function monYr(k) { return parseYmd(k).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); }
 function sortDate(g, k) {
   if (k === "last") return gs(g.id).last || g.finishedAt || g.startedAt || ""; if (k === "start") return g.startedAt || "";
@@ -1575,26 +1579,35 @@ function shelfSub(f, g, k) {
 }
 function shelfHTML(f, q) {
   var k = sortOf(f), opts = SORTS[f] || [];
-  var bar = opts.length > 1 ? '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + opts.map(function (o) { return '<button data-fs="' + o[0] + '" aria-pressed="' + (o[0] === k) + '">' + o[1] + "</button>"; }).join("") + "</div></div>" : "";
+  var rev = k !== "queue" && sortRev(f, k);
+  var bar = opts.length > 1 ? '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + opts.map(function (o) {
+    var on = o[0] === k, dir = on && o[0] !== "queue";
+    return '<button data-fs="' + o[0] + '" aria-pressed="' + on + '"' + (dir ? ' title="' + dirTxt(k, rev) + '. Tap again for ' + dirTxt(k, !rev).toLowerCase() + '." aria-label="' + o[1] + ", " + dirTxt(k, rev).toLowerCase() + '"' : "") + ">" + o[1] + (dir ? '<span class="sdir" aria-hidden="true">' + (rev ? "↑" : "↓") + "</span>" : "") + "</button>";
+  }).join("") + "</div></div>" : "";
   if (f === "backlog" && k === "queue") return bar + backlogHTML(q);
   var list = games.filter(function (g) { return g.status === f && platOk(g) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (!list.length) return bar + '<div class="empty"><span>' + (q ? "No games match." : "Nothing here yet.") + "</span></div>";
   function byRel(a, b) { return String(b.year || "").localeCompare(String(a.year || "")) || a.name.localeCompare(b.name); }
   if (k === "name" || k === "time") {
     list.sort(k === "name" ? function (a, b) { return a.name.localeCompare(b.name); } : function (a, b) { return gs(b.id).mins - gs(a.id).mins || a.name.localeCompare(b.name); });
+    if (rev) list.reverse();
     return bar + '<div class="wall">' + list.map(function (g) { return tileHTML(g, { sub: shelfSub(f, g, k) }); }).join("") + "</div>";
   }
   var dated = list.filter(function (g) { return sortDate(g, k); }), undated = list.filter(function (g) { return !sortDate(g, k); });
   var undRel = k === "fin" || k === "drop";
-  dated.sort(function (a, b) { return sortDate(b, k).localeCompare(sortDate(a, k)) || a.name.localeCompare(b.name); });
+  dated.sort(function (a, b) { return (rev ? -1 : 1) * sortDate(b, k).localeCompare(sortDate(a, k)) || a.name.localeCompare(b.name); });
   undated.sort(undRel ? byRel : function (a, b) { return (b.addedAt || 0) - (a.addedAt || 0) || a.name.localeCompare(b.name); });
   var groups = [], cur = null;
   dated.forEach(function (g) { var y = sortDate(g, k).slice(0, 4); if (!cur || cur.y !== y) groups.push(cur = { y: y, l: [] }); cur.l.push(g); });
   if (undated.length) groups.push({ y: NO_DATE[k] || "Unknown", l: undated, note: undRel ? "by release date" : "" });
   return bar + groups.map(function (gr) { return '<section class="wsec"><div class="sech s-' + f + '"><h2>' + esc(gr.y) + '</h2><span class="num muted">' + gr.l.length + (gr.note ? " · " + gr.note : "") + '</span></div><div class="wall">' + gr.l.map(function (g) { return tileHTML(g, { sub: shelfSub(f, g, k) }); }).join("") + "</div></section>"; }).join("");
 }
-document.addEventListener("click", function (e) { var b = e.target.closest("[data-fs]"); if (!b) return; sortPick[libFilter] = b.dataset.fs; try { localStorage.setItem("hb-sort", JSON.stringify(sortPick)); } catch (x) {} renderLibrary(); });
+document.addEventListener("click", function (e) { var b = e.target.closest("[data-fs]"); if (!b) return; var k = b.dataset.fs;
+  if (k === sortOf(libFilter) && k !== "queue") { var rk = libFilter + ":" + k + ":rev"; if (sortPick[rk]) delete sortPick[rk]; else sortPick[rk] = 1; } /* tap the active sort again: flip it */
+  sortPick[libFilter] = k; try { localStorage.setItem("hb-sort", JSON.stringify(sortPick)); } catch (x) {} renderLibrary(); });
 function renderLibrary() {
+  if (libFilter !== "all" && FILTERS.indexOf(libFilter) < 0) libFilter = "all";
+  try { localStorage.setItem("hb-filt", libFilter); } catch (e) {} /* the chip you're on survives a refresh */
   var used = {}; games.forEach(function (g) { platsOf(g).forEach(function (p) { used[p] = 1; }); });
   if (libPlat && !used[libPlat]) used[libPlat] = 1;
   $("libPlat").innerHTML = '<option value="">All platforms</option>' + PLATS.concat(Object.keys(used).filter(function (p) { return PLATS.indexOf(p) < 0; })).filter(function (p) { return used[p]; }).map(function (p) { return '<option' + (p === libPlat ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("");
