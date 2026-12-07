@@ -862,7 +862,7 @@ function relDay(key) {
 function endTime(start, mins) { if (!start) return ""; var p = start.split(":").map(Number), t = p[0] * 60 + p[1] + Math.round(mins); return pad(Math.floor(t / 60) % 24) + ":" + pad(t % 60); }
 
 var STATUSES = ["playing", "infinite", "paused", "backlog", "wishlist", "finished", "dropped"];
-var ST_NAME = { played: "Played", playing: "Playing", infinite: "Infinite", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
+var ST_NAME = { started: "Started", played: "Played", playing: "Playing", infinite: "Infinite", paused: "Paused", backlog: "Backlog", wishlist: "Wishlist", finished: "Finished", dropped: "Dropped" };
 
 /* ---------- State (var: render functions run during start-up) ---------- */
 var games = lsGet("hb-games", []), sessions = lsGet("hb-sessions", []);
@@ -1202,6 +1202,7 @@ function statusOn(g, date) {
   if (!g || !g.status) return "played";
   if (g.status === "infinite") return "infinite";
   if ((g.status === "finished" || g.status === "dropped") && g.finishedAt === date) return g.status;
+  if (g.startedAt === date) return "started"; /* the day you started a game is always blue */
   /* "Playing" is only for games you're playing now; anything else you played is "Played" */
   return g.status === "playing" ? "playing" : "played";
 }
