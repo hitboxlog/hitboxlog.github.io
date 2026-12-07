@@ -406,7 +406,10 @@ main { position: relative; isolation: isolate; }
 .pin .tile:nth-child(even)::before { transform: rotate(5deg); }
 .pin .tilebtn > b, .pin .tilebtn > small { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 1px 7px; background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
 .pin .tilebtn > b { margin-top: 7px; padding-top: 3px; border-radius: 2px 2px 0 0; } .pin .tilebtn > small { padding-bottom: 3px; color: var(--muted); border-radius: 0 2px 2px 2px; }
-.home .recent { position: relative; border-left: 0; padding: 18px 12px 12px; background: var(--card); border-radius: 3px; transform: rotate(1.5deg); box-shadow: 0 2px 8px rgba(0,0,0,.18), 0 1px 0 rgba(0,0,0,.08); }
+.home .recent { position: relative; isolation: isolate; border-left: 0; padding: 18px 12px 12px; }
+/* only the paper is tilted; the text stays straight so it stays sharp */
+.home .recent::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--card); border-radius: 3px; transform: rotate(var(--ntilt, 1.5deg)); box-shadow: 0 2px 8px rgba(0,0,0,.18), 0 1px 0 rgba(0,0,0,.08); }
+.pin .tilebtn > b, .pin .tilebtn > small { transform: rotate(calc(-1 * var(--rot))); transform-origin: left center; }
 .home .recent::before { content: ""; position: absolute; top: 6px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--finished); box-shadow: 0 2px 2px rgba(0,0,0,.3), inset -2px -2px 0 rgba(0,0,0,.18); }
 @media (max-width: 520px) {
   .home, .home.solo { grid-template-columns: minmax(0, 1fr); gap: 22px; } /* phones: the note goes under the board, so nothing sits empty beside it */
@@ -414,7 +417,7 @@ main { position: relative; isolation: isolate; }
   .home .recent > .sech, .home .recent > .btn { grid-column: 1 / -1; }
   .home .recent > .btn { justify-self: start; }
 }
-@media (max-width: 520px) { .home .wall.pin { padding: 14px 10px 10px; gap: 18px 10px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .pin .tile::before { width: 34px; margin-left: -17px; height: 12px; } .home .recent { padding: 18px 12px 12px; transform: rotate(.6deg); } }
+@media (max-width: 520px) { .home .wall.pin { padding: 14px 10px 10px; gap: 18px 10px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .pin .tile::before { width: 34px; margin-left: -17px; height: 12px; } .home .recent { padding: 18px 12px 12px; --ntilt: .6deg; } }
 @media (prefers-reduced-motion: reduce) { .pin .tile { transition: none; } }
 .soon { margin-top: 22px; }
 .soon .wall.pin { --cork: #c79a6c; --dot: rgba(90,50,25,.22); padding: 16px 14px 12px; border-radius: 8px; gap: 20px 14px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
