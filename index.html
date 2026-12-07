@@ -1278,7 +1278,8 @@ function renderDay() {
     var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && mine[mine.length - 1] === s;
     var tags = (g.startedAt === s.date && mine[0] === s ? tag("ev-s", FLAG_SVG, "Started") : "") + (fin ? tag(g.status === "dropped" ? "ev-d" : "ev-f", g.status === "dropped" ? CROSS_SVG : CHECK_SVG, ST_NAME[g.status]) : "");
     var when = s.noTime ? (s.start ? "From " + s.start + " · length unknown" : "Time not logged") : s.start ? s.start + "–" + endTime(s.start, s.mins) : "Time not set";
-    stops.push('<div class="stop s-' + (fin ? g.status : so) + '"><div class="rail"><span class="pin"></span><span class="trail"></span></div>' +
+    var isStart = g.startedAt === s.date && mine[0] === s, pinIc = fin ? (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : isStart ? FLAG_SVG : "";
+    stops.push('<div class="stop s-' + (fin ? g.status : so) + '"><div class="rail"><span class="pin">' + pinIc + '</span><span class="trail"></span></div>' +
       '<div class="ccard" style="--art:' + art(g) + '">' + coverHTML(g, "", !!g.id) +
       '<span class="t"><b>' + esc(g.name) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : '<span class="stname">' + (so === "finished" || so === "dropped" ? "Played · " + ST_NAME[so].toLowerCase() + " later" : ST_NAME[so]) + "</span>") +
       "<small>" + esc(when) + srcTag(s) + "</small>" + (s.note ? '<span class="snote">' + esc(s.note) + "</span>" : "") + "</span>" +
