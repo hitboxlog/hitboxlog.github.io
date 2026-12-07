@@ -327,6 +327,13 @@ div.item:hover { background: transparent; }
 .seg2 button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; resize: vertical; min-height: 64px; }
 .snote { display: block; font-style: italic; color: var(--muted); font-size: 12.5px; margin-top: 2px; white-space: pre-wrap; }
+.heat { display: grid; grid-template-columns: 30px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
+.heat .hl { font: 12px var(--sc); color: var(--muted); }
+.heat i { display: block; aspect-ratio: 1; border-radius: 2px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.heat i.h1 { background: color-mix(in srgb, var(--playing) 25%, var(--card2)); } .heat i.h2 { background: color-mix(in srgb, var(--playing) 50%, var(--card2)); }
+.heat i.h3 { background: color-mix(in srgb, var(--playing) 75%, var(--card2)); } .heat i.h4 { background: var(--playing); }
+.heat em { font: 11px var(--sc); color: var(--muted); font-style: normal; white-space: nowrap; overflow: visible; }
+#stMode { margin-top: -4px; }
 .stgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .stgrid .stat b { font-size: 22px; }
 @media (max-width: 520px) { .stgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -628,6 +635,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
     <h1 id="stTitle"></h1>
     <button id="stNext" class="mnav" aria-label="Next year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
+  <div id="stMode" class="sortbar" role="group" aria-label="Period"><div class="segs"><button data-sm="week">Week</button><button data-sm="month">Month</button><button data-sm="year">Year</button><button data-sm="all">All time</button></div></div>
   <div id="stBody"></div>
 </section>
 
@@ -768,6 +776,12 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div class="row-btns"><button type="submit" class="btn pri" id="lgSave">Save session</button><button type="button" class="btn danger" id="lgDel" hidden>Delete</button></div>
 </form></dialog>
 
+<dialog id="dlgRecap" aria-labelledby="rcTitle"><div class="sheet">
+  <div class="shead"><h2 id="rcTitle">Share your stats</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <img id="rcImg" alt="Your stats as a picture" style="width:100%;border-radius:8px;display:block;background:#2b1d29;aspect-ratio:4/5">
+  <p id="rcMsg" class="muted" style="margin:0;font-size:13px"></p>
+  <div class="row-btns"><button class="btn pri" id="rcSave">Save image</button><button class="btn" id="rcShare" hidden>Share</button></div>
+</div></dialog>
 <dialog id="dlgDrop" aria-labelledby="drTitle"><div class="sheet">
   <div class="shead"><h2 id="drTitle">When did you drop it?</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="seg2" id="drWhen" role="group" aria-label="Date"><button type="button" data-when="today">Today</button><button type="button" data-when="last" id="drLast" hidden></button><button type="button" data-when="none" id="drNone">I don't know</button><button type="button" data-when="pick">Another day</button></div>
@@ -1671,55 +1685,172 @@ $("weekStart").addEventListener("change", function () {
 
 
 /* ---------- Stats: your year in games ---------- */
-var stYear = new Date().getFullYear();
 function sessPlat(x) {
   if (x.src === "ps5") return "PS5"; if (x.src === "pc" || x.src === "playcounter") return "PC";
   var g = gameById(x.gameId), p = g ? platsOf(g) : []; return p.length === 1 ? p[0] : "Not set";
 }
+/* Stats for any period: week, month, year or all time (hb-stmode), stepped with the arrows */
+var stMode = (function () { try { var m = localStorage.getItem("hb-stmode"); return /^(week|month|year|all)$/.test(m) ? m : "year"; } catch (e) { return "year"; } })();
+var stAt = new Date(); stAt.setHours(12, 0, 0, 0);
+var stYear = stAt.getFullYear();
+var MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+var WDL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function stRange() {
+  var d = new Date(stAt), ws = settings.weekStart === 1 ? 1 : 0, from, to, title, word;
+  if (stMode === "week") {
+    var s = addDays(d, -((d.getDay() - ws + 7) % 7)), e = addDays(s, 6); from = ymd(s); to = ymd(e); word = "week";
+    title = s.getMonth() === e.getMonth() ? s.getDate() + "–" + e.getDate() + " " + MN[e.getMonth()] + " " + e.getFullYear() : s.getDate() + " " + MN[s.getMonth()] + " – " + e.getDate() + " " + MN[e.getMonth()] + " " + e.getFullYear();
+  } else if (stMode === "month") {
+    from = ymd(new Date(d.getFullYear(), d.getMonth(), 1)); to = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); word = "month";
+    title = d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  } else if (stMode === "year") { from = d.getFullYear() + "-01-01"; to = d.getFullYear() + "-12-31"; title = String(d.getFullYear()); word = "year"; }
+  else { from = "0000"; to = "9999"; title = "All time"; word = "all time"; }
+  return { from: from, to: to, title: title, word: word };
+}
+function stStep(dir) {
+  if (stMode === "week") stAt = addDays(stAt, 7 * dir);
+  else if (stMode === "month") { stAt = new Date(stAt.getFullYear(), stAt.getMonth() + dir, 1, 12); }
+  else if (stMode === "year") stAt = new Date(stAt.getFullYear() + dir, 0, 1, 12);
+  stYear = stAt.getFullYear(); renderStats();
+}
 function bars(rows, fmt) {
   var max = rows.reduce(function (m, r) { return Math.max(m, r.v); }, 0) || 1;
   return '<div class="bars">' + rows.map(function (r) {
-    return '<div class="barrow' + (r.hi ? " hi" : "") + '"' + (r.id ? ' data-game="' + esc(r.id) + '"' : "") + '><span class="bl">' + r.label + '</span><span class="bt"><i style="width:' + Math.max(1.5, r.v / max * 100) + '%"></i></span><span class="bv num">' + fmt(r.v) + "</span></div>";
+    return '<div class="barrow' + (r.hi ? " hi" : "") + '"' + (r.id ? ' data-game="' + esc(r.id) + '"' : "") + '><span class="bl">' + r.label + '</span><span class="bt"><i style="width:' + Math.max(1.5, r.v / max * 100) + '%"></i></span><span class="bv">' + fmt(r.v) + "</span></div>";
   }).join("") + "</div>";
 }
+/* minutes per weekday × hour, from sessions with a clock time (a session past midnight runs into the next day) */
+function heatOf(S) {
+  var grid = [0, 1, 2, 3, 4, 5, 6].map(function () { return new Array(24).fill(0); }), n = 0;
+  S.forEach(function (x) {
+    if (!x.start || x.noTime || !(x.mins > 0)) return; n++;
+    var p = x.start.split(":").map(Number), day = parseYmd(x.date).getDay(), t = p[0] * 60 + p[1], left = x.mins;
+    while (left > 0 && t >= 0) { var h = Math.floor(t / 60) % 24, take = Math.min(left, 60 - (t % 60)); grid[day][h] += take; left -= take; t += take; if (t >= 1440) { t -= 1440; day = (day + 1) % 7; } }
+  });
+  return { grid: grid, n: n };
+}
+function heatHTML(S) {
+  var H = heatOf(S); if (!H.n) return "";
+  var max = 0, ws = settings.weekStart === 1 ? 1 : 0, best = { d: 0, part: 0, v: -1 }, PART = ["nights", "mornings", "afternoons", "evenings"];
+  H.grid.forEach(function (row) { row.forEach(function (v) { if (v > max) max = v; }); });
+  H.grid.forEach(function (row, d) { for (var pp = 0; pp < 4; pp++) { var v = 0; for (var h = pp * 6; h < pp * 6 + 6; h++) v += row[h]; if (v > best.v) best = { d: d, part: pp, v: v }; } });
+  var rows = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+    var d = (i + ws) % 7;
+    return '<span class="hl">' + WD[d] + "</span>" + H.grid[d].map(function (v, h) { var lv = v ? Math.min(4, Math.ceil(v / max * 4)) : 0; return '<i class="h' + lv + '" title="' + WD[d] + " " + pad(h) + ":00 · " + (v ? fmtMins(v) : "nothing") + '"></i>'; }).join("");
+  }).join("");
+  var hrs = '<span></span>' + new Array(24).fill(0).map(function (z, h) { return "<em>" + (h % 6 === 0 ? pad(h) : "") + "</em>"; }).join("");
+  var notTimed = S.filter(function (x) { return !x.start || x.noTime; }).length;
+  return '<section class="wsec"><div class="sech"><h2>When you play</h2><span class="muted">mostly ' + WD[best.d] + " " + PART[best.part] + '</span></div><div class="heat" role="img" aria-label="Play time by weekday and hour; mostly ' + WDL[best.d] + " " + PART[best.part] + '">' + rows + hrs + "</div>" +
+    (notTimed ? '<p class="muted" style="margin:6px 0 0;font-size:13px">' + notTimed + " session" + (notTimed === 1 ? " has" : "s have") + " no clock time, so " + (notTimed === 1 ? "it isn't" : "they aren't") + " shown here.</p>" : "") + "</section>";
+}
+var stLast = null;
 function renderStats() {
-  var years = {}; sessions.forEach(function (x) { years[x.date.slice(0, 4)] = 1; }); games.forEach(function (g) { if (g.finishedAt) years[g.finishedAt.slice(0, 4)] = 1; });
-  var ys = Object.keys(years).map(Number).sort(); if (!ys.length) ys = [new Date().getFullYear()];
-  if (ys.indexOf(stYear) < 0) stYear = ys[ys.length - 1];
-  $("stTitle").textContent = stYear; $("stPrev").disabled = stYear <= ys[0]; $("stNext").disabled = stYear >= ys[ys.length - 1];
-  var pre = stYear + "-", S = sessions.filter(function (x) { return x.date.indexOf(pre) === 0; });
-  if (!S.length) { $("stBody").innerHTML = '<div class="empty"><span>No sessions logged in ' + stYear + ".</span></div>"; return; }
-  var tot = 0, days = {}, per = {}, months = [0,0,0,0,0,0,0,0,0,0,0,0], wk = [0,0,0,0,0,0,0], plat = {}, longest = null;
+  document.querySelectorAll("#stMode [data-sm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.sm === stMode)); });
+  var R = stRange(), inR = function (d) { return d && d >= R.from && d <= R.to; };
+  var dates = sessions.map(function (x) { return x.date; }).concat(games.map(function (g) { return g.finishedAt || ""; })).filter(Boolean).sort();
+  var first = dates[0] || todayKey(), last = dates.length && dates[dates.length - 1] > todayKey() ? dates[dates.length - 1] : todayKey();
+  $("stTitle").textContent = R.title; var all = stMode === "all";
+  $("stPrev").hidden = $("stNext").hidden = all; $("stPrev").disabled = R.from <= first; $("stNext").disabled = R.to >= last;
+  var S = sessions.filter(function (x) { return inR(x.date); });
+  if (!S.length) { stLast = null; $("stBody").innerHTML = '<div class="empty"><span>No sessions logged in ' + (all ? "Hitbox yet" : "this " + R.word) + ".</span></div>"; return; }
+  var tot = 0, days = {}, per = {}, wk = [0, 0, 0, 0, 0, 0, 0], plat = {}, longest = null;
   S.forEach(function (x) {
     var m = x.mins || 0; tot += m; days[x.date] = (days[x.date] || 0) + m; per[x.gameId] = (per[x.gameId] || 0) + m;
-    months[Number(x.date.slice(5, 7)) - 1] += m; wk[parseYmd(x.date).getDay()] += m; var p = sessPlat(x); plat[p] = (plat[p] || 0) + m;
+    wk[parseYmd(x.date).getDay()] += m; var p = sessPlat(x); plat[p] = (plat[p] || 0) + m;
     if (!x.noTime && (!longest || m > longest.mins)) longest = x;
   });
-  /* longest run of days in a row with play */
   var dk = Object.keys(days).sort(), run = 0, best = 0, bestEnd = "", prev = null;
-  dk.forEach(function (d) { var t = parseYmd(d); run = prev && (t - prev) / 864e5 === 1 ? run + 1 : 1; if (run > best) { best = run; bestEnd = d; } prev = t; });
-  var fin = games.filter(function (g) { return g.status === "finished" && (g.finishedAt || "").indexOf(pre) === 0; }).sort(function (a, b) { return a.finishedAt.localeCompare(b.finishedAt); });
-  var drop = games.filter(function (g) { return g.status === "dropped" && (g.finishedAt || "").indexOf(pre) === 0; }).length;
-  var started = games.filter(function (g) { return (g.startedAt || "").indexOf(pre) === 0; }).length;
+  dk.forEach(function (d) { var t = parseYmd(d); run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1; if (run > best) { best = run; bestEnd = d; } prev = t; });
+  var fin = games.filter(function (g) { return g.status === "finished" && inR(g.finishedAt); }).sort(function (a, b) { return a.finishedAt.localeCompare(b.finishedAt); });
+  var drop = games.filter(function (g) { return g.status === "dropped" && inR(g.finishedAt); }).length;
+  var started = games.filter(function (g) { return inR(g.startedAt); }).length;
   var top = Object.keys(per).sort(function (a, b) { return per[b] - per[a]; });
-  var bm = months.indexOf(Math.max.apply(null, months)), MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var ws = settings.weekStart === 1 ? 1 : 0, bw = wk.indexOf(Math.max.apply(null, wk));
   var lg = longest && gameById(longest.gameId);
   function card(v, l, extra) { return '<div class="stat"><b>' + v + "</b><small>" + l + "</small>" + (extra ? '<em class="stx">' + extra + "</em>" : "") + "</div>"; }
   function shortDay(k) { return parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+  stLast = { R: R, tot: tot, days: dk.length, games: top.length, fin: fin.length, sessions: S.length, best: best, top: top.slice(0, 5).map(function (id) { return { g: gameById(id) || { name: "Removed game" }, v: per[id] }; }) };
   var h = '<div class="stgrid">' + card(fmtHours(tot), "played") + card(dk.length, "days played") + card(S.length, "sessions") + card(top.length, "games played") +
     card(fin.length, "finished", drop ? "and " + drop + " dropped" : "") + card(started, "started") + card(best + (best === 1 ? " day" : " days"), "longest streak", best > 1 ? "ended " + esc(shortDay(bestEnd)) : "") +
     card(longest ? fmtMins(longest.mins) : "—", "longest session", longest && lg ? esc(lg.name) + " · " + esc(shortDay(longest.date)) : "") + "</div>";
+  h += '<div class="row-btns" style="margin-top:-2px"><button class="btn sm" id="stShare">Share ' + (all ? "all time" : "this " + R.word) + "</button></div>";
   h += '<section class="wsec"><div class="sech"><h2>Most played</h2></div>' + bars(top.slice(0, 8).map(function (id, i) { var g = gameById(id) || { name: "Removed game" }; return { id: g.id, label: esc(g.name), v: per[id], hi: i === 0 }; }), fmtMins) + "</section>";
-  h += '<section class="wsec"><div class="sech"><h2>By month</h2><span class="muted">busiest: ' + MN[bm] + "</span></div>" + bars(MN.map(function (n, i) { return { label: n, v: months[i], hi: i === bm }; }), function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";
-  h += '<section class="wsec"><div class="sech"><h2>By weekday</h2><span class="muted">most: ' + WD[bw] + "</span></div>" + bars([0,1,2,3,4,5,6].map(function (i) { var d = (i + ws) % 7; return { label: WD[d], v: wk[d], hi: d === bw }; }), function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";
+  /* the breakdown fits the period: days of the week, weeks of the month, months of the year, or years */
+  var rows = [], head = "", busy = "";
+  if (stMode === "week") {
+    for (var i = 0; i < 7; i++) { var dd = addDays(parseYmd(R.from), i), k = ymd(dd); rows.push({ label: WD[dd.getDay()] + " " + dd.getDate(), v: days[k] || 0, k: WD[dd.getDay()] }); } head = "By day";
+  } else if (stMode === "month") {
+    var s0 = parseYmd(R.from), e0 = parseYmd(R.to), cur = s0;
+    while (cur <= e0) { var we = addDays(cur, 6 - ((cur.getDay() - ws + 7) % 7)); if (we > e0) we = e0; var v = 0; for (var c = new Date(cur); c <= we; c = addDays(c, 1)) v += days[ymd(c)] || 0;
+      rows.push({ label: cur.getDate() + (we.getDate() !== cur.getDate() ? "–" + we.getDate() : "") + " " + MN[cur.getMonth()], v: v, k: cur.getDate() + "–" + we.getDate() }); cur = addDays(we, 1); } head = "By week";
+  } else if (stMode === "year") {
+    var mo = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; S.forEach(function (x) { mo[Number(x.date.slice(5, 7)) - 1] += x.mins || 0; });
+    rows = MN.map(function (n, i) { return { label: n, v: mo[i], k: n }; }); head = "By month";
+  } else {
+    var yv = {}; S.forEach(function (x) { var y = x.date.slice(0, 4); yv[y] = (yv[y] || 0) + (x.mins || 0); });
+    rows = Object.keys(yv).sort().map(function (y) { return { label: y, v: yv[y], k: y }; }); head = "By year";
+  }
+  var bi = rows.reduce(function (m, r, i) { return r.v > rows[m].v ? i : m; }, 0); rows[bi].hi = true;
+  h += '<section class="wsec"><div class="sech"><h2>' + head + '</h2><span class="muted">busiest: ' + esc(rows[bi].k) + "</span></div>" + bars(rows, function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";
+  h += heatHTML(S);
+  if (stMode !== "week") h += '<section class="wsec"><div class="sech"><h2>By weekday</h2><span class="muted">most: ' + WD[bw] + "</span></div>" + bars([0, 1, 2, 3, 4, 5, 6].map(function (i) { var d = (i + ws) % 7; return { label: WD[d], v: wk[d], hi: d === bw }; }), function (v) { return v ? fmtHours(v) : "—"; }) + "</section>";
   var pk = Object.keys(plat).sort(function (a, b) { return plat[b] - plat[a]; });
   h += '<section class="wsec"><div class="sech"><h2>By platform</h2></div>' + bars(pk.map(function (p, i) { return { label: esc(p), v: plat[p], hi: i === 0 && p !== "Not set" }; }), function (v) { return fmtHours(v) + " · " + Math.round(v / tot * 100) + "%"; }) + "</section>";
-  if (fin.length) h += '<section class="wsec"><div class="sech s-finished"><h2>Finished in ' + stYear + '</h2><span class="num muted">' + fin.length + '</span></div><div class="wall">' + fin.map(function (g) { return tileHTML(g, { sub: parseYmd(g.finishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }); }).join("") + "</div></section>";
+  if (fin.length) h += '<section class="wsec"><div class="sech s-finished"><h2>Finished' + (all ? "" : " ") + (all ? "" : stMode === "year" ? "in " + esc(R.title) : "this " + R.word) + '</h2><span class="num muted">' + fin.length + '</span></div><div class="wall">' + fin.map(function (g) { return tileHTML(g, { sub: parseYmd(g.finishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }); }).join("") + "</div></section>";
   $("stBody").innerHTML = h;
 }
-$("stPrev").addEventListener("click", function () { stYear--; renderStats(); });
-$("stNext").addEventListener("click", function () { stYear++; renderStats(); });
+$("stPrev").addEventListener("click", function () { stStep(-1); });
+$("stNext").addEventListener("click", function () { stStep(1); });
+$("stMode").addEventListener("click", function (e) { var b = e.target.closest("[data-sm]"); if (!b) return; stMode = b.dataset.sm; try { localStorage.setItem("hb-stmode", stMode); } catch (x) {} renderStats(); });
+/* a picture of the period to save or send: totals and the top games with their posters */
+function loadImg(src) {
+  return new Promise(function (res) { if (!src) return res(null); var im = new Image(); im.crossOrigin = "anonymous"; var t = setTimeout(function () { res(null); }, 5000);
+    im.onload = function () { clearTimeout(t); res(im); }; im.onerror = function () { clearTimeout(t); res(null); }; im.src = src; });
+}
+function recapDraw(L) {
+  return Promise.all(L.top.map(function (x) { return loadImg(x.g.cover ? thumb(x.g.cover) : ""); })).then(function (imgs) {
+    var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+    var bg = "#2b1d29", ink = "#f2dcc8", mut = "#b89a8e", acc = "#f0a27a", serif = 'Georgia, "Times New Roman", serif';
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    var art = imgs[0]; if (art) { c.save(); c.globalAlpha = .28; c.filter = "blur(60px)"; c.drawImage(art, -100, -200, W + 200, 900); c.restore(); var gr = c.createLinearGradient(0, 300, 0, 800); gr.addColorStop(0, "rgba(43,29,41,0)"); gr.addColorStop(1, bg); c.fillStyle = gr; c.fillRect(0, 0, W, 800); }
+    c.fillStyle = acc; c.font = "600 30px " + serif; c.fillText("HITBOX", 80, 110);
+    var R = L.R, title = R.word === "all time" ? "All time" : R.word === "year" ? "Your " + R.title : R.word === "month" ? "Your " + R.title.split(" ")[0] : "Your week";
+    c.fillStyle = ink; c.font = "400 104px " + serif; c.fillText(title, 76, 230);
+    c.fillStyle = mut; c.font = "400 34px " + serif; c.fillText(R.word === "month" || R.word === "week" ? R.title : R.word === "year" ? "A year of play" : "Everything in Hitbox", 80, 285);
+    var stats = [[fmtMins(L.tot), "played"], [String(L.days), L.days === 1 ? "day played" : "days played"], [String(L.games), L.games === 1 ? "game" : "games"], [String(L.fin), "finished"]];
+    stats.forEach(function (s, i) { var x = 80 + (i % 2) * 470, y = 390 + Math.floor(i / 2) * 150; c.fillStyle = ink; c.font = "600 72px " + serif; c.fillText(s[0], x, y); c.fillStyle = mut; c.font = "400 32px " + serif; c.fillText(s[1], x, y + 46); });
+    c.fillStyle = acc; c.font = "600 30px " + serif; c.fillText("MOST PLAYED", 80, 720);
+    var max = L.top.length ? L.top[0].v : 1;
+    L.top.forEach(function (x, i) {
+      var y = 750 + i * 112, im = imgs[i];
+      if (im) { var r = im.width / im.height, sw = im.width, sh = im.height, sx = 0, sy = 0; if (r > 2 / 3) { sw = im.height * 2 / 3; sx = (im.width - sw) / 2; } else { sh = im.width * 3 / 2; sy = (im.height - sh) / 2; } c.drawImage(im, sx, sy, sw, sh, 80, y, 64, 96); }
+      else { c.fillStyle = "hsl(" + hueOf(x.g.name) + ",28%,40%)"; c.fillRect(80, y, 64, 96); c.fillStyle = ink; c.font = "400 26px " + serif; c.textAlign = "center"; c.fillText(initials(x.g.name), 112, y + 58); c.textAlign = "left"; }
+      c.fillStyle = ink; c.font = "400 38px " + serif; var nm = x.g.name; while (c.measureText(nm).width > 640 && nm.length > 3) nm = nm.slice(0, -2); if (nm !== x.g.name) nm = nm.trim() + "…"; c.fillText(nm, 172, y + 40);
+      c.fillStyle = "rgba(242,220,200,.12)"; c.fillRect(172, y + 62, 620, 14); c.fillStyle = acc; c.fillRect(172, y + 62, Math.max(8, 620 * x.v / max), 14);
+      c.fillStyle = mut; c.font = "400 30px " + serif; c.textAlign = "right"; c.fillText(fmtMins(x.v), W - 80, y + 76); c.textAlign = "left";
+    });
+    c.fillStyle = mut; c.font = "400 26px " + serif; c.fillText("hitboxlog.github.io", 80, H - 60);
+    return cv;
+  });
+}
+document.addEventListener("click", function (e) {
+  if (!e.target.closest("#stShare") || !stLast) return;
+  var L = stLast; $("rcImg").removeAttribute("src"); $("rcMsg").textContent = "Making your picture…"; if (!$("dlgRecap").open) $("dlgRecap").showModal();
+  recapDraw(L).then(function (cv) {
+    var url; try { url = cv.toDataURL("image/png"); } catch (x) { $("rcMsg").textContent = "Couldn't make the picture on this device."; return; }
+    $("rcImg").src = url; $("rcMsg").textContent = ""; $("dlgRecap").dataset.name = "hitbox-" + L.R.title.replace(/[^\w]+/g, "-").replace(/-+$/, "").toLowerCase() + ".png";
+    $("rcShare").hidden = !(navigator.canShare && navigator.share);
+  });
+});
+$("rcSave").addEventListener("click", function () { var a = document.createElement("a"); a.href = $("rcImg").src; a.download = $("dlgRecap").dataset.name || "hitbox.png"; document.body.appendChild(a); a.click(); a.remove(); });
+$("rcShare").addEventListener("click", function () {
+  fetch($("rcImg").src).then(function (r) { return r.blob(); }).then(function (b) {
+    var f = new File([b], $("dlgRecap").dataset.name || "hitbox.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: "My gaming in Hitbox" });
+  }).catch(function () {});
+});
+
 /* ---------- Clicks anywhere: open a game, add a game ---------- */
 document.addEventListener("click", function (e) {
   var a = e.target.closest("[data-act='add']"); if (a) { openSearch({ kind: "add" }); return; }
