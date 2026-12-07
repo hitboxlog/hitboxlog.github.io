@@ -15,6 +15,10 @@
   - sessions under 2 minutes are dropped
   - no internet: sessions wait in a queue and are sent later
   - a session that runs past midnight counts on the day it started
+  - updates itself: once a day it checks hitboxlog.github.io for a newer tracker and swaps itself over
+  - click the icon: a small panel with what's tracked now, today, this week's top games and the next water break
+  - water reminder: a nudge to drink water every hour of play (tray menu: off, 30, 45, 60 or 90 minutes)
+  - Sunday recap: a notification with last week's play (PS5 and PC, from your service)
   - tray icon next to the clock: what's being tracked, Pause tracking, Open Hitbox,
     "Add a game it doesn't see" (lists open programs; pick a windowed game once and it's always tracked), Quit
   - also finds games through Windows' list of installed programs, by publisher (Blizzard, Riot, Rockstar, EA...)
@@ -24,6 +28,9 @@
   Remove:         powershell -NoProfile -ExecutionPolicy Bypass -File .\hitbox-tracker.ps1 -Uninstall
 #>
 param([switch]$Setup, [switch]$Uninstall)
+# Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
+$TrackerVersion = '2026.12.07.1'
+$UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 
 $ErrorActionPreference = 'Stop'
 $Home2 = Join-Path $env:LOCALAPPDATA 'HitboxTracker'
@@ -72,7 +79,8 @@ if ($Setup) {
   $extra = @(); if ($old -and $old.extraFolders) { $extra = @($old.extraFolders) }
   $exes = @(); if ($old -and $old.extraExes) { $exes = @($old.extraExes) }   # games you added from the tray stay added
   $notifyOn = $true; if ($old -and ($old.PSObject.Properties.Name -contains 'notify')) { $notifyOn = [bool]$old.notify }
-  $cfg = [ordered]@{ url = $url; key = $key.Trim(); extraFolders = $extra; extraExes = $exes; notify = $notifyOn; idleMinutes = 5; breakMinutes = 15; restartMinutes = 10; minMinutes = 2 }
+  $waterMin = 60; if ($old -and ($old.PSObject.Properties.Name -contains 'waterMinutes')) { $waterMin = [int]$old.waterMinutes }
+  $cfg = [ordered]@{ url = $url; key = $key.Trim(); extraFolders = $extra; extraExes = $exes; notify = $notifyOn; waterMinutes = $waterMin; idleMinutes = 5; breakMinutes = 15; restartMinutes = 10; minMinutes = 2 }
   $cfg | ConvertTo-Json | Set-Content -Path $ConfigPath -Encoding UTF8
   Copy-Item -Path $PSCommandPath -Destination $Installed -Force
   $cmd = 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""' + $Installed + '""'
@@ -89,9 +97,11 @@ if ($Setup) {
 }
 
 # ---------------------------------------------------------------- the tracker
-$created = $false
-$mutex = New-Object System.Threading.Mutex($false, 'Local\HitboxTracker', [ref]$created)
-if (-not $created) { return }
+# one tracker at a time; an updated copy waits up to 30 s for the old one to hand over
+$mutex = New-Object System.Threading.Mutex($false, 'Local\HitboxTracker')
+$own = $false
+try { $own = $mutex.WaitOne(30000) } catch [System.Threading.AbandonedMutexException] { $own = $true }
+if (-not $own) { return }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @'
@@ -386,6 +396,76 @@ function Notify([string]$title, [string]$text) {
 function Fmt([double]$secs) { $m = [int][Math]::Floor($secs / 60); if ($m -ge 60) { return ([int][Math]::Floor($m / 60)).ToString() + 'h ' + ($m % 60) + 'm' } return $m.ToString() + 'm' }
 
 # ---- one look every 5 seconds
+# ---- water reminder: every N minutes of actual play (resets after a 15-minute break)
+$script:water = $(if ($cfg.PSObject.Properties.Name -contains 'waterMinutes') { [int]$cfg.waterMinutes } else { 60 })
+$script:sinceWater = 0.0; $script:lastPlayAt = [DateTime]::MinValue; $script:playedThisTick = $false
+function Water-Tick([double]$step, [bool]$playing, [DateTime]$now) {
+  if ($playing) { $script:sinceWater += $step; $script:lastPlayAt = $now }
+  elseif (($now - $script:lastPlayAt).TotalSeconds -ge $script:breakLimit) { $script:sinceWater = 0.0 }
+  if ($script:water -gt 0 -and $script:sinceWater -ge $script:water * 60) {
+    $script:sinceWater = 0.0
+    $span = $(if ($script:water -eq 60) { 'an hour' } elseif ($script:water -eq 90) { 'an hour and a half' } else { [string]$script:water + ' minutes' })
+    Notify ([char]::ConvertFromUtf32(0x1F4A7) + ' Water break') ('You have been playing for ' + $span + '. Time to drink some water.')
+  }
+}
+function Save-Cfg([string]$name, $value) {
+  try { $c = Get-Content $ConfigPath -Raw | ConvertFrom-Json; $c | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force; ($c | ConvertTo-Json) | Set-Content -Path $ConfigPath -Encoding UTF8 } catch { Write-Log ('could not save ' + $name + ': ' + $_.Exception.Message) }
+}
+
+# ---- play from your service (PS5 + PC), for the panel and the Sunday recap
+$script:svcCache = $null; $script:svcAt = [DateTime]::MinValue
+function Get-ServiceSessions([DateTime]$since) {
+  try {
+    $r = Invoke-RestMethod -Uri ($script:cfg.url + '/sessions?since=' + [Uri]::EscapeDataString($since.ToUniversalTime().ToString('o'))) -Headers @{ Authorization = 'Bearer ' + $script:cfg.key } -TimeoutSec 8
+    return @($r.sessions | Where-Object { $_ } | ForEach-Object { @{ title = [string]$_.title; start = ([DateTime]::Parse([string]$_.start)).ToLocalTime(); secs = [double]$_.secs; platform = [string]$_.platform } })
+  } catch { Write-Log ('could not read sessions: ' + $_.Exception.Message); return $null }
+}
+function Week-Start([DateTime]$d) { return $d.Date.AddDays(-[int]$d.DayOfWeek) }   # weeks start on Sunday
+function Sum-ByGame($list) { $by = @{}; foreach ($s in $list) { $by[$s.title] = [double]$by[$s.title] + [double]$s.secs }; return $by }
+
+# ---- Sunday recap: last week's play, once, on Sunday from 10:00
+$script:lastRecap = $(if ($cfg.PSObject.Properties.Name -contains 'lastRecap') { [string]$cfg.lastRecap } else { '' })
+function Recap-Tick([DateTime]$now) {
+  if ($now.DayOfWeek -ne [DayOfWeek]::Sunday -or $now.Hour -lt 10) { return }
+  $wk = (Week-Start $now).ToString('yyyy-MM-dd'); if ($script:lastRecap -eq $wk) { return }
+  $to = Week-Start $now; $from = $to.AddDays(-7)
+  $all = Get-ServiceSessions $from; if ($null -eq $all) { return }
+  $script:lastRecap = $wk; Save-Cfg 'lastRecap' $wk
+  $list = @($all | Where-Object { $_.start -ge $from -and $_.start -lt $to }); if (-not $list.Count) { return }
+  $tot = 0.0; foreach ($s in $list) { $tot += $s.secs }
+  $by = Sum-ByGame $list
+  $top = $by.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1
+  $days = @($list | ForEach-Object { $_.start.Date } | Select-Object -Unique).Count
+  Notify 'Your week in games' ((Fmt $tot) + ' over ' + $days + $(if ($days -eq 1) { ' day' } else { ' days' }) + ', mostly ' + $top.Key + ' (' + (Fmt $top.Value) + '), ' + $by.Count + $(if ($by.Count -eq 1) { ' game' } else { ' games' }))
+}
+
+# ---- self-update: once a day, swap in a newer tracker from hitboxlog.github.io
+$script:lastUpdCheck = [DateTime]::MinValue
+function Update-Tick([DateTime]$now) {
+  if (($now - $script:lastUpdCheck).TotalHours -lt 24) { return }
+  $script:lastUpdCheck = $now
+  try {
+    $src = (Invoke-WebRequest -Uri ($UpdateUrl + '?t=' + $now.Ticks) -UseBasicParsing -TimeoutSec 30).Content
+    if ($src -is [byte[]]) { $src = [Text.Encoding]::UTF8.GetString($src) }
+    $src = $src.TrimStart([char]0xFEFF)
+    $m = [regex]::Match($src, '\$TrackerVersion = ''([\d.]+)''')
+    if (-not $m.Success -or $src -notmatch 'Hitbox PC tracker') { return }
+    $newV = $m.Groups[1].Value; if ([version]$newV -le [version]$TrackerVersion) { return }
+    $tmp = Join-Path $Home2 'update.ps1'
+    [IO.File]::WriteAllText($tmp, $src, (New-Object Text.UTF8Encoding $true))
+    $tk = $null; $errs = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($tmp, [ref]$tk, [ref]$errs)
+    if ($errs -and $errs.Count) { Write-Log ('update ' + $newV + ' skipped: it did not parse'); Remove-Item $tmp -Force; return }
+    Copy-Item $tmp $Installed -Force; Remove-Item $tmp -Force
+    Write-Log ('updated to ' + $newV + ', restarting')
+    Notify 'Hitbox tracker updated' ('Now on version ' + $newV + '.')
+    Save-State; Send-Queue
+    Start-Process wscript.exe -ArgumentList ('"' + $Launcher + '"')
+    $tray.Visible = $false; $tray.Dispose()
+    try { $mutex.ReleaseMutex() } catch {}
+    [System.Windows.Forms.Application]::Exit()
+  } catch { Write-Log ('update check failed: ' + $_.Exception.Message) }
+}
+
 function Tick {
   $now = Get-Date
   $dt = ($now - $script:lastTick).TotalSeconds; $script:lastTick = $now
@@ -396,6 +476,7 @@ function Tick {
   $idle = [Math]::Min([HbWin]::IdleSeconds(), ($now - $script:lastPad).TotalSeconds)
   $locked = @(Get-Process -Name LogonUI -ErrorAction SilentlyContinue).Count -gt 0
 
+  $script:playedThisTick = $false
   $fgPath = $null
   if (-not $script:paused -and -not $locked -and -not $gap) {
     $fgPid = [HbWin]::ForegroundPid()
@@ -416,6 +497,7 @@ function Tick {
       }
       $s.active += $step; $s.end = $now; $s.lastActive = $now; $s.exited = $null
       if ($idle -le $step + 1) { $s.sinceInput = 0.0 } else { $s.sinceInput += $step }
+      $script:playedThisTick = $true
       $script:status = 'Tracking: ' + $s.title + ' (' + (Fmt $s.active) + ')'
       if ($script:nowSent -ne $s.path -or ($now - $script:nowAt).TotalMinutes -ge 10) { Send-Now $s }
     } else {
@@ -451,6 +533,8 @@ function Tick {
   }
   if ($script:queue.Count -gt 0 -and ($now - $script:lastPush).TotalSeconds -ge 60) { Send-Queue }
   if (($now - $script:lastCfg).TotalMinutes -ge 60) { Get-Config }
+  Water-Tick $step $script:playedThisTick $now
+  if ($now.Second -lt 5) { Recap-Tick $now; Update-Tick $now }
   if (($now - $script:lastSave).TotalSeconds -ge 60) { $script:lastSave = $now; Save-State }
 }
 
@@ -478,6 +562,15 @@ $miAdd = New-Object System.Windows.Forms.ToolStripMenuItem("Add a game it doesn'
 $miNotify = New-Object System.Windows.Forms.ToolStripMenuItem('Notifications')
 $miNotify.CheckOnClick = $true; $miNotify.Checked = $script:notify
 [void]$menu.Items.Add($miNotify)
+$miWater = New-Object System.Windows.Forms.ToolStripMenuItem('Water reminder')
+[void]$menu.Items.Add($miWater)
+foreach ($w in @(0, 30, 45, 60, 90)) {
+  $wl = $(if ($w -eq 0) { 'Off' } elseif ($w -eq 60) { 'Every hour' } elseif ($w -eq 90) { 'Every 1h 30m' } else { 'Every ' + [string]$w + ' minutes' })
+  $wi = New-Object System.Windows.Forms.ToolStripMenuItem($wl)
+  $wi.Tag = $w; $wi.Checked = ($w -eq $script:water)
+  $wi.add_Click({ param($sender) $script:water = [int]$sender.Tag; Save-Cfg 'waterMinutes' $script:water; foreach ($x in $miWater.DropDownItems) { $x.Checked = ([int]$x.Tag -eq $script:water) }; $script:sinceWater = 0.0 })
+  [void]$miWater.DropDownItems.Add($wi)
+}
 $miLog = $menu.Items.Add('Open tracker folder')
 [void]$menu.Items.Add('-')
 $miQuit = $menu.Items.Add('Quit')
@@ -519,10 +612,59 @@ $miAdd.add_DropDownOpening({
   if ($miAdd.DropDownItems.Count -eq 0) { [void]$miAdd.DropDownItems.Add('(no other programs open)') }
 })
 $miLog.add_Click({ Start-Process explorer.exe $Home2 })
+
+# ---- the panel: left-click the icon
+$script:panel = $null
+function Add-PanelLine($flow, [string]$text, [float]$size, [bool]$bold, $color) {
+  $l = New-Object System.Windows.Forms.Label
+  $l.Text = $text; $l.AutoSize = $true; $l.MaximumSize = New-Object System.Drawing.Size(272, 0); $l.ForeColor = $color
+  $style = $(if ($bold) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular })
+  $l.Font = New-Object System.Drawing.Font('Segoe UI', $size, $style)
+  $l.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)
+  [void]$flow.Controls.Add($l); return $l
+}
+function Show-Panel {
+  if ($script:panel -and -not $script:panel.IsDisposed) { $script:panel.Close(); $script:panel = $null; return }
+  $now = Get-Date
+  if ($null -eq $script:svcCache -or ($now - $script:svcAt).TotalSeconds -ge 60) { $c = Get-ServiceSessions (Week-Start $now); if ($null -ne $c) { $script:svcCache = $c; $script:svcAt = $now } }
+  $week = @(@($script:svcCache) | Where-Object { $_ -and $_.start -ge (Week-Start $now) })
+  foreach ($s in @($script:open.Values)) { $week += @{ title = $s.title; start = $s.start; secs = $s.active; platform = 'PC' } }   # not sent yet
+  $tSecs = 0.0; $wSecs = 0.0
+  foreach ($s in $week) { $wSecs += $s.secs; if ($s.start.Date -eq $now.Date) { $tSecs += $s.secs } }
+  $top = @((Sum-ByGame $week).GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 3)
+
+  $bg = [System.Drawing.Color]::FromArgb(43, 29, 41); $ink = [System.Drawing.Color]::FromArgb(242, 220, 200)
+  $mut = [System.Drawing.Color]::FromArgb(184, 154, 142); $acc = [System.Drawing.Color]::FromArgb(240, 162, 122)
+  $f = New-Object System.Windows.Forms.Form
+  $f.FormBorderStyle = 'None'; $f.ShowInTaskbar = $false; $f.TopMost = $true; $f.StartPosition = 'Manual'
+  $f.BackColor = $bg; $f.ForeColor = $ink; $f.AutoSize = $true; $f.AutoSizeMode = 'GrowAndShrink'
+  $flow = New-Object System.Windows.Forms.FlowLayoutPanel
+  $flow.FlowDirection = 'TopDown'; $flow.WrapContents = $false; $flow.AutoSize = $true
+  $flow.Padding = New-Object System.Windows.Forms.Padding(14, 12, 14, 12); $flow.MinimumSize = New-Object System.Drawing.Size(300, 0)
+  [void](Add-PanelLine $flow 'Hitbox' 13 $true $acc)
+  [void](Add-PanelLine $flow $script:status 9.5 $false $ink)
+  [void](Add-PanelLine $flow ('Today   ' + $(if ($tSecs -gt 0) { Fmt $tSecs } else { 'nothing yet' })) 10.5 $true $ink)
+  [void](Add-PanelLine $flow ('This week   ' + $(if ($wSecs -gt 0) { Fmt $wSecs } else { 'nothing yet' })) 10.5 $true $ink)
+  foreach ($g in $top) { [void](Add-PanelLine $flow ('    ' + $g.Key + '   ' + (Fmt $g.Value)) 9.5 $false $mut) }
+  if ($null -eq $script:svcCache) { [void](Add-PanelLine $flow "Couldn't reach your service, so this shows this PC only." 8.5 $false $mut) }
+  if ($script:queue.Count) { [void](Add-PanelLine $flow ([string]$script:queue.Count + ' session(s) waiting to be sent') 9 $false $mut) }
+  if ($script:water -gt 0) { $left = [Math]::Max(60, $script:water * 60 - $script:sinceWater); [void](Add-PanelLine $flow ([char]::ConvertFromUtf32(0x1F4A7) + ' Water break in ' + (Fmt $left) + ' of play') 9 $false $mut) }
+  if ($script:paused) { [void](Add-PanelLine $flow 'Tracking is paused' 9 $true $acc) }
+  $link = Add-PanelLine $flow 'Open Hitbox' 9.5 $true $acc
+  $link.Cursor = [System.Windows.Forms.Cursors]::Hand
+  $link.add_Click({ Start-Process 'https://hitboxlog.github.io' })
+  [void]$f.Controls.Add($flow)
+  $f.add_Shown({ param($sender) $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $sender.Left = $wa.Right - $sender.Width - 12; $sender.Top = $wa.Bottom - $sender.Height - 12 })
+  $f.add_Deactivate({ param($sender) $sender.Close() })
+  $script:panel = $f; $f.Show(); $f.Activate()
+}
+$tray.add_MouseClick({ param($sender, $e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Show-Panel } })
+
 $quit = {
   foreach ($s in @($script:open.Values)) { if (($s.active) -ge $script:minSecs) { Close-Session $s } }
   Save-State; Send-Queue
   $tray.Visible = $false; $tray.Dispose()
+  try { $mutex.ReleaseMutex() } catch {}
   [System.Windows.Forms.Application]::Exit()
 }
 $miQuit.add_Click($quit)
@@ -545,4 +687,5 @@ Load-State
 Write-Log ('tracker started; watching ' + $script:GameRoots.Count + ' game folders')
 Get-Config
 $timer.Start()
+Update-Tick (Get-Date)
 [System.Windows.Forms.Application]::Run()
