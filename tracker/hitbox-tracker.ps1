@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall)
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.07.5'
+$TrackerVersion = '2026.12.07.6'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -257,37 +257,42 @@ $script:NotGame = '^(steam|steamwebhelper|steamservice|steamerrorreporter(64)?|g
 $script:NotFullscreenGame = '^(chrome|msedge|firefox|opera|opera_gx|brave|vivaldi|arc|iexplore|vlc|mpc-hc|mpc-hc64|mpc-be64|potplayermini|potplayermini64|mpv|wmplayer|video\.ui|microsoft\.media\.player|netflix|disneyplus|plex|plex media player|kodi|stremio|spotify|winword|excel|powerpnt|outlook|olk|onenote|acrobat|acrord32|discord|slack|teams|ms-teams|zoom|whatsapp|telegram|explorer|applicationframehost|systemsettings|searchhost|searchapp|startmenuexperiencehost|shellexperiencehost|textinputhost|lockapp|taskmgr|mmc|cmd|powershell|pwsh|windowsterminal|wt|code|devenv|obs64|obs32|photoshop|lightroom|adobe premiere pro|afterfx|resolve|snippingtool|screenclippinghost|photos|mspaint|notepad|notepad\+\+|magnify|steamwebhelper|nvidia share|nvcontainer|gamebar|gamebarftserver|xboxgamebar)$'
 
 # Where games live. Steam libraries all contain \steamapps\common\; Epic and GOG custom folders are read below.
-$script:GameRoots = New-Object System.Collections.Generic.List[string]
-foreach ($r in @('\steamapps\common\', '\Epic Games\', '\GOG Games\', '\GOG Galaxy\Games\', '\Ubisoft Game Launcher\games\', '\EA Games\', '\Origin Games\', '\XboxGames\', '\Riot Games\', '\Rockstar Games\', '\Battle.net Games\', '\itch\apps\', '\Amazon Games\Library\')) { $script:GameRoots.Add($r.ToLower()) }
-foreach ($f in @($cfg.extraFolders)) { if ($f) { $script:GameRoots.Add(($f.TrimEnd('\') + '\').ToLower()) } }
-$script:EpicNames = @{}
-try {
-  Get-ChildItem 'C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item' -ErrorAction SilentlyContinue | ForEach-Object {
-    $m = Get-Content $_.FullName -Raw | ConvertFrom-Json
-    if ($m.InstallLocation) { $loc = ($m.InstallLocation.TrimEnd('\') + '\').ToLower(); $script:GameRoots.Add($loc); $script:EpicNames[$loc] = $m.DisplayName }
-  }
-} catch {}
-try {
-  foreach ($k in @('HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games', 'HKLM:\SOFTWARE\GOG.com\Games')) {
-    Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-ItemProperty $_.PSPath; if ($p.path) { $script:GameRoots.Add(($p.path.TrimEnd('\') + '\').ToLower()) } }
-  }
-} catch {}
-# Games installed in their own folder (Battle.net, Riot, Rockstar, standalone installers): Windows' list of installed
-# programs says who published them, so anything from a games publisher counts as a game folder.
-$script:Publishers = 'Blizzard|Riot Games|Rockstar|Electronic Arts|Ubisoft|CD PROJEKT|Bethesda|Valve|Epic Games|miHoYo|HoYoverse|COGNOSPHERE|Square Enix|BANDAI NAMCO|CAPCOM|SEGA|Activision|Bungie|Paradox|Grinding Gear|Digital Extremes|Wargaming|Krafton|NetEase|Mojang|Innersloth|Supercell|FromSoftware|Larian'
-$script:GameNames = @{}
-try {
-  foreach ($k in @('HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-    Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.Publisher -match $script:Publishers -and $_.InstallLocation -and $_.DisplayName -notmatch 'launcher|battle\.net|app$|client|redistributable|anticheat|anti-cheat|origin|ea app|ubisoft connect|epic games launcher|steam$' } | ForEach-Object {
-      $loc = ($_.InstallLocation.Trim('"').TrimEnd('\') + '\').ToLower()
-      if ($loc.Length -gt 6 -and $loc -notmatch '^[a-z]:\\(program files( \(x86\))?\\)?$') { $script:GameRoots.Add($loc); $script:GameNames[$loc] = $_.DisplayName }
+# Re-read every 15 minutes, so a game installed while the tracker runs is found without a restart.
+function Scan-Games {
+  $roots = New-Object System.Collections.Generic.List[string]
+  foreach ($r in @('\steamapps\common\', '\Epic Games\', '\GOG Games\', '\GOG Galaxy\Games\', '\Ubisoft Game Launcher\games\', '\EA Games\', '\Origin Games\', '\XboxGames\', '\Riot Games\', '\Rockstar Games\', '\Battle.net Games\', '\itch\apps\', '\Amazon Games\Library\')) { $roots.Add($r.ToLower()) }
+  foreach ($f in @($cfg.extraFolders)) { if ($f) { $roots.Add(($f.TrimEnd('\') + '\').ToLower()) } }
+  $epic = @{}
+  try {
+    Get-ChildItem 'C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item' -ErrorAction SilentlyContinue | ForEach-Object {
+      $m = Get-Content $_.FullName -Raw | ConvertFrom-Json
+      if ($m.InstallLocation) { $loc = ($m.InstallLocation.TrimEnd('\') + '\').ToLower(); $roots.Add($loc); $epic[$loc] = $m.DisplayName }
     }
-  }
-} catch {}
+  } catch {}
+  try {
+    foreach ($k in @('HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games', 'HKLM:\SOFTWARE\GOG.com\Games')) {
+      Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-ItemProperty $_.PSPath; if ($p.path) { $roots.Add(($p.path.TrimEnd('\') + '\').ToLower()) } }
+    }
+  } catch {}
+  # Games installed in their own folder (Battle.net, Riot, Rockstar, standalone installers): Windows' list of installed
+  # programs says who published them, so anything from a games publisher counts as a game folder.
+  $script:Publishers = 'Blizzard|Riot Games|Rockstar|Electronic Arts|Ubisoft|CD PROJEKT|Bethesda|Valve|Epic Games|miHoYo|HoYoverse|COGNOSPHERE|Square Enix|BANDAI NAMCO|CAPCOM|SEGA|Activision|Bungie|Paradox|Grinding Gear|Digital Extremes|Wargaming|Krafton|NetEase|Mojang|Innersloth|Supercell|FromSoftware|Larian'
+  $names = @{}
+  try {
+    foreach ($k in @('HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+      Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.Publisher -match $script:Publishers -and $_.InstallLocation -and $_.DisplayName -notmatch 'launcher|battle\.net|app$|client|redistributable|anticheat|anti-cheat|origin|ea app|ubisoft connect|epic games launcher|steam$' } | ForEach-Object {
+        $loc = ($_.InstallLocation.Trim('"').TrimEnd('\') + '\').ToLower()
+        if ($loc.Length -gt 6 -and $loc -notmatch '^[a-z]:\\(program files( \(x86\))?\\)?$') { $roots.Add($loc); $names[$loc] = $_.DisplayName }
+      }
+    }
+  } catch {}
+  $script:GameRoots = $roots; $script:EpicNames = $epic; $script:GameNames = $names; $script:NameCache = @{}; $script:lastScan = Get-Date
+}
+$script:NameCache = @{}
+Scan-Games
 # Programs you added yourself from the tray icon ("Add a game it doesn't see")
 $script:ExtraExes = @{}; foreach ($x in @($cfg.extraExes)) { if ($x) { $script:ExtraExes[([string]$x).ToLower()] = $true } }
 $script:Ignore = @{}
-$script:NameCache = @{}
 
 function Get-GameName([string]$path) {
   $lp = $path.ToLower()
@@ -549,6 +554,7 @@ function Tick {
   if ($script:queue.Count -gt 0 -and ($now - $script:lastPush).TotalSeconds -ge 60) { Send-Queue }
   if (($now - $script:lastCfg).TotalMinutes -ge 60) { Get-Config }
   Water-Tick $step $script:playedThisTick $now
+  if (($now - $script:lastScan).TotalMinutes -ge 15) { try { Scan-Games } catch { Write-Log ('game scan failed: ' + $_.Exception.Message) } }
   if ($now.Second -lt 5) { Recap-Tick $now; Update-Tick $now }
   if (($now - $script:lastSave).TotalSeconds -ge 60) { $script:lastSave = $now; Save-State }
 }
