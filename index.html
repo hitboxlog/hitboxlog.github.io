@@ -259,7 +259,14 @@ div.item:hover { background: transparent; }
 /* phones and sharp (Retina) screens draw tilted things crisply, so they keep the 3D tilt and shine you get when touching or hovering a poster */
 @media (hover: none), (min-resolution: 1.75dppx) {
   .tilebtn:hover .art, .tile .art.pressed, .cv.lg:hover, .pk-prev:hover, .cv.lg.pressed, .pk-prev.pressed { transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1)); }
-  .tile .art::before, .cv.lg::before, .pk-prev::before { mix-blend-mode: soft-light; background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
+  .tile .art::before, .cv.lg::before, .pk-prev::before { mix-blend-mode: soft-light;
+    opacity: calc(.2 + (var(--mx, var(--gx, 0)) * var(--mx, var(--gx, 0)) + var(--my, var(--gy, 0)) * var(--my, var(--gy, 0))) * .7); background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
+}
+/* phones: posters follow the phone's tilt (--gx / --gy from the motion sensor), a touch overrides it */
+@media (hover: none) {
+  html.gyro .tile .art, html.gyro .cv.lg { transform: perspective(520px) rotateY(calc(var(--mx, var(--gx, 0)) * 9deg)) rotateX(calc(var(--my, var(--gy, 0)) * -9deg)) scale(var(--lift, 1));
+    box-shadow: calc(3px + var(--mx, var(--gx, 0)) * -4px) calc(3px + var(--my, var(--gy, 0)) * -4px) 0 var(--edge), 0 8px 18px rgba(43,31,18,.18); }
+  html.gyro .tile .art::before, html.gyro .cv.lg::before { background: linear-gradient(calc(115deg + var(--mx, var(--gx, 0)) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
 }
 /* names under a poster are drawn beneath it, and each board keeps its redraw to itself, so hovering never softens text elsewhere */
 .tile .art { z-index: 1; } .tilebtn > b, .tilebtn > small { position: relative; z-index: 0; }
@@ -757,6 +764,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
     <summary><b>Calendar</b><small id="wsState">Week starts on Sunday</small></summary>
     <div class="in">
       <label class="f"><span>Week starts on</span><select id="weekStart"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+      <label class="imp-opt" id="tiltRow" hidden><input type="checkbox" id="tiltOn"><span>Posters tilt and shine as you move or scroll</span></label>
     </div>
   </details>
   <details class="setsec" id="secData">
@@ -2979,6 +2987,44 @@ $("boxFind").addEventListener("click", boxArt);
   document.addEventListener("pointerout", function (e) { var p = e.target.closest && e.target.closest(SEL); if (p && !p.contains(e.relatedTarget)) clear(p); });
 })();
 
+
+/* ---------- Posters that move with the phone ----------
+   Android: they follow the motion sensor. iPhone would ask for motion permission every visit, so instead posters tilt and shine as they scroll past. No questions either way. */
+var tilt = (function () {
+  var root = document.documentElement, touch = matchMedia("(hover: none)").matches, mode = "", raf = 0;
+  var iosAsk = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var base = null, gx = 0, gy = 0, tx = 0, ty = 0;
+  function clamp(v) { return Math.max(-1, Math.min(1, v)); }
+  function frame() { raf = 0; gx += (tx - gx) * .25; gy += (ty - gy) * .25; root.style.setProperty("--gx", gx.toFixed(3)); root.style.setProperty("--gy", gy.toFixed(3)); if (Math.abs(tx - gx) > .003 || Math.abs(ty - gy) > .003) raf = requestAnimationFrame(frame); }
+  function onMove(e) {
+    if (e.beta == null) return;
+    if (base == null) base = e.beta; else base += (e.beta - base) * .01; /* "level" slowly follows how you hold the phone */
+    tx = clamp((e.gamma || 0) / 22); ty = clamp((e.beta - base) / 22); if (!raf) raf = requestAnimationFrame(frame);
+  }
+  /* scroll mode: each poster leans by where it sits on the screen, so the shine sweeps as you scroll */
+  function onScroll() { if (!raf) raf = requestAnimationFrame(paintScroll); }
+  function paintScroll() {
+    raf = 0; var vh = window.innerHeight || 1;
+    document.querySelectorAll(".tile .art, .cv.lg").forEach(function (el) {
+      var r = el.getBoundingClientRect(); if (r.bottom < -50 || r.top > vh + 50) return;
+      el.style.setProperty("--gy", clamp(((r.top + r.height / 2) - vh / 2) / (vh / 2) * .7).toFixed(3));
+      el.style.setProperty("--gx", clamp(((r.left + r.width / 2) / (window.innerWidth || 1) - .5) * .6).toFixed(3));
+    });
+  }
+  function start() {
+    if (mode) return; root.classList.add("gyro");
+    if (iosAsk) { mode = "scroll"; window.addEventListener("scroll", onScroll, { passive: true }); document.addEventListener("scroll", onScroll, { passive: true, capture: true }); onScroll(); new MutationObserver(onScroll).observe(document.body, { childList: true, subtree: true }); }
+    else { mode = "motion"; window.addEventListener("deviceorientation", onMove, { passive: true }); }
+  }
+  function stop() {
+    mode = ""; root.classList.remove("gyro"); window.removeEventListener("deviceorientation", onMove); window.removeEventListener("scroll", onScroll); document.removeEventListener("scroll", onScroll, true);
+    root.style.removeProperty("--gx"); root.style.removeProperty("--gy"); document.querySelectorAll(".tile .art, .cv.lg").forEach(function (el) { el.style.removeProperty("--gx"); el.style.removeProperty("--gy"); }); base = null;
+  }
+  function want() { try { return localStorage.getItem("hb-tilt") !== "0"; } catch (e) { return true; } }
+  if (touch) { $("tiltRow").hidden = false; $("tiltOn").checked = want(); if (want()) start(); }
+  $("tiltOn").addEventListener("change", function () { var v = $("tiltOn").checked; try { localStorage.setItem("hb-tilt", v ? "1" : "0"); } catch (e) {} if (v) start(); else stop(); });
+  return { start: start, stop: stop };
+})();
 
 /* ---------- Backup ---------- */
 $("bkDown").addEventListener("click", function () {
