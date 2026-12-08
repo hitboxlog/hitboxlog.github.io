@@ -256,6 +256,11 @@ div.item:hover { background: transparent; }
 .item .btn.sm { flex: 0 0 auto; }
 .tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; }
 .tilebtn:hover .art, .tile .art.pressed, .cv.lg:hover, .pk-prev:hover { transform: translateY(-3px); } /* a plain lift: no scaling or 3D, so the poster stays sharp */
+/* phones and sharp (Retina) screens draw tilted things crisply, so they keep the 3D tilt and shine you get when touching or hovering a poster */
+@media (hover: none), (min-resolution: 1.75dppx) {
+  .tilebtn:hover .art, .tile .art.pressed, .cv.lg:hover, .pk-prev:hover, .cv.lg.pressed, .pk-prev.pressed { transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1)); }
+  .tile .art::before, .cv.lg::before, .pk-prev::before { mix-blend-mode: soft-light; background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
+}
 /* names under a poster are drawn beneath it, and each board keeps its redraw to itself, so hovering never softens text elsewhere */
 .tile .art { z-index: 1; } .tilebtn > b, .tilebtn > small { position: relative; z-index: 0; }
 .wall { isolation: isolate; } .wall.pin { contain: paint; }
