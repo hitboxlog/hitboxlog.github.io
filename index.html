@@ -255,7 +255,7 @@ button.ccard { cursor: pointer; width: 100%; grid-template-columns: 38px minmax(
 div.item:hover { background: transparent; }
 .item .btn.sm { flex: 0 0 auto; }
 .tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; }
-.tilebtn:hover .art, .tile .art.pressed, .cv.lg:hover, .pk-prev:hover { transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1)); }
+.tilebtn:hover .art, .tile .art.pressed, .cv.lg:hover, .pk-prev:hover { transform: translateY(-3px); } /* a plain lift: no scaling or 3D, so the poster stays sharp */
 /* names under a poster are drawn beneath it, and each board keeps its redraw to itself, so hovering never softens text elsewhere */
 .tile .art { z-index: 1; } .tilebtn > b, .tilebtn > small { position: relative; z-index: 0; }
 .wall { isolation: isolate; } .wall.pin { contain: paint; }
