@@ -243,8 +243,8 @@ button.ccard { cursor: pointer; width: 100%; grid-template-columns: 38px minmax(
 .cv.lg { width: 84px; height: 126px; border-radius: 6px; font-size: 22px; }
 .cv { width: 40px; height: 60px; }
 /* posters lean towards the pointer, with a sheen and a printed edge, like Cinecopia's */
-.tile .art, .cv.lg, .pk-prev { --edge: var(--poster-edge); transform-style: preserve-3d;
-  transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1));
+.tile .art, .cv.lg, .pk-prev { --edge: var(--poster-edge);
+  /* resting posters are flat (no 3D), so the page isn't redrawn in layers and text stays sharp; the 3D tilt only exists while you hover or press */
   box-shadow: calc(3px + var(--mx, 0) * -4px) calc(3px + var(--my, 0) * -4px) 0 var(--edge), 0 8px 18px rgba(43,31,18,.18); }
 .tile .art::before, .cv.lg::before, .pk-prev::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
   background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.22) 48%, rgba(255,255,255,.05) 56%, transparent 70%);
@@ -255,6 +255,10 @@ button.ccard { cursor: pointer; width: 100%; grid-template-columns: 38px minmax(
 div.item:hover { background: transparent; }
 .item .btn.sm { flex: 0 0 auto; }
 .tilebtn:hover .art, .tile .art.pressed { --lift: 1.03; }
+.tilebtn:hover .art, .tile .art.pressed, .cv.lg:hover, .pk-prev:hover { transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1)); }
+/* names under a poster are drawn beneath it, and each board keeps its redraw to itself, so hovering never softens text elsewhere */
+.tile .art { z-index: 1; } .tilebtn > b, .tilebtn > small { position: relative; z-index: 0; }
+.wall { isolation: isolate; } .wall.pin { contain: paint; }
 @media (prefers-reduced-motion: no-preference) { .tile .art, .cv.lg, .pk-prev { transition: transform .3s cubic-bezier(.2,.9,.3,1.2), box-shadow .3s; } }
 .ghero { align-items: flex-end; }
 
