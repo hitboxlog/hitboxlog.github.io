@@ -1102,6 +1102,7 @@ function serverSync(name, cacheShort) {
     if (unsubs["d-" + name]) unsubs["d-" + name]();
     unsubs["d-" + name] = col.where("syncAt", ">", syncTs(syncGet(sk).hi)).onSnapshot(function (s) {
       if (s.metadata.fromCache) return; var x = syncGet(sk); x.hi = syncHi(s.docs, x.hi); syncSet(sk, x);
+      if (name === "sessions") bootPull(); /* your sessions are up to date with the cloud: now it's safe to collect new PS5/PC play */
     }, function () {});
   });
 }
@@ -1192,7 +1193,7 @@ function startSync() {
     return fbDb.enablePersistence({ synchronizeTabs: true }).then(function () { fbPersist = true; }, function () { /* private mode: online-only */ });
   }).then(function () {
     fbAuth.getRedirectResult().catch(function (err) { syncMsg(signInError(err)); });
-    fbAuth.onAuthStateChanged(function (user) { authKnown = true; if (user) attachCloud(user); else detachCloud(); });
+    fbAuth.onAuthStateChanged(function (user) { authKnown = true; if (user) attachCloud(user); else { detachCloud(); setTimeout(bootPull, 300); } });
   }).catch(function () { syncMsg("Couldn't load sync. Check your connection. Your log still works on this device."); });
 }
 function signInError(err) {
@@ -2723,6 +2724,10 @@ function pcIgnoreSet(list) {
 }
 document.addEventListener("click", function (e) { var b = e.target.closest("[data-unign]"); if (!b) return; pcIgnoreSet((psnState.ignore || []).filter(function (x) { return x !== b.dataset.unign; })); });
 $("psnReview").addEventListener("click", function () { if (psnState.pending.length) showPcRows({ rows: psnState.pending, short: 0, bad: 0, live: 0 }, "New games to sort", "PS5"); });
+/* opening the app collects new PS5/PC sessions right away (once your saved sessions have loaded, so nothing flickers in and out) */
+var bootPulled = false;
+function bootPull() { if (bootPulled) return; bootPulled = true; psnMaybe(); }
+setTimeout(bootPull, 8000); /* in case the cloud is slow or you're not signed in */
 function psnMaybe() { if (psn.url && psn.key && Date.now() - psnState.at > 10 * 60e3) psnPull(false); }
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") psnMaybe(); });
 setTimeout(psnMaybe, 6000);
