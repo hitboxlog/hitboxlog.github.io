@@ -316,7 +316,7 @@ div.item:hover { background: transparent; }
 .rb-bar.nt { background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--c); }
 .rb-bar:hover { filter: brightness(1.1); outline: 2px solid var(--ink); outline-offset: 1px; }
 .rb-mk { position: absolute; top: -2px; width: 14px; height: 14px; transform: translateX(-50%); z-index: 2; }
-.rb-mk.s { color: var(--started); } .rb-mk.f { color: var(--finished); }
+.rb-mk.s { color: var(--started); } .rb-mk.f { color: var(--finished); } .rb-mk.f.d { color: var(--dropped); }
 .rb-mk i { width: 14px; height: 14px; border-radius: 3px; background: var(--card); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line); }
 .rb-mk svg { width: 10px; height: 10px; }
 .rb-pulse-h { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 2px; padding-top: 10px; border-top: 1.5px solid var(--line); }
@@ -1437,7 +1437,7 @@ function renderRibbons() {
       var e = r.days[d], hgt = e.nt ? 12 : Math.round(8 + (e.m / maxM) * 24), key = pre + pad(d);
       return '<button class="rb-bar' + (e.nt ? " nt" : "") + '" data-day="' + key + '" data-gid="' + esc(g.id) + '" style="left:calc(' + x(d) + "% + 1px);width:calc(" + w + '% - 2px);height:' + hgt + 'px" aria-label="' + esc(g.name + ", " + dayName(key) + ", " + (e.nt ? "time not logged" : fmtMins(e.m)) + (Number(d) === r.fD ? ", " + (g.status === "dropped" ? "dropped" : "finished") : "")) + '"></button>';
     }).join("");
-    var mk = (r.sD ? '<span class="rb-mk s" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.sD) + '" style="left:' + (x(r.sD) + w / 2) + '%"><i>' + FLAG_SVG + "</i></span>" : "") + (r.fD ? '<span class="rb-mk f" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.fD) + '" style="left:' + (x(r.fD) + w / 2) + '%;top:auto;bottom:-2px"><i>' + CHECK_SVG + "</i></span>" : "");
+    var mk = (r.sD ? '<span class="rb-mk s" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.sD) + '" style="left:' + (x(r.sD) + w / 2) + '%"><i>' + FLAG_SVG + "</i></span>" : "") + (r.fD ? '<span class="rb-mk f' + (g.status === "dropped" ? " d" : "") + '" data-gid="' + esc(g.id) + '" data-day="' + pre + pad(r.fD) + '" style="left:' + (x(r.fD) + w / 2) + '%;top:auto;bottom:-2px"><i>' + (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) + "</i></span>" : "");
     var qd = isQ ? Math.round((parseYmd(t) - parseYmd(lastPlay(g))) / 864e5) : 0;
     return '<div class="rb-row s-' + cls + (isQ ? " quiet" : "") + '"><div class="rb-head"><button class="rb-name" data-game="' + esc(g.id) + '"><b>' + esc(g.name) + '</b></button><span class="rb-tot">' + (isQ ? "last played " + qd + " days ago" : r.mins ? fmtHours(r.mins) : "") + '</span></div>' +
       (isQ ? '<div class="rb-q"><span>Still playing?</span><button data-qpause="' + esc(g.id) + '">Pause</button><button data-qkeep="' + esc(g.id) + '">Keep playing</button></div>' : "") +
@@ -1471,7 +1471,7 @@ function pulseHTML(inf, days, pre, maxM) {
     var ss = sessions.filter(function (s) { return s.gameId === gid && s.date === day; }).sort(function (a, b) { return (a.start || "99").localeCompare(b.start || "99"); });
     var tot = ss.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
     tip.innerHTML = "<b>" + esc(g.name) + "</b><span>" + esc(parseYmd(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })) + "</span>" +
-      (g.finishedAt === day && g.status !== "infinite" ? '<span class="rt-mk">' + CHECK_SVG + (g.status === "dropped" ? "Dropped" : "Finished") + "</span>" : "") +
+      (g.finishedAt === day && g.status !== "infinite" ? '<span class="rt-mk">' + (g.status === "dropped" ? CROSS_SVG + "Dropped" : CHECK_SVG + "Finished") + "</span>" : "") +
       (g.startedAt === day ? '<span class="rt-mk">' + FLAG_SVG + "Started</span>" : "") +
       (ss.length ? '<span class="rt-tot">' + (tot ? fmtMins(tot) + " played" : "Time not logged") + "</span>" : "") +
       ss.map(function (s) { return "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) + " · " + fmtMins(s.mins) : "No start time · " + fmtMins(s.mins)) + "</small>"; }).join("");
