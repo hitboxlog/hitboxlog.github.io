@@ -446,6 +446,9 @@ main { position: relative; isolation: isolate; }
 @media (max-width: 520px) { .soon .wall.pin { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); padding: 14px 8px 10px; gap: 16px 8px; } }
 #srAs.ask { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 10px; animation: srAsk .5s 2; }
 @keyframes srAsk { 50% { outline-color: transparent; } }
+.tilebtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.records { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.records .stat b { font-size: 22px; }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -1316,8 +1319,9 @@ function renderCal() {
       esc(parseYmd(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (m ? fmtMins(m) + " played" : marked[k] ? "played, time not logged" : "nothing played") + (ev[k] ? (ev[k].s.length ? ", started " + ev[k].s.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].f.length ? ", finished " + ev[k].f.map(function (g) { return g.name; }).join(" and ") : "") + (ev[k].d.length ? ", dropped " + ev[k].d.map(function (g) { return g.name; }).join(" and ") : "") : "") + (gids.length ? ". Played " + gids.map(function (x) { var gg = gameById(x); return gg ? gg.name : ""; }).join(", ") : "")) + '">' + (dots ? '<span class="covs n' + Math.min(gids.length, 3) + '" aria-hidden="true">' + dots + "</span>" : "") + '<span class="dn">' + d + "</span>" + (m ? '<span class="hrs" aria-hidden="true">' + fmtHours(m) + "</span>" : "") + (ev[k] ? '<span class="ev" aria-hidden="true">' + (ev[k].s.length ? '<i class="ev-s">' + FLAG_SVG + "</i>" : "") + (ev[k].f.length ? '<i class="ev-f">' + CHECK_SVG + "</i>" : "") + (ev[k].d.length ? '<i class="ev-d">' + CROSS_SVG + "</i>" : "") + "</span>" : "") + "</button>";
   }
   $("calGrid").innerHTML = h;
-  $("calEv").hidden = !(nS || nF || nD);
-  $("calEv").textContent = [nS ? "Started " + nS : "", nF ? "Finished " + nF : "", nD ? "Dropped " + nD : ""].filter(Boolean).join(" · ") + " this month";
+  var nG = Object.keys(perGame).length;
+  $("calEv").hidden = !(nG || nS || nF || nD);
+  $("calEv").textContent = [nG ? nG + (nG === 1 ? " game played" : " games played") : "", nS ? "Started " + nS : "", nF ? "Finished " + nF : "", nD ? "Dropped " + nD : ""].filter(Boolean).join(" · ") + " this month";
   var top = Object.keys(perGame).sort(function (a, b) { return perGame[b] - perGame[a]; })[0], tg = top && gameById(top);
   $("calSum").innerHTML = '<div class="stat"><b>' + fmtHours(monthMins) + '</b><small>played</small></div><div class="stat"><b>' + Object.keys(marked).length + '</b><small>days</small></div><div class="stat" style="min-width:0"><b style="font:700 14px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0">' + (tg ? esc(tg.name) : "—") + "</b><small>most played</small></div>";
   renderDay();
@@ -1859,6 +1863,18 @@ function renderStats() {
     card(fin.length, "finished", drop ? "and " + drop + " dropped" : "") + card(started, "started") + card(best + (best === 1 ? " day" : " days"), "longest streak", best > 1 ? "ended " + esc(shortDay(bestEnd)) : "") +
     card(longest ? fmtMins(longest.mins) : "—", "longest session", longest && lg ? esc(lg.name) + " · " + esc(shortDay(longest.date)) : "") + "</div>";
   h += '<div class="row-btns" style="margin-top:-2px"><button class="btn sm" id="stShare">Share ' + (all ? "all time" : "this " + R.word) + "</button></div>";
+  /* records for the period: biggest day, most games in one day, fastest finish, longest finish */
+  var gd = {}; S.forEach(function (x) { (gd[x.date] = gd[x.date] || {})[x.gameId] = 1; });
+  var bigK = dk.reduce(function (m, k) { return !m || days[k] > days[m] ? k : m; }, ""), manyK = Object.keys(gd).reduce(function (m, k) { return !m || Object.keys(gd[k]).length > Object.keys(gd[m]).length ? k : m; }, "");
+  var topOn = function (k) { var b = null, bm = -1; S.forEach(function (x) { if (x.date === k && (x.mins || 0) > bm) { bm = x.mins || 0; b = x.gameId; } }); var gg = b && gameById(b); return gg ? gg.name : ""; };
+  var fins = fin.filter(function (g) { return g.startedAt && g.startedAt <= g.finishedAt; }).map(function (g) { return { g: g, d: Math.round((parseYmd(g.finishedAt) - parseYmd(g.startedAt)) / 864e5) + 1, m: gs(g.id).mins }; });
+  var fast = fins.slice().sort(function (a, b) { return a.d - b.d; })[0], longF = fin.map(function (g) { return { g: g, m: gs(g.id).mins }; }).filter(function (x) { return x.m > 0; }).sort(function (a, b) { return b.m - a.m; })[0];
+  var rec = [];
+  if (bigK) rec.push(card(fmtMins(days[bigK]), "biggest day", esc(shortDay(bigK)) + (topOn(bigK) ? " · mostly " + esc(topOn(bigK)) : "")));
+  if (manyK && Object.keys(gd[manyK]).length > 1) rec.push(card(Object.keys(gd[manyK]).length + " games", "in one day", esc(shortDay(manyK))));
+  if (fast) rec.push(card(fast.d + (fast.d === 1 ? " day" : " days"), "fastest finish", esc(fast.g.name)));
+  if (longF) rec.push(card(fmtMins(longF.m), "longest finish", esc(longF.g.name)));
+  if (rec.length) h += '<section class="wsec"><div class="sech"><h2>Records</h2></div><div class="records">' + rec.join("") + "</div></section>";
   h += '<section class="wsec"><div class="sech"><h2>Most played</h2></div>' + bars(top.slice(0, 8).map(function (id, i) { var g = gameById(id) || { name: "Removed game" }; return { id: g.id, label: esc(g.name), v: per[id], hi: i === 0 }; }), fmtMins) + "</section>";
   /* the breakdown fits the period: days of the week, weeks of the month, months of the year, or years */
   var rows = [], head = "", busy = "";
@@ -1958,6 +1974,24 @@ document.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.
 
 /* ---------- Quick menu on a poster ---------- */
 var acId = null;
+/* hold a poster (phone) or right-click it (PC) for quick actions: log a session, change status, details, poster */
+(function () {
+  var timer = 0, start = null, fired = false;
+  /* touch events, not pointer events: they keep coming while the page scrolls, so a scroll never turns into a long-press */
+  document.addEventListener("touchstart", function (e) {
+    var b = e.target.closest && e.target.closest(".tilebtn[data-game]"); if (!b || e.touches.length > 1) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY }; fired = false; clearTimeout(timer);
+    timer = setTimeout(function () { fired = true; start = null; if (navigator.vibrate) navigator.vibrate(12); var a = b.querySelector(".art"); if (a) a.classList.remove("pressed"); openMenu(b.dataset.game); }, 480);
+  }, { passive: true });
+  document.addEventListener("touchmove", function (e) { if (start && (Math.abs(e.touches[0].clientX - start.x) > 10 || Math.abs(e.touches[0].clientY - start.y) > 10)) { clearTimeout(timer); start = null; } }, { passive: true });
+  document.addEventListener("touchend", function () { clearTimeout(timer); start = null; }, { passive: true });
+  document.addEventListener("touchcancel", function () { clearTimeout(timer); start = null; }, { passive: true });
+  /* the tap that ends a long-press doesn't also open the game */
+  /* the tap that ends a long-press opens nothing and closes nothing (it would land on the menu's backdrop) */
+  document.addEventListener("click", function (e) { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
+  document.addEventListener("touchend", function () { if (fired) setTimeout(function () { fired = false; }, 400); }, { passive: true });
+  document.addEventListener("contextmenu", function (e) { var b = e.target.closest && e.target.closest(".tilebtn[data-game]"); if (!b) return; e.preventDefault(); if (!fired) openMenu(b.dataset.game); });
+})();
 function openMenu(id) {
   var g = gameById(id); if (!g) return; acId = id;
   $("acTitle").textContent = g.name; $("acCover").innerHTML = coverHTML(g);
