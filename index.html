@@ -2147,7 +2147,13 @@ $("srAs").addEventListener("click", function (e) { var b = e.target.closest("[da
 function srAdd(x) {
   if (!srAs) { srPend = x; $("srMsg").textContent = "What is " + x.name + " for? Choose above."; $("srAs").classList.add("ask"); $("srAs").scrollIntoView({ block: "nearest" }); return; }
   /* already in your games: open it instead of adding a second copy */
-  var dup = games.find(function (g) { return (x.igdbId && g.igdbId === x.igdbId) || (x.rawgId && g.rawgId === x.rawgId) || normName(g.name) === normName(x.name); });
+  /* the same game in the database, or the same name and year; a remake or new game with the same name (BioShock 2007 vs 2028) is a different game */
+  function yr(o) { return o.year ? String(o.year) : o.released ? String(o.released).slice(0, 4) : ""; }
+  var dup = games.find(function (g) {
+    if (x.igdbId && g.igdbId) return g.igdbId === x.igdbId;
+    if (x.rawgId && g.rawgId) return g.rawgId === x.rawgId;
+    return normName(g.name) === normName(x.name) && (!yr(g) || !yr(x) || yr(g) === yr(x));
+  });
   if (dup) { $("dlgSearch").close(); toast(dup.name + " is already in your games (" + (ST_NAME[dup.status] || dup.status) + ")"); openGame(dup.id); return; }
   var ng = addGame(x, srAs); $("dlgSearch").close();
   /* a game added as Finished is often one you beat long ago, so ask when instead of stamping today */
