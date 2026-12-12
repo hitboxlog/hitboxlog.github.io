@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall)
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.07.7'
+$TrackerVersion = '2026.12.12.1'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -723,7 +723,12 @@ $quit = {
 }
 $miQuit.add_Click($quit)
 # Windows signing out or shutting down: keep everything for the next start (open sessions resume or close by the usual rules)
-[Microsoft.Win32.SystemEvents]::add_SessionEnding({ Save-State })
+# shutting down or signing out: the game is closing anyway, so finish its session now and keep it to send on the next start
+[Microsoft.Win32.SystemEvents]::add_SessionEnding({
+  $script:nowSent = $null   # no network calls while Windows is shutting down
+  foreach ($s in @($script:open.Values)) { if (($s.active) -ge $script:minSecs) { Close-Session $s } }
+  Save-State
+})
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000
