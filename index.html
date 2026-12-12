@@ -476,16 +476,27 @@ main { position: relative; isolation: isolate; }
 .dsum { margin: 4px 0; font-size: 14px; line-height: 1.4; }
 .dadd { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; } .dmine { margin-top: auto; align-self: start; }
 .dmore, .dload { display: block; margin: 14px auto; text-align: center; }
-.nchips { margin: 8px 0 4px; } .nchips button { font-size: 14px; }
-.nlist { display: grid; gap: 10px; margin-top: 10px; }
-.nitem { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; }
-.nitem:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
-.nitem img { width: 110px; height: 74px; object-fit: cover; border-radius: 6px; }
-.ntxt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .ntxt b { font: 600 16px/1.25 var(--f); }
-.nmeta { font-size: 13px; color: var(--muted); } .nsum { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.noff { font-style: normal; color: var(--started); font-weight: 600; margin-right: 6px; } .ngame { font-style: normal; color: var(--wishlist); font-weight: 600; }
+.nchips { margin: 10px -2px 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+.nchips::-webkit-scrollbar { display: none; } .nchips button { font-size: 14px; border-radius: 99px; padding: 5px 12px; white-space: nowrap; }
+.nlead { display: block; margin-top: 12px; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.nlimg { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.nlimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nltxt { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; }
+.nltxt b { font: 600 20px/1.25 var(--f); }
+.nlist { margin-top: 4px; }
+.nday { font: 400 13px var(--display); letter-spacing: .04em; color: var(--muted); margin: 18px 0 2px; }
+.nitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.nitem img { width: 92px; height: 62px; object-fit: cover; border-radius: 8px; }
+.ntxt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ntxt b { font: 500 16px/1.3 var(--f); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nmeta { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 12.5px; color: var(--muted); }
+.nsum { font-size: 14px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ntags { display: flex; flex-wrap: wrap; gap: 5px; }
+.ngame { font-style: normal; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--wishlist) 22%, transparent); color: var(--ink); }
+.noff { font-style: normal; color: var(--started); font-weight: 600; }
+@media (hover: hover) { .nitem:hover b, .nlead:hover b { color: var(--acc); } }
 .nfoot { font-size: 13px; margin-top: 14px; }
-@media (max-width: 520px) { .dsel { grid-template-columns: 1fr 1fr; } .dgrid { grid-template-columns: 1fr; } .nitem { grid-template-columns: 86px minmax(0, 1fr); } .nitem img { width: 86px; height: 64px; } }
+@media (max-width: 520px) { .dsel { grid-template-columns: 1fr 1fr; } .dgrid { grid-template-columns: 1fr; } .nitem img { width: 84px; height: 58px; } .nltxt b { font-size: 18px; } }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -3316,12 +3327,20 @@ function renderNews() {
   var h = '<div class="sortbar" role="group" aria-label="Which news"><div class="segs"><button data-nf="mine" aria-pressed="' + (dsc.news === "mine") + '">Your games</button><button data-nf="all" aria-pressed="' + (dsc.news === "all") + '">All headlines</button></div></div>';
   if (gl.length) h += '<div class="chips nchips" role="group" aria-label="Your games in the news">' + gl.map(function (g) { return '<button data-ng="' + esc(g.id) + '" aria-pressed="' + (dsc.game === g.id) + '">' + esc(g.name) + '<span class="n">' + mineIds[g.id] + "</span></button>"; }).join("") + "</div>";
   if (!show.length) h += '<div class="empty"><span>' + (dsc.news === "mine" ? "No news about your Wishlist or Playing games right now. Check All headlines." : "No headlines right now.") + "</span></div>";
-  else h += '<div class="nlist">' + show.slice(0, 80).map(function (n) {
-    return '<a class="nitem" href="' + esc(n.url) + '" target="_blank" rel="noopener">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
-      '<span class="ntxt"><b>' + esc(n.title) + '</b><span class="nmeta">' + (n.official ? '<i class="noff">Official</i>' : "") + esc(n.source) + " · " + esc(agoTxt(n.date)) +
-      (n.games.length ? " · " + n.games.map(function (id) { var g = gameById(id); return g ? '<i class="ngame">' + esc(g.name) + "</i>" : ""; }).join(" ") : "") + "</span>" +
-      (n.summary ? '<span class="nsum">' + esc(n.summary) + "</span>" : "") + "</span></a>";
-  }).join("") + "</div>";
+  else {
+    /* magazine layout: the newest story with a picture leads, the rest are tidy rows grouped by day */
+    var lead = show.find(function (n) { return n.img; }), rest = show.filter(function (n) { return n !== lead; }).slice(0, 60);
+    var tags = function (n) { return n.games.map(function (id) { var g = gameById(id); return g ? '<i class="ngame">' + esc(g.name) + "</i>" : ""; }).join(""); };
+    var meta = function (n) { return '<span class="nmeta">' + (n.official ? '<i class="noff">Official</i>' : "") + "<span>" + esc(n.source) + "</span><span>" + esc(agoTxt(n.date)) + "</span></span>"; };
+    if (lead) h += '<a class="nlead" href="' + esc(lead.url) + '" target="_blank" rel="noopener"><span class="nlimg"><img src="' + esc(lead.img) + '" alt="" referrerpolicy="no-referrer"></span>' +
+      '<span class="nltxt">' + (lead.games.length ? '<span class="ntags">' + tags(lead) + "</span>" : "") + "<b>" + esc(lead.title) + "</b>" + (lead.summary ? '<span class="nsum">' + esc(lead.summary) + "</span>" : "") + meta(lead) + "</span></a>";
+    var dayOf = function (t) { var d = Math.floor((parseYmd(todayKey()) - parseYmd(ymd(new Date(t)))) / 864e5); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? "This week" : "Earlier"; }, last = "";
+    h += '<div class="nlist">' + rest.map(function (n) {
+      var day = dayOf(n.date), head = day !== last ? '<h3 class="nday">' + day + "</h3>" : ""; last = day;
+      return head + '<a class="nitem" href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="ntxt">' + (n.games.length ? '<span class="ntags">' + tags(n) + "</span>" : "") + "<b>" + esc(n.title) + "</b>" + meta(n) + "</span>" +
+        (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>";
+    }).join("") + "</div>";
+  }
   h += '<p class="muted nfoot">From IGN, GameSpot, PC Gamer, Eurogamer and official Steam news · updated ' + esc(agoTxt(newsData.at)) + "</p>";
   el.innerHTML = h;
 }
