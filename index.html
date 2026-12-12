@@ -1678,7 +1678,8 @@ function sortDate(g, k) {
   if (k === "rel") return g.released || (g.year ? String(g.year) : ""); return "";
 }
 var NO_DATE = { last: "No play dates logged", start: "Start date unknown", fin: "Finish date unknown", drop: "Drop date unknown", added: "Date added unknown", rel: "Release date unknown" };
-function relTxt(g) { return g.released ? parseYmd(g.released).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : String(g.year || ""); }
+/* a game with only a year announced comes from the game database as 31 December of that year: show just the year */
+function relTxt(g) { if (g.released && /-12-31$/.test(g.released) && g.released > todayKey()) return g.released.slice(0, 4); return g.released ? parseYmd(g.released).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : String(g.year || ""); }
 function shelfSub(f, g, k) {
   var bits = [];
   if (k === "time") bits.push(gs(g.id).mins ? fmtMins(gs(g.id).mins) : "No time logged");
