@@ -458,6 +458,34 @@ main { position: relative; isolation: isolate; }
 .tilebtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .records { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .records .stat b { font-size: 22px; }
+/* Discover */
+.dfilt { display: grid; gap: 10px; margin-bottom: 14px; }
+.dfilt .chips button { font-size: 14px; padding: 5px 10px; }
+.dsel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dsel select { width: 100%; min-width: 0; font: 15px var(--f); padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+.dpick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.dcard { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.dposter { padding: 0; border: 0; background: none; border-radius: 6px; overflow: hidden; aspect-ratio: 2 / 3; align-self: start; cursor: pointer; }
+.dposter img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dinfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dinfo > b { font: 600 17px/1.2 var(--f); }
+.dwhen { font-weight: 600; color: var(--acc); font-size: 14px; } .dmeta { color: var(--muted); font-size: 13px; }
+.dtags { display: flex; gap: 6px; flex-wrap: wrap; } .dtags i { font-style: normal; font-size: 12.5px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.dtags .drate { background: color-mix(in srgb, var(--finished) 22%, transparent); }
+.dsum { margin: 4px 0; font-size: 14px; line-height: 1.4; }
+.dadd { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; } .dmine { margin-top: auto; align-self: start; }
+.dmore, .dload { display: block; margin: 14px auto; text-align: center; }
+.nchips { margin: 8px 0 4px; } .nchips button { font-size: 14px; }
+.nlist { display: grid; gap: 10px; margin-top: 10px; }
+.nitem { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; }
+.nitem:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
+.nitem img { width: 110px; height: 74px; object-fit: cover; border-radius: 6px; }
+.ntxt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .ntxt b { font: 600 16px/1.25 var(--f); }
+.nmeta { font-size: 13px; color: var(--muted); } .nsum { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.noff { font-style: normal; color: var(--started); font-weight: 600; margin-right: 6px; } .ngame { font-style: normal; color: var(--wishlist); font-weight: 600; }
+.nfoot { font-size: 13px; margin-top: 14px; }
+@media (max-width: 520px) { .dsel { grid-template-columns: 1fr 1fr; } .dgrid { grid-template-columns: 1fr; } .nitem { grid-template-columns: 86px minmax(0, 1fr); } .nitem img { width: 86px; height: 64px; } }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -688,6 +716,12 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <div id="stMode" class="sortbar" role="group" aria-label="Period"><div class="segs"><button data-sm="week">Week</button><button data-sm="month">Month</button><button data-sm="year">Year</button><button data-sm="all">All time</button></div></div>
   <div id="stBody"></div>
 </section>
+<section id="view-discover" class="view" hidden>
+  <div class="monthnav"><h1>Discover</h1></div>
+  <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button></div></div>
+  <div id="dscFind"></div>
+  <div id="dscNews" hidden></div>
+</section>
 
 <section id="view-settings" class="view" hidden>
   <h1>Settings</h1>
@@ -797,6 +831,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>Calendar</button>
   <button data-tab="ribbons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg>Ribbons</button>
   <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+  <button data-tab="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Discover</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
 
@@ -1260,7 +1295,7 @@ $("rawgTest").addEventListener("click", function () {
 /* ---------- Views ---------- */
 function setView(v) {
   view = v; document.body.dataset.view = v; try { localStorage.setItem("hb-tab2", v); } catch (e) {}
-  ["cal", "ribbons", "library", "stats", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
+  ["cal", "ribbons", "library", "stats", "discover", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
   document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); window.scrollTo(0, 0);
 }
@@ -1269,7 +1304,7 @@ document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListe
   setView(b.dataset.tab);
 }); });
 function renderAll() {
-  if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else if (view === "stats") renderStats(); else renderSettings();
+  if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else if (view === "stats") renderStats(); else if (view === "discover") renderDiscover(); else renderSettings();
   /* don't rebuild the game sheet under you while you're typing its notes */
   if (openGameId && $("dlgGame").open && !notesSaving && !(document.activeElement && document.activeElement.id === "gNotes")) renderGame(openGameId);
 }
@@ -3147,11 +3182,155 @@ $("bkFile").addEventListener("change", function () {
   paint();
 })();
 
+/* ---------- Discover: find games by release date and filters, and gaming news for your games ---------- */
+var DGEN = [["", "Any genre"], ["12", "RPG"], ["5", "Shooter"], ["31", "Adventure"], ["25", "Hack and slash"], ["4", "Fighting"], ["8", "Platformer"], ["9", "Puzzle"], ["10", "Racing"], ["14", "Sport"], ["15", "Strategy"], ["24", "Tactical"], ["13", "Simulator"], ["32", "Indie"], ["33", "Arcade"], ["34", "Visual novel"], ["36", "MOBA"]];
+var DTHEME = [["", "Any theme"], ["1", "Action"], ["17", "Fantasy"], ["18", "Sci-fi"], ["19", "Horror"], ["21", "Survival"], ["38", "Open world"], ["23", "Stealth"], ["20", "Thriller"], ["22", "Historical"], ["39", "Warfare"], ["43", "Mystery"], ["27", "Comedy"], ["31", "Drama"], ["33", "Sandbox"], ["40", "Party"]];
+var DPLAT = [["pc", "PC"], ["ps5", "PS5"], ["ps4", "PS4"], ["switch2", "Switch 2"], ["switch", "Switch"], ["xsx", "Xbox"]];
+var DRANGE = [["soon", "Coming soon"], ["month", "This month"], ["out", "Out lately"], ["year", "This year"], ["next", "Next year"], ["any", "Any time"], ["pick", "Pick dates"]];
+var dsc = (function () { var d = { tab: "find", range: "soon", from: "", to: "", plat: [], genre: "", theme: "", min: "", sort: "date", news: "mine", game: "" }; try { Object.assign(d, JSON.parse(localStorage.getItem("hb-disc") || "{}")); } catch (e) {} return d; })();
+var dscRes = [], dscMore = false, dscBusy = false, dscKey = "", newsData = null, newsBusy = false, dscOpen = "";
+function dscSave() { try { localStorage.setItem("hb-disc", JSON.stringify(dsc)); } catch (e) {} }
+function dscDates() {
+  var t = new Date(), y = t.getFullYear(), m = t.getMonth(), td = todayKey();
+  if (dsc.range === "soon") return [td, ymd(addDays(t, 120))];
+  if (dsc.range === "month") return [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))];
+  if (dsc.range === "out") return [ymd(addDays(t, -45)), td];
+  if (dsc.range === "year") return [y + "-01-01", y + "-12-31"];
+  if (dsc.range === "next") return [(y + 1) + "-01-01", (y + 1) + "-12-31"];
+  if (dsc.range === "pick") return [dsc.from || "", dsc.to || ""];
+  return ["", ""];
+}
+function dscWhen(r) {
+  if (!r) return "Date unknown";
+  if (/-12-31$/.test(r) && r > todayKey()) return r.slice(0, 4);
+  var d = parseYmd(r), days = Math.round((d - parseYmd(todayKey())) / 864e5);
+  var s = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return days === 0 ? "Out today" : days > 0 && days < 14 ? s + " · in " + days + (days === 1 ? " day" : " days") : s;
+}
+function mineOf(x) { var y = String(x.year || ""); return games.find(function (g) { return (x.id && g.igdbId === x.id) || (!g.igdbId && normName(g.name) === normName(x.name) && (!g.year || !y || String(g.year) === y)); }); }
+function renderDiscover() {
+  document.querySelectorAll("#dscTabs [data-dt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dt === dsc.tab)); });
+  $("dscFind").hidden = dsc.tab !== "find"; $("dscNews").hidden = dsc.tab !== "news";
+  if (dsc.tab === "find") renderFind(); else renderNews();
+}
+function renderFind() {
+  var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; };
+  var sel = function (id, list, v) { return '<select id="' + id + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; };
+  var h = '<div class="dfilt"><div class="chips" role="group" aria-label="Release date">' + DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") + "</div>" +
+    (dsc.range === "pick" ? '<div class="dpick"><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>' : "") +
+    '<div class="chips" role="group" aria-label="Platform">' + DPLAT.map(function (p) { return chip("data-dp", p[0], p[1], dsc.plat.indexOf(p[0]) >= 0); }).join("") + "</div>" +
+    '<div class="dsel">' + sel("dGenre", DGEN, dsc.genre) + sel("dTheme", DTHEME, dsc.theme) + sel("dMin", [["", "Any rating"], ["70", "Rated 70+"], ["80", "Rated 80+"], ["90", "Rated 90+"]], dsc.min) + "</div>" +
+    '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + [["date", "Release date"], ["hype", "Most anticipated"], ["rating", "Top rated"]].map(function (s) { return '<button data-ds="' + s[0] + '" aria-pressed="' + (dsc.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>";
+  h += '<div id="dRes"></div>';
+  $("dscFind").innerHTML = h;
+  dscLoad(false);
+}
+function dscLoad(more) {
+  var dd = dscDates(), key = JSON.stringify([dd, dsc.plat, dsc.genre, dsc.theme, dsc.min, dsc.sort]);
+  if (!more && key === dscKey && dscRes.length) { paintFind(); return; }
+  if (!more) { dscRes = []; dscKey = key; }
+  if (!artUrl) { $("dRes").innerHTML = '<div class="empty"><span>Discover needs the poster service. Check Settings → Game search &amp; posters.</span></div>'; return; }
+  dscBusy = true; paintFind();
+  art("/discover", { from: dd[0], to: dd[1], plat: dsc.plat.join(","), genre: dsc.genre, theme: dsc.theme, min: dsc.min, sort: dsc.sort, offset: more ? dscRes.length : 0 }).then(function (j) {
+    if (key !== dscKey) return; dscRes = dscRes.concat(j.results || []); dscMore = !!j.more; dscBusy = false; paintFind();
+  }).catch(function (e) {
+    if (key !== dscKey) return; dscBusy = false;
+    $("dRes").innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with Discover in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load games right now. Try again in a moment.") + "</span></div>";
+  });
+}
+function paintFind() {
+  var el = $("dRes"); if (!el) return;
+  if (!dscRes.length) { el.innerHTML = dscBusy ? '<p class="muted dload">Finding games…</p>' : '<div class="empty"><span>No games match. Try a wider date range or fewer filters.</span></div>'; return; }
+  el.innerHTML = '<div class="dgrid">' + dscRes.map(function (x, i) {
+    var mine = mineOf(x), open = dscOpen === String(x.id);
+    return '<article class="dcard' + (open ? " open" : "") + '" data-di="' + i + '">' +
+      '<button class="dposter" data-dopen="' + x.id + '" aria-label="' + esc(x.name) + ' details"><img src="' + esc(thumb(x.cover)) + '" alt="" loading="lazy" decoding="async"></button>' +
+      '<div class="dinfo"><b>' + esc(x.name) + '</b><span class="dwhen">' + esc(dscWhen(x.released)) + "</span>" +
+      '<span class="dmeta">' + [x.platforms, (x.genres || []).slice(0, 2).join(", ")].filter(Boolean).map(esc).join(" · ") + "</span>" +
+      '<span class="dtags">' + (x.rating ? '<i class="drate">' + x.rating + "</i>" : "") + (x.hype ? '<i class="dhype">' + x.hype + " want it</i>" : "") + "</span>" +
+      (open && x.summary ? '<p class="dsum">' + esc(x.summary) + "</p>" : "") +
+      (mine ? '<button class="btn sm dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + "</button>" :
+        '<div class="dadd"><button class="btn sm pri" data-dadd="' + i + '" data-st="wishlist">+ Wishlist</button><button class="btn sm" data-dadd="' + i + '" data-st="backlog">Up next</button><button class="btn sm" data-dadd="' + i + '" data-st="playing">Playing</button></div>') +
+      "</div></article>";
+  }).join("") + "</div>" + (dscBusy ? '<p class="muted dload">Loading…</p>' : dscMore ? '<button class="btn dmore" id="dMore">Show more</button>' : "");
+}
+document.addEventListener("click", function (e) {
+  if (!e.target.closest || !e.target.closest("#view-discover")) return;
+  var b;
+  if ((b = e.target.closest("[data-dt]"))) { dsc.tab = b.dataset.dt; dscSave(); renderDiscover(); return; }
+  if ((b = e.target.closest("[data-dr]"))) { dsc.range = b.dataset.dr; dscSave(); renderFind(); return; }
+  if ((b = e.target.closest("[data-dp]"))) { var p = b.dataset.dp, i = dsc.plat.indexOf(p); if (i >= 0) dsc.plat.splice(i, 1); else dsc.plat.push(p); dscSave(); renderFind(); return; }
+  if ((b = e.target.closest("[data-ds]"))) { dsc.sort = b.dataset.ds; dscSave(); renderFind(); return; }
+  if ((b = e.target.closest("#dMore"))) { dscLoad(true); return; }
+  if ((b = e.target.closest("[data-dopen]"))) { dscOpen = dscOpen === b.dataset.dopen ? "" : b.dataset.dopen; paintFind(); return; }
+  if ((b = e.target.closest("[data-dadd]"))) {
+    var x = dscRes[Number(b.dataset.dadd)]; if (!x) return;
+    var st = b.dataset.st, ng = addGame({ name: x.name, igdbId: x.id, cover: x.cover, year: x.year, released: x.released, steamId: x.steam || undefined }, st);
+    toast("Added " + ng.name + " to " + ST_NAME[st]); paintFind(); return;
+  }
+  if ((b = e.target.closest("[data-nf]"))) { dsc.news = b.dataset.nf; dsc.game = ""; dscSave(); renderNews(); return; }
+  if ((b = e.target.closest("[data-ng]"))) { dsc.game = dsc.game === b.dataset.ng ? "" : b.dataset.ng; dsc.news = "mine"; dscSave(); renderNews(); return; }
+  if ((b = e.target.closest("#nRetry"))) { newsData = null; renderNews(); return; }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target; if (!t.closest || !t.closest("#view-discover")) return;
+  if (t.id === "dGenre") dsc.genre = t.value; else if (t.id === "dTheme") dsc.theme = t.value; else if (t.id === "dMin") dsc.min = t.value;
+  else if (t.id === "dFrom") dsc.from = t.value; else if (t.id === "dTo") dsc.to = t.value; else return;
+  dscSave(); dscLoad(false);
+});
+/* news: headlines from the big sites, plus official Steam news for your games; each story is matched to the games it mentions */
+function newsWords(s) { return " " + String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[™®©]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " "; }
+function myNewsGames() { return games.filter(function (g) { return g.status === "wishlist" || g.status === "playing" || g.status === "infinite"; }); }
+function newsMatch(items) {
+  var mine = myNewsGames().map(function (g) {
+    var names = [g.name].concat(g.aliases || []).map(function (n) { return newsWords(n.replace(/\s*[:\-–(].*$/, "").length >= 4 ? n : n); }).filter(function (n) { return n.trim().length >= 4; });
+    var full = newsWords(g.name); if (names.indexOf(full) < 0 && full.trim().length >= 4) names.push(full);
+    var short = newsWords(g.name.split(/\s*[:–]\s*/)[0]); if (short.trim().length >= 5 && names.indexOf(short) < 0) names.push(short);
+    return { g: g, names: names };
+  });
+  items.forEach(function (n) {
+    var hay = newsWords(n.title + " " + n.summary); n.games = [];
+    mine.forEach(function (m) { if ((n.steam && m.g.steamId && String(m.g.steamId) === n.steam) || m.names.some(function (w) { return hay.indexOf(w) >= 0; })) n.games.push(m.g.id); });
+  });
+  return items;
+}
+function agoTxt(t) { var m = Math.round((Date.now() - t) / 6e4); if (m < 60) return Math.max(1, m) + " min ago"; var h = Math.round(m / 60); if (h < 24) return h + "h ago"; var d = Math.round(h / 24); return d === 1 ? "yesterday" : d < 7 ? d + " days ago" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+function renderNews() {
+  var el = $("dscNews");
+  if (!newsData) {
+    var cached = null; try { cached = JSON.parse(localStorage.getItem("hb-news") || "null"); } catch (e) {}
+    if (cached && Date.now() - cached.at < 15 * 6e4) newsData = cached;
+  }
+  if (!newsData) {
+    el.innerHTML = '<p class="muted dload">Loading news…</p>';
+    if (newsBusy) return; newsBusy = true;
+    var steam = myNewsGames().map(function (g) { return g.steamId; }).filter(Boolean).slice(0, 25).join(",");
+    art("/news", { steam: steam }).then(function (j) { newsBusy = false; newsData = { at: Date.now(), results: j.results || [] }; try { localStorage.setItem("hb-news", JSON.stringify(newsData)); } catch (e) {} if (view === "discover" && dsc.tab === "news") renderNews(); })
+      .catch(function (e) { newsBusy = false; el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with News in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load the news right now.") + '</span><button class="btn sm" id="nRetry">Try again</button></div>'; });
+    return;
+  }
+  var items = newsMatch(newsData.results.slice()), mineIds = {};
+  items.forEach(function (n) { n.games.forEach(function (id) { mineIds[id] = (mineIds[id] || 0) + 1; }); });
+  var gl = Object.keys(mineIds).map(gameById).filter(Boolean).sort(function (a, b) { return mineIds[b.id] - mineIds[a.id]; });
+  var show = items.filter(function (n) { return dsc.news === "all" || (dsc.game ? n.games.indexOf(dsc.game) >= 0 : n.games.length); });
+  var h = '<div class="sortbar" role="group" aria-label="Which news"><div class="segs"><button data-nf="mine" aria-pressed="' + (dsc.news === "mine") + '">Your games</button><button data-nf="all" aria-pressed="' + (dsc.news === "all") + '">All headlines</button></div></div>';
+  if (gl.length) h += '<div class="chips nchips" role="group" aria-label="Your games in the news">' + gl.map(function (g) { return '<button data-ng="' + esc(g.id) + '" aria-pressed="' + (dsc.game === g.id) + '">' + esc(g.name) + '<span class="n">' + mineIds[g.id] + "</span></button>"; }).join("") + "</div>";
+  if (!show.length) h += '<div class="empty"><span>' + (dsc.news === "mine" ? "No news about your Wishlist or Playing games right now. Check All headlines." : "No headlines right now.") + "</span></div>";
+  else h += '<div class="nlist">' + show.slice(0, 80).map(function (n) {
+    return '<a class="nitem" href="' + esc(n.url) + '" target="_blank" rel="noopener">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
+      '<span class="ntxt"><b>' + esc(n.title) + '</b><span class="nmeta">' + (n.official ? '<i class="noff">Official</i>' : "") + esc(n.source) + " · " + esc(agoTxt(n.date)) +
+      (n.games.length ? " · " + n.games.map(function (id) { var g = gameById(id); return g ? '<i class="ngame">' + esc(g.name) + "</i>" : ""; }).join(" ") : "") + "</span>" +
+      (n.summary ? '<span class="nsum">' + esc(n.summary) + "</span>" : "") + "</span></a>";
+  }).join("") + "</div>";
+  h += '<p class="muted nfoot">From IGN, GameSpot, PC Gamer, Eurogamer and official Steam news · updated ' + esc(agoTxt(newsData.at)) + "</p>";
+  el.innerHTML = h;
+}
+
 /* ---------- Start ---------- */
 (function start() {
   var t = null; try { t = localStorage.getItem("hb-tab2"); } catch (e) {}
   if (t === "backlog") { libFilter = "backlog"; t = "library"; }
-  setView(["cal", "ribbons", "library", "stats", "settings"].indexOf(t) >= 0 ? t : "library");
+  setView(["cal", "ribbons", "library", "stats", "discover", "settings"].indexOf(t) >= 0 ? t : "library");
   setPend(); renderSyncUI(null); startSync();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
   /* the calendar's "today" moves at midnight */

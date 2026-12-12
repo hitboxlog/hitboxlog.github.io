@@ -10,6 +10,10 @@
 //   /search?q=hades            games matching a name, with box art
 //   /games?ids=113112,228525   games by IGDB id (up to 500)
 //   /art?id=113112&steam=1145360&name=Hades   every poster option for one game
+//   /discover?from=2026-12-01&to=2027-03-31&plat=ps5,pc&genre=12&theme=19&sort=date|rating|hype&min=75&offset=0
+//                              games by release date and filters (Discover tab)
+//   /news?steam=1145360,292030  gaming headlines (IGN, GameSpot, PC Gamer, Eurogamer) plus official Steam news for your games
+//   /img?u=<poster url>         a poster passed through with CORS (share picture, smooth posters)
 
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
 let tok = "", tokExp = 0;
@@ -61,6 +65,81 @@ function shape(g) {
     steam: steamOf(g), edition: !!g.version_parent
   };
 }
+/* Discover: IGDB ids for the filters the app offers */
+const PLAT = { pc: 6, ps5: 167, ps4: 48, switch: 130, switch2: 508, xsx: 169, xone: 49, ios: 39, android: 34, mac: 14 };
+const DFIELDS = "fields name,slug,first_release_date,cover.image_id,platforms.abbreviation,genres.name,themes.name,total_rating,total_rating_count,hypes,summary,external_games.category,external_games.external_game_source,external_games.uid,version_parent;";
+const ids = (s, max) => String(s || "").split(",").filter(x => /^\d+$/.test(x)).slice(0, max || 20);
+function dshape(g) {
+  const o = shape(g);
+  o.genres = (g.genres || []).map(x => x.name).slice(0, 3);
+  o.themes = (g.themes || []).map(x => x.name).slice(0, 3);
+  o.rating = g.total_rating ? Math.round(g.total_rating) : null; o.votes = g.total_rating_count || 0;
+  o.hype = g.hypes || 0; o.summary = String(g.summary || "").slice(0, 400);
+  o.platforms = (g.platforms || []).map(p => p.abbreviation).filter(Boolean).slice(0, 6).join(", ");
+  return o;
+}
+async function discover(url, env) {
+  const q = url.searchParams, w = ["version_parent = null", "cover != null"];
+  const day = s => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? Math.floor(Date.parse(s + "T00:00:00Z") / 1000) : null);
+  const from = day(q.get("from")), to = day(q.get("to"));
+  if (from != null) w.push("first_release_date >= " + from);
+  if (to != null) w.push("first_release_date < " + (to + 86400));
+  const plats = String(q.get("plat") || "").split(",").map(x => PLAT[x]).filter(Boolean);
+  if (plats.length) w.push("platforms = (" + plats.join(",") + ")");
+  const gen = ids(q.get("genre")), th = ids(q.get("theme"));
+  if (gen.length) w.push("genres = (" + gen.join(",") + ")");
+  if (th.length) w.push("themes = (" + th.join(",") + ")");
+  const min = Number(q.get("min")) || 0;
+  if (min) w.push("total_rating >= " + Math.min(100, min) + " & total_rating_count >= 5");
+  const sort = q.get("sort") || "date";
+  if (sort === "hype") w.push("hypes > 0");
+  const order = sort === "rating" ? "sort total_rating desc;" : sort === "hype" ? "sort hypes desc;" : sort === "new" ? "sort first_release_date desc;" : "sort first_release_date asc;";
+  if (sort === "date" || sort === "new") w.push("first_release_date != null");
+  const off = Math.max(0, Math.min(450, Number(q.get("offset")) || 0));
+  const rows = await igdb(env, "games", DFIELDS + " where " + w.join(" & ") + "; " + order + " limit 30; offset " + off + ";");
+  return { results: rows.map(dshape), more: rows.length === 30 };
+}
+/* News: a few big sites' feeds, read without any library */
+const FEEDS = [
+  ["IGN", "https://feeds.feedburner.com/ign/games-all"],
+  ["GameSpot", "https://www.gamespot.com/feeds/game-news"],
+  ["PC Gamer", "https://www.pcgamer.com/rss/"],
+  ["Eurogamer", "https://www.eurogamer.net/feed"]
+];
+const ent = s => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))
+  .replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+const tag = (x, n) => { const m = x.match(new RegExp("<" + n + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + n + ">", "i")); return m ? ent(m[1]).trim() : ""; };
+const text = s => ent(String(s || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+async function feed(name, u) {
+  try {
+    const r = await fetch(u, { headers: { "User-Agent": "Hitbox news (hitboxlog.github.io)" }, cf: { cacheEverything: true, cacheTtl: 1200 } });
+    if (!r.ok) return [];
+    const x = await r.text();
+    return (x.match(/<item[\s>][\s\S]*?<\/item>/gi) || []).slice(0, 30).map(it => {
+      const imgM = it.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/i) || it.match(/<enclosure[^>]*url="([^"]+)"[^>]*type="image/i) || it.match(/<img[^>]*src="([^"]+)"/i);
+      const d = Date.parse(tag(it, "pubDate") || tag(it, "dc:date"));
+      return { source: name, title: text(tag(it, "title")), url: tag(it, "link") || ((it.match(/<guid[^>]*>([^<]+)</i) || [])[1] || ""),
+        date: isNaN(d) ? 0 : d, img: imgM ? ent(imgM[1]) : "", summary: text(tag(it, "description")).slice(0, 280) };
+    }).filter(n => n.title && /^https?:/.test(n.url));
+  } catch (e) { return []; }
+}
+async function steamNews(app) {
+  try {
+    const r = await fetch("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=" + app + "&count=4&maxlength=280&format=json", { cf: { cacheEverything: true, cacheTtl: 1800 } });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return ((j.appnews && j.appnews.newsitems) || []).filter(n => n.feed_type === 1 || /steam_community_announcements/.test(n.feedname || "")).map(n => ({
+      source: "Steam", steam: String(app), title: text(n.title), url: n.url, date: (n.date || 0) * 1000, img: "", summary: text(String(n.contents || "").replace(/\[\/?[a-z0-9*]+(=[^\]]*)?\]/gi, " ")).slice(0, 280), official: true }));
+  } catch (e) { return []; }
+}
+async function news(url) {
+  const apps = ids(url.searchParams.get("steam"), 25);
+  const lists = await Promise.all(FEEDS.map(f => feed(f[0], f[1])).concat(apps.map(steamNews)));
+  const seen = new Set(), all = [];
+  lists.flat().sort((a, b) => b.date - a.date).forEach(n => { const k = n.url.split("?")[0]; if (!seen.has(k)) { seen.add(k); all.push(n); } });
+  return { results: all.slice(0, 200), at: Date.now() };
+}
+
 const clean = s => String(s || "").replace(/["\\;]/g, " ").trim().slice(0, 80);
 
 async function handle(url, env) {
@@ -101,6 +180,8 @@ async function handle(url, env) {
     out.grids = grids.filter(x => !x.nsfw && !x.humor).slice(0, 24).map(x => ({ url: x.url, thumb: x.thumb || x.url, style: x.style || "" }));
     return out;
   }
+  if (p === "/discover") return discover(url, env);
+  if (p === "/news") return news(url);
   if (p === "" || p === "/") return { ok: true, service: "hitbox-art" };
   throw Object.assign(new Error("Unknown route"), { status: 404 });
 }
@@ -123,7 +204,8 @@ export default {
     }
     try {
       const body = await handle(url, env);
-      return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } });
+      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/discover" ? 21600 : 86400; /* news goes stale fast */
+      return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
     }
