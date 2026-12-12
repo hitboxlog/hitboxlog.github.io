@@ -2033,14 +2033,14 @@ function setStatus(id, st) {
 }
 /* finishing or dropping a game asks when (finish defaults to today; a drop can stay undated) and offers a note */
 var drKind = "dropped", drWhen = "none";
-function askEnd(id, kind) {
+function askEnd(id, kind, pick) {
   var g = gameById(id); if (!g) return; drKind = kind;
   $("drTitle").textContent = (kind === "finished" ? "You finished " : "When did you drop ") + g.name + (kind === "finished" ? "" : "?");
   $("drDate").value = ""; $("drDate").max = todayKey(); $("drDate").dataset.id = id; $("drNote").value = "";
   var last = gs(id).last; $("drLast").hidden = !last; if (last) { $("drLast").textContent = "Last played " + dayName(last).replace(/^./, function (x) { return x.toLowerCase(); }); $("drLast").dataset.d = last; }
   $("drNone").hidden = false;
   $("drHint").textContent = kind === "finished" ? "With no date (say, a game you beat years ago), it's marked Finished but not shown under Recently finished. You can add a date later in its details." : "With no date, the game is just marked Dropped. You can add one later in its details.";
-  drPick(kind === "finished" ? "today" : "none");
+  drPick(pick || (kind === "finished" ? "today" : "none"));
   if (!$("dlgDrop").open) $("dlgDrop").showModal();
 }
 function drPick(w) { drWhen = w; $("drWhen").querySelectorAll("[data-when]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.when === w)); }); $("drDate").hidden = w !== "pick"; if (w === "pick") $("drDate").focus(); }
@@ -2146,7 +2146,13 @@ $("srAs").addEventListener("click", function (e) { var b = e.target.closest("[da
 /* every new game needs a place: if you pick a game before saying what it's for, Hitbox asks and adds it as soon as you choose */
 function srAdd(x) {
   if (!srAs) { srPend = x; $("srMsg").textContent = "What is " + x.name + " for? Choose above."; $("srAs").classList.add("ask"); $("srAs").scrollIntoView({ block: "nearest" }); return; }
-  var ng = addGame(x, srAs); $("dlgSearch").close(); toast("Added " + ng.name + " to " + ST_NAME[srAs]);
+  /* already in your games: open it instead of adding a second copy */
+  var dup = games.find(function (g) { return (x.igdbId && g.igdbId === x.igdbId) || (x.rawgId && g.rawgId === x.rawgId) || normName(g.name) === normName(x.name); });
+  if (dup) { $("dlgSearch").close(); toast(dup.name + " is already in your games (" + (ST_NAME[dup.status] || dup.status) + ")"); openGame(dup.id); return; }
+  var ng = addGame(x, srAs); $("dlgSearch").close();
+  /* a game added as Finished is often one you beat long ago, so ask when instead of stamping today */
+  if (srAs === "finished") { var c = Object.assign({}, ng); delete c.finishedAt; put("games", c); askEnd(ng.id, "finished", "none"); return; }
+  toast("Added " + ng.name + " to " + ST_NAME[srAs]);
 }
 $("srQ").addEventListener("input", function () { clearTimeout(srT); srT = setTimeout(doSearch, 350); });
 $("srQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(srT); doSearch(); } });
@@ -2274,7 +2280,9 @@ $("lgDel").addEventListener("click", function () { if (!lgEditing) return;
   delMany("sessions", [lgEditing]); $("dlgLog").close(); toast("Session deleted"); });
 /* a session on a backlog or paused game means you're playing it */
 function promote(ids) {
-  var ch = []; ids.forEach(function (id) { var g = gameById(id); if (g && (g.status === "backlog" || g.status === "paused" || g.status === "wishlist")) { var c = Object.assign({}, g); c.status = "playing"; if (!c.startedAt) c.startedAt = todayKey(); ch.push(c); } });
+  var ch = []; ids.forEach(function (id) { var g = gameById(id); if (g && (g.status === "backlog" || g.status === "paused" || g.status === "wishlist")) { var c = Object.assign({}, g); c.status = "playing";
+    /* started on the first day you played it (a session logged for last week starts it last week, not today) */
+    if (!c.startedAt) c.startedAt = sessions.reduce(function (m, s) { return s.gameId === id && s.date && s.date < m ? s.date : m; }, todayKey()); ch.push(c); } });
   putMany("games", ch); return ch.length;
 }
 
@@ -2342,7 +2350,7 @@ $("impFile").addEventListener("change", function () {
 });
 function showImport(p) {
   var groups = {};
-  p.rows.forEach(function (r) { var k = normName(r.name); var g = groups[k] || (groups[k] = { key: k, name: r.name, n: 0, mins: 0 }); g.n++; g.mins += r.mins; });
+  p.rows.forEach(function (r) { var k = normName(r.name); var g = groups[k] || (groups[k] = { key: k, name: r.name, n: 0, mins: 0 }); g.n++; g.mins += r.mins; if (r.date && (!g.first || r.date < g.first)) g.first = r.date; });
   var keys = Object.keys(groups).sort(function (a, b) { return groups[b].mins - groups[a].mins; });
   var opts = games.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
   impData = { rows: p.rows, groups: groups };
@@ -2365,7 +2373,7 @@ $("imGo").addEventListener("click", function () {
   $("imRows").querySelectorAll("select[data-k]").forEach(function (sel) {
     var k = sel.dataset.k, g = impData.groups[k], v = sel.value;
     if (v === "skip" || v === "notgame") return;
-    if (v === "new") { var x = addGame({ name: g.name }, "playing"); newGames.push(x); map[k] = x.id; return; }
+    if (v === "new") { var x = addGame({ name: g.name }, "playing"); if (g.first && g.first < x.startedAt) { x.startedAt = g.first; put("games", x); } newGames.push(x); map[k] = x.id; return; } /* started when the file says you first played it */
     map[k] = v; var gm = gameById(v);
     if (gm && normName(gm.name) !== k && !(gm.aliases || []).some(function (a) { return normName(a) === k; })) { var c = aliasUp[v] || Object.assign({}, gm); c.aliases = (c.aliases || []).concat(g.name); aliasUp[v] = c; }
   });
