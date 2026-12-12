@@ -845,6 +845,7 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
         <label class="f"><span>Relay address</span><input id="artUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Built in (leave empty)"></label>
         <div class="row-btns"><button id="artSave" class="btn pri">Save and test</button></div>
         <p id="artMsg" class="msg"></p>
+        <p id="artVer" class="muted" style="font-size:14px;margin:0"></p>
       </div>
       <div class="sub">
         <h3>Covers</h3>
@@ -1000,6 +1001,27 @@ var settings = lsGet("hb-settings", { weekStart: 0 });
 var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; } catch (e) {}
 /* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
 var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
+/* the poster service version this app needs; if the service is older and can update itself, Hitbox asks it to (bump with WORKER_VERSION) */
+var ART_WANT = "2026.12.13.1", artVer = { v: "", self: false, upd: "" };
+function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
+function artCheck() {
+  if (!artUrl) return;
+  var last = 0; try { last = Number(localStorage.getItem("hb-artchk")) || 0; } catch (e) {}
+  art("/version", { t: Date.now() }).then(function (j) {
+    artVer.v = j.version || ""; artVer.self = !!j.selfUpdate; paintArtVer();
+    if (!verLess(artVer.v, ART_WANT) || !artVer.self || Date.now() - last < 6e5) return;
+    try { localStorage.setItem("hb-artchk", String(Date.now())); } catch (e) {}
+    artVer.upd = "updating"; paintArtVer();
+    return art("/selfupdate", { t: Date.now() }).then(function (r) { artVer.upd = r.updated ? "updated" : (r.reason || ""); if (r.updated) { artVer.v = r.to; dscKey = ""; } paintArtVer(); });
+  }).catch(function () { artVer.v = artVer.v || "old"; paintArtVer(); });
+}
+function paintArtVer() {
+  var el = $("artVer"); if (!el) return;
+  var old = !artVer.v || artVer.v === "old" || verLess(artVer.v, ART_WANT);
+  el.textContent = artVer.upd === "updating" ? "Updating your poster service…" : artVer.upd === "updated" ? "Poster service updated itself to the latest version." :
+    !old ? "Poster service is up to date" + (artVer.self ? " and updates itself." : ".") :
+    artVer.self ? "Poster service is out of date and will update itself" + (artVer.upd ? " (last try: " + artVer.upd + ")." : ".") : "Poster service is out of date. Paste the new code into Cloudflare once, or set it up to update itself.";
+}
 var artUrl = ART_DEFAULT; try { artUrl = localStorage.getItem("hb-art") || ART_DEFAULT; } catch (e) {}
 var view = "library", calY = new Date().getFullYear(), calM = new Date().getMonth(), selDay = todayKey();
 /* the calendar opens where you left it (for this browser session) */
@@ -3474,6 +3496,7 @@ $("dlgDG").addEventListener("close", function () { $("dgShot").hidden = true; dg
   if (t === "backlog") { libFilter = "backlog"; t = "library"; }
   setView(["cal", "ribbons", "library", "stats", "discover", "settings"].indexOf(t) >= 0 ? t : "library");
   setPend(); renderSyncUI(null); startSync();
+  setTimeout(artCheck, 4000); /* keep the poster service current */
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
   /* the calendar's "today" moves at midnight */
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { statsCache = null; renderAll(); } });
