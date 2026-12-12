@@ -497,6 +497,49 @@ main { position: relative; isolation: isolate; }
 @media (hover: hover) { .nitem:hover b, .nlead:hover b { color: var(--acc); } }
 .nfoot { font-size: 13px; margin-top: 14px; }
 @media (max-width: 520px) { .dsel { grid-template-columns: 1fr 1fr; } .dgrid { grid-template-columns: 1fr; } .nitem img { width: 84px; height: 58px; } .nltxt b { font-size: 18px; } }
+/* a game's page in Discover */
+dialog.wide { width: min(760px, calc(100vw - 20px)); }
+.sheet.dgsheet { padding: 0 0 22px; gap: 0; position: relative; }
+@media (max-width: 600px) { dialog.wide { width: 100vw; max-width: 100vw; } }
+.dgtop { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; padding: 10px 10px 0; height: 0; }
+.dgtop .ib { background: color-mix(in srgb, #000 45%, transparent); color: #fff; border-radius: 50%; width: 36px; height: 36px; }
+.dgtop [data-close] { margin-left: auto; }
+.dgban { height: 210px; background: var(--ban, none) center / cover, linear-gradient(135deg, var(--acc), var(--playing)); position: relative; }
+.dgban::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--card)); }
+.dghero { display: flex; gap: 14px; align-items: flex-end; padding: 0 18px; margin-top: -84px; position: relative; }
+.dgpost { width: 104px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.35); flex: none; }
+.dghtxt { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-bottom: 4px; }
+.dghtxt h2 { font: 600 24px/1.15 var(--f); letter-spacing: 0; }
+.dgpills { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
+.dgpills i { font-style: normal; font-size: 13px; padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.dgpills .drate { background: color-mix(in srgb, var(--finished) 22%, transparent); } .dgpills .dhype { background: color-mix(in srgb, var(--wishlist) 24%, transparent); }
+.dgsheet > .dadd, .dgsheet > .dmine { margin: 14px 18px 0; }
+.dgsec { padding: 18px 18px 0; } .dgsec h3 { font: 400 13px var(--display); letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+.dgabout { margin: 0; line-height: 1.55; }
+.dgmore summary { cursor: pointer; color: var(--acc); margin-top: 8px; } .dgmore p { line-height: 1.55; }
+.dgvids, .dgshots, .dgsim { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 0 18px 4px; }
+.dgvids::-webkit-scrollbar, .dgshots::-webkit-scrollbar, .dgsim::-webkit-scrollbar { display: none; }
+.dgvid { position: relative; flex: 0 0 min(320px, 82%); aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: #000; scroll-snap-align: start; }
+.dgvid img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
+.dgvid iframe { width: 100%; height: 100%; border: 0; display: block; }
+.dgplay { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; }
+.dgplay svg { width: 26px; height: 26px; margin-left: 3px; }
+.dgvid em { position: absolute; left: 10px; bottom: 8px; color: #fff; font-style: normal; font-size: 13px; text-shadow: 0 1px 3px #000; }
+.dgshots button { flex: 0 0 min(260px, 70%); aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 8px; overflow: hidden; scroll-snap-align: start; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.dgshots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dgsim button { flex: 0 0 104px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; }
+.dgsim img { width: 104px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; }
+.dgsim b { font: 500 14px/1.2 var(--f); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .dgsim small { color: var(--muted); font-size: 12.5px; }
+.dgrel { list-style: none; margin: 0; padding: 0; } .dgrel li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.dgrel li span { color: var(--muted); } .dgrel li b { font-weight: 500; text-align: right; }
+.dglinks { display: flex; flex-wrap: wrap; gap: 8px; } .dglinks a { text-decoration: none; }
+#dgNews .nitem:last-child { border-bottom: 0; }
+.dgshot { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.92); display: grid; place-items: center; }
+.dgshot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dgshot .ib { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; color: #fff; font-size: 34px; background: rgba(255,255,255,.12); border-radius: 50%; }
+.dgsp { left: 10px; } .dgsn { right: 10px; }
+.dname { all: unset; cursor: pointer; font: 600 17px/1.2 var(--f); }
+@media (max-width: 600px) { .dgban { height: 170px; } .dghero { margin-top: -70px; } .dgpost { width: 92px; } .dghtxt h2 { font-size: 21px; } }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -860,6 +903,9 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
   <p class="foot" id="srFoot" style="margin:0">Data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
 </div></dialog>
 
+<dialog id="dlgDG" class="wide" aria-labelledby="dgTitle"><div class="sheet dgsheet" id="dgBody"></div>
+  <div id="dgShot" class="dgshot" hidden><img id="dgShotImg" alt="Screenshot"><button class="ib dgsp" data-sh="-1" aria-label="Previous">‹</button><button class="ib dgsn" data-sh="1" aria-label="Next">›</button></div>
+</dialog>
 <dialog id="dlgGame" aria-labelledby="gTitle"><div class="sheet" id="gBody"></div></dialog>
 
 <dialog id="dlgLog" aria-labelledby="lgTitle"><form class="sheet" id="lgForm" novalidate>
@@ -3256,7 +3302,7 @@ function paintFind() {
     var mine = mineOf(x), open = dscOpen === String(x.id);
     return '<article class="dcard' + (open ? " open" : "") + '" data-di="' + i + '">' +
       '<button class="dposter" data-dopen="' + x.id + '" aria-label="' + esc(x.name) + ' details"><img src="' + esc(thumb(x.cover)) + '" alt="" loading="lazy" decoding="async"></button>' +
-      '<div class="dinfo"><b>' + esc(x.name) + '</b><span class="dwhen">' + esc(dscWhen(x.released)) + "</span>" +
+      '<div class="dinfo"><button class="dname" data-dopen="' + x.id + '">' + esc(x.name) + '</button><span class="dwhen">' + esc(dscWhen(x.released)) + "</span>" +
       '<span class="dmeta">' + [x.platforms, (x.genres || []).slice(0, 2).join(", ")].filter(Boolean).map(esc).join(" · ") + "</span>" +
       '<span class="dtags">' + (x.rating ? '<i class="drate">' + x.rating + "</i>" : "") + (x.hype ? '<i class="dhype">' + x.hype + " want it</i>" : "") + "</span>" +
       (open && x.summary ? '<p class="dsum">' + esc(x.summary) + "</p>" : "") +
@@ -3273,7 +3319,7 @@ document.addEventListener("click", function (e) {
   if ((b = e.target.closest("[data-dp]"))) { var p = b.dataset.dp, i = dsc.plat.indexOf(p); if (i >= 0) dsc.plat.splice(i, 1); else dsc.plat.push(p); dscSave(); renderFind(); return; }
   if ((b = e.target.closest("[data-ds]"))) { dsc.sort = b.dataset.ds; dscSave(); renderFind(); return; }
   if ((b = e.target.closest("#dMore"))) { dscLoad(true); return; }
-  if ((b = e.target.closest("[data-dopen]"))) { dscOpen = dscOpen === b.dataset.dopen ? "" : b.dataset.dopen; paintFind(); return; }
+  if ((b = e.target.closest("[data-dopen]"))) { dgOpen(b.dataset.dopen, false); return; }
   if ((b = e.target.closest("[data-dadd]"))) {
     var x = dscRes[Number(b.dataset.dadd)]; if (!x) return;
     var st = b.dataset.st, ng = addGame({ name: x.name, igdbId: x.id, cover: x.cover, year: x.year, released: x.released, steamId: x.steam || undefined }, st);
@@ -3344,6 +3390,83 @@ function renderNews() {
   h += '<p class="muted nfoot">From IGN, GameSpot, PC Gamer, Eurogamer and official Steam news · updated ' + esc(agoTxt(newsData.at)) + "</p>";
   el.innerHTML = h;
 }
+
+/* ---------- A game's page in Discover: art, about, screenshots, trailer, news, similar games, links, release dates ---------- */
+var dgStack = [], dgCache = {}, dgCur = null;
+function linkKind(u) {
+  var h = ""; try { h = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
+  if (/steampowered|steamcommunity/.test(h)) return [1, "Steam"]; if (/playstation\.com/.test(h)) return [2, "PlayStation Store"];
+  if (/xbox\.com|microsoft\.com/.test(h)) return [3, "Xbox Store"]; if (/nintendo\./.test(h)) return [4, "Nintendo"];
+  if (/epicgames/.test(h)) return [5, "Epic Games"]; if (/gog\.com/.test(h)) return [6, "GOG"];
+  if (/youtube|twitch|twitter|x\.com|facebook|instagram|reddit|discord|tiktok|wikipedia|fandom|wikia/.test(h)) return [0, ""];
+  return [9, "Official site"];
+}
+function dgOpen(id, push) {
+  if (push && dgCur) dgStack.push(dgCur.id); if (!push) dgStack = [];
+  if (!$("dlgDG").open) $("dlgDG").showModal();
+  $("dgBody").scrollTop = 0; $("dlgDG").scrollTop = 0;
+  if (dgCache[id]) return dgPaint(dgCache[id]);
+  $("dgBody").innerHTML = dgHead() + '<p class="muted dload">Loading…</p>';
+  art("/game", { id: id }).then(function (o) { dgCache[id] = o; dgPaint(o); }).catch(function (e) {
+    $("dgBody").innerHTML = dgHead() + '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with game pages in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load this game right now.") + "</span></div>";
+  });
+}
+function dgHead() { return '<div class="dgtop">' + (dgStack.length ? '<button class="ib" id="dgBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>' : "") + '<button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'; }
+function dgPaint(o) {
+  dgCur = o; var mine = mineOf(o), sec = function (title, body) { return body ? '<section class="dgsec"><h3>' + title + "</h3>" + body + "</section>" : ""; };
+  var h = dgHead() + '<div class="dgban"' + (o.banner ? ' style="--ban:url(\'' + esc(o.banner) + '\')"' : "") + '></div>' +
+    '<div class="dghero"><img class="dgpost" src="' + esc(o.cover) + '" alt=""><div class="dghtxt"><h2 id="dgTitle">' + esc(o.name) + '</h2><span class="dwhen">' + esc(dscWhen(o.released)) + "</span>" +
+    '<span class="dmeta">' + esc(o.platforms || "") + "</span></div></div>" +
+    '<div class="dgpills">' + (o.genres || []).concat(o.themes || []).slice(0, 6).map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("") + (o.rating ? '<i class="drate">Rated ' + o.rating + "</i>" : "") + (o.hype ? '<i class="dhype">' + o.hype + " waiting</i>" : "") + "</div>";
+  /* 2: add, or open it if it's already yours */
+  h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · Open</button>" :
+    '<div class="dadd dgadd"><button class="btn pri" data-dgadd="wishlist">+ Wishlist</button><button class="btn" data-dgadd="backlog">Up next</button><button class="btn" data-dgadd="playing">Playing</button></div>';
+  /* 3: about */
+  if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
+  /* 5: trailer (loads only when you tap play) */
+  if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {
+    return '<button class="dgvid" data-yt="' + esc(v.id) + '" aria-label="Play ' + esc(v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><em>' + esc(v.name) + "</em></button>"; }).join("") + "</div>");
+  /* 4: screenshots */
+  if (o.screenshots && o.screenshots.length) h += sec("Screenshots", '<div class="dgshots">' + o.screenshots.map(function (s, i) { return '<button data-shot="' + i + '" aria-label="Screenshot ' + (i + 1) + '"><img src="' + esc(s.thumb) + '" alt="" loading="lazy"></button>'; }).join("") + "</div>");
+  /* 6: news (filled in after) */
+  h += '<section class="dgsec" id="dgNews" hidden><h3>News</h3><div></div></section>';
+  /* 7: similar games */
+  if (o.similar && o.similar.length) h += sec("Similar games", '<div class="dgsim">' + o.similar.map(function (s) { return '<button data-dgsim="' + s.id + '"><img src="' + esc(s.cover) + '" alt="" loading="lazy"><b>' + esc(s.name) + "</b><small>" + esc(s.year) + (s.rating ? " · " + s.rating : "") + "</small></button>"; }).join("") + "</div>");
+  /* 9: release info */
+  var rel = (o.releases || []).map(function (r) { var d = r.date && !(/-12-31$/.test(r.date) && r.date > todayKey()) && !/^(\d{4}|TBD|Q\d)/i.test(r.human || "") ? dscWhen(r.date) : (r.human || "TBA"); return "<li><span>" + esc(r.platform) + "</span><b>" + esc(d) + "</b></li>"; }).join("");
+  var who = (o.developers && o.developers.length ? "<li><span>Developer</span><b>" + esc(o.developers.join(", ")) + "</b></li>" : "") + (o.publishers && o.publishers.length ? "<li><span>Publisher</span><b>" + esc(o.publishers.join(", ")) + "</b></li>" : "") + (o.modes && o.modes.length ? "<li><span>Modes</span><b>" + esc(o.modes.join(", ")) + "</b></li>" : "");
+  if (rel || who) h += sec("Release info", '<ul class="dgrel">' + rel + who + "</ul>");
+  /* 8: links */
+  var seen = {}, links = (o.links || []).map(function (l) { var k = linkKind(l.url); return { u: l.url, k: k[0], n: k[1] }; }).filter(function (l) { if (!l.k || seen[l.n]) return false; seen[l.n] = 1; return true; }).sort(function (a, b) { return a.k - b.k; });
+  if (o.steam && !seen.Steam) links.unshift({ u: "https://store.steampowered.com/app/" + o.steam, n: "Steam" });
+  if (links.length) h += sec("Links", '<div class="dglinks">' + links.map(function (l) { return '<a class="btn sm" href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.n) + " ↗</a>"; }).join("") + "</div>");
+  $("dgBody").innerHTML = h; dgNews(o);
+}
+function dgNews(o) {
+  var want = newsWords(o.name.split(/\s*[:–]\s*/)[0]), full = newsWords(o.name);
+  function paint(list) {
+    if (!dgCur || dgCur.id !== o.id || !$("dgNews")) return;
+    var hits = list.filter(function (n) { var hay = newsWords(n.title + " " + n.summary); return (o.steam && n.steam === String(o.steam)) || hay.indexOf(full) >= 0 || (want.trim().length >= 5 && hay.indexOf(want) >= 0); }).slice(0, 5);
+    if (!hits.length) return;
+    $("dgNews").hidden = false;
+    $("dgNews").querySelector("div").innerHTML = hits.map(function (n) { return '<a class="nitem" href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="ntxt"><b>' + esc(n.title) + '</b><span class="nmeta">' + (n.official ? '<i class="noff">Official</i>' : "") + "<span>" + esc(n.source) + "</span><span>" + esc(agoTxt(n.date)) + "</span></span></span>" + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>"; }).join("");
+  }
+  art("/news", { steam: o.steam || "" }).then(function (j) { paint(j.results || []); }).catch(function () { if (newsData) paint(newsData.results); });
+}
+document.addEventListener("click", function (e) {
+  if (!e.target.closest) return; var b;
+  if ((b = e.target.closest("#dlgDG [data-dgsim]"))) { dgOpen(b.dataset.dgsim, true); return; }
+  if ((b = e.target.closest("#dgBack"))) { var id = dgStack.pop(); if (id && dgCache[id]) { dgPaint(dgCache[id]); $("dlgDG").scrollTop = 0; } return; }
+  if ((b = e.target.closest("#dlgDG [data-dgadd]")) && dgCur) { var o = dgCur, st = b.dataset.dgadd, ng = addGame({ name: o.name, igdbId: o.id, cover: o.cover, year: o.year, released: o.released, steamId: o.steam || undefined }, st); toast("Added " + ng.name + " to " + ST_NAME[st]); dgPaint(o); if (view === "discover") paintFind(); return; }
+  if ((b = e.target.closest("#dlgDG [data-game]"))) { $("dlgDG").close(); openGame(b.dataset.game); return; }
+  if ((b = e.target.closest("#dlgDG [data-yt]"))) { b.outerHTML = '<div class="dgvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
+  if ((b = e.target.closest("#dlgDG [data-shot]")) && dgCur) { var i = Number(b.dataset.shot); $("dgShotImg").src = dgCur.screenshots[i].full; $("dgShot").dataset.i = i; $("dgShot").hidden = false; return; }
+  if ((b = e.target.closest("#dgShot"))) {
+    if (e.target.closest("[data-sh]")) { var n = dgCur.screenshots.length, k = (Number($("dgShot").dataset.i) + Number(e.target.closest("[data-sh]").dataset.sh) + n) % n; $("dgShot").dataset.i = k; $("dgShotImg").src = dgCur.screenshots[k].full; return; }
+    $("dgShot").hidden = true; return;
+  }
+});
+$("dlgDG").addEventListener("close", function () { $("dgShot").hidden = true; dgStack = []; var f = $("dgBody").querySelector("iframe"); if (f) f.remove(); });
 
 /* ---------- Start ---------- */
 (function start() {

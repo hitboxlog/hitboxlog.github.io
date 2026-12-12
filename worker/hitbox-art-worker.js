@@ -12,6 +12,7 @@
 //   /art?id=113112&steam=1145360&name=Hades   every poster option for one game
 //   /discover?from=2026-12-01&to=2027-03-31&plat=ps5,pc&genre=12&theme=19&sort=date|rating|hype&min=75&offset=0
 //                              games by release date and filters (Discover tab)
+//   /game?id=113112             everything for one game's page: art, screenshots, trailers, similar games, release dates, links
 //   /news?steam=1145360,292030  gaming headlines (IGN, GameSpot, PC Gamer, Eurogamer) plus official Steam news for your games
 //   /img?u=<poster url>         a poster passed through with CORS (share picture, smooth posters)
 
@@ -99,6 +100,33 @@ async function discover(url, env) {
   const rows = await igdb(env, "games", DFIELDS + " where " + w.join(" & ") + "; " + order + " limit 30; offset " + off + ";");
   return { results: rows.map(dshape), more: rows.length === 30 };
 }
+/* One game's page in Discover */
+const GFIELDS = "fields name,summary,storyline,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,videos.video_id,videos.name," +
+  "genres.name,themes.name,platforms.abbreviation,total_rating,total_rating_count,hypes,game_modes.name," +
+  "similar_games.name,similar_games.cover.image_id,similar_games.first_release_date,similar_games.total_rating," +
+  "involved_companies.company.name,involved_companies.developer,involved_companies.publisher," +
+  "release_dates.date,release_dates.human,release_dates.platform.abbreviation,release_dates.platform.name," +
+  "websites.url,websites.category,websites.type,external_games.category,external_games.external_game_source,external_games.uid,version_parent;";
+async function gamePage(url, env) {
+  const id = url.searchParams.get("id");
+  if (!/^\d+$/.test(id || "")) throw Object.assign(new Error("Missing id"), { status: 400 });
+  const g = (await igdb(env, "games", GFIELDS + " where id = " + id + "; limit 1;"))[0];
+  if (!g) throw Object.assign(new Error("Game not found"), { status: 404 });
+  const o = dshape(g);
+  o.summary = String(g.summary || ""); o.storyline = String(g.storyline || "").slice(0, 1500);
+  o.banner = img(((g.artworks || [])[0] || (g.screenshots || [])[0] || {}).image_id, "1080p");
+  o.screenshots = (g.screenshots || []).slice(0, 12).map(s => ({ thumb: img(s.image_id, "screenshot_med"), full: img(s.image_id, "1080p") }));
+  o.videos = (g.videos || []).filter(v => /^[\w-]{6,}$/.test(v.video_id || "")).slice(0, 4).map(v => ({ id: v.video_id, name: v.name || "Trailer" }));
+  o.modes = (g.game_modes || []).map(m => m.name);
+  o.developers = (g.involved_companies || []).filter(c => c.developer && c.company).map(c => c.company.name);
+  o.publishers = (g.involved_companies || []).filter(c => c.publisher && c.company).map(c => c.company.name);
+  const per = {};
+  (g.release_dates || []).forEach(r => { const p = r.platform && (r.platform.abbreviation || r.platform.name); if (!p) return; const d = r.date || 0; if (!per[p] || (d && (!per[p].d || d < per[p].d))) per[p] = { d, human: r.human || "" }; });
+  o.releases = Object.keys(per).map(p => ({ platform: p, date: per[p].d ? new Date(per[p].d * 1000).toISOString().slice(0, 10) : "", human: per[p].human })).sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
+  o.links = (g.websites || []).map(w => ({ url: w.url, kind: w.category || w.type || 0 })).filter(w => /^https?:/.test(w.url || "")).slice(0, 20);
+  o.similar = (g.similar_games || []).filter(s => s.cover).slice(0, 12).map(s => ({ id: s.id, name: s.name, cover: img(s.cover.image_id, "cover_big"), year: s.first_release_date ? String(new Date(s.first_release_date * 1000).getUTCFullYear()) : "", rating: s.total_rating ? Math.round(s.total_rating) : null }));
+  return o;
+}
 /* News: a few big sites' feeds, read without any library */
 const FEEDS = [
   ["IGN", "https://feeds.feedburner.com/ign/games-all"],
@@ -182,6 +210,7 @@ async function handle(url, env) {
   }
   if (p === "/discover") return discover(url, env);
   if (p === "/news") return news(url);
+  if (p === "/game") return gamePage(url, env);
   if (p === "" || p === "/") return { ok: true, service: "hitbox-art" };
   throw Object.assign(new Error("Unknown route"), { status: 404 });
 }
