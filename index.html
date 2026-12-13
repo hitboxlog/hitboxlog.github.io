@@ -268,14 +268,14 @@ div.item:hover { background: transparent; }
 /* phones and sharp (Retina) screens draw tilted things crisply, so they keep the 3D tilt and shine you get when touching or hovering a poster */
 @media (hover: none), (min-resolution: 1.75dppx) {
   .tilebtn:hover .art, .tile .art.pressed, .cv.lg:hover, .pk-prev:hover, .cv.lg.pressed, .pk-prev.pressed { transform: perspective(520px) rotateY(calc(var(--mx, 0) * 10deg)) rotateX(calc(var(--my, 0) * -10deg)) scale(var(--lift, 1)); }
-  .tile .art::before, .cv.lg::before, .pk-prev::before { mix-blend-mode: soft-light;
-    opacity: calc(.2 + (var(--mx, var(--gx, 0)) * var(--mx, var(--gx, 0)) + var(--my, var(--gy, 0)) * var(--my, var(--gy, 0))) * .7); background: linear-gradient(calc(115deg + var(--mx, 0) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
 }
 /* phones: posters follow the phone's tilt (--gx / --gy from the motion sensor), a touch overrides it */
 @media (hover: none) {
-  html.gyro .tile .art.tv, html.gyro .cv.lg.tv { transform: perspective(520px) rotateY(calc(var(--mx, var(--gx, 0)) * 9deg)) rotateX(calc(var(--my, var(--gy, 0)) * -9deg)) scale(var(--lift, 1));
-    box-shadow: calc(3px + var(--mx, var(--gx, 0)) * -4px) calc(3px + var(--my, var(--gy, 0)) * -4px) 0 var(--edge), 0 8px 18px rgba(43,31,18,.18); }
-  html.gyro .tile .art.tv::before, html.gyro .cv.lg.tv::before { background: linear-gradient(calc(115deg + var(--mx, var(--gx, 0)) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
+  /* only the transform and the shine's position change as you move: both are cheap for the phone (no repainting) */
+  html.gyro .tile .art.tv, html.gyro .cv.lg.tv, .tile .art.pressed { transform: perspective(520px) rotateY(calc(var(--mx, var(--gx, 0)) * 9deg)) rotateX(calc(var(--my, var(--gy, 0)) * -9deg)) scale(var(--lift, 1)); }
+  html.gyro .tile .art.tv::before, html.gyro .cv.lg.tv::before, .tile .art.pressed::before { inset: 0 -60%; mix-blend-mode: normal;
+    background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.28) 49%, rgba(255,255,255,.06) 55%, transparent 64%);
+    transform: translateX(calc(var(--mx, var(--gx, 0)) * 22%)); opacity: calc(.35 + (var(--mx, var(--gx, 0)) * var(--mx, var(--gx, 0)) + var(--my, var(--gy, 0)) * var(--my, var(--gy, 0))) * .65); }
 }
 /* names under a poster are drawn beneath it, and each board keeps its redraw to itself, so hovering never softens text elsewhere */
 .tile .art { z-index: 1; } .tilebtn > b, .tilebtn > small { position: relative; z-index: 0; }
@@ -560,7 +560,6 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 #gBody.show-info > :not(.shead):not(.ghero):not(.gtabs):not(.ginfo) { display: none !important; }
 .ginfo .dgpills, .ginfo .dgsec { padding-left: 0; padding-right: 0; } .ginfo .dgpills { padding-top: 0; }
 .ginfo .dgvids, .ginfo .dgshots, .ginfo .dgsim { margin: 0 -18px; padding: 0 18px 4px; }
-#libList .wsec, #stBody .wsec { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -1115,7 +1114,7 @@ function srcsetOf(url) {
   if (/\/library_600x900(_2x)?\.jpg/.test(u)) return u.replace(/library_600x900(_2x)?\.jpg/, "library_600x900.jpg") + " 600w, " + u.replace(/library_600x900(_2x)?\.jpg/, "library_600x900_2x.jpg") + " 1200w";
   return "";
 }
-function imgAttrs(url) { var ss = srcsetOf(url); return 'src="' + esc(thumb(url)) + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="auto, 220px"' : "") + ' alt="" loading="lazy"'; }
+function imgAttrs(url) { var ss = srcsetOf(url); return 'src="' + esc(thumb(url)) + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="auto, 220px"' : "") + ' alt="" loading="lazy" decoding="async"'; }
 function imgHTML(g) { return "<img " + imgAttrs(g.cover) + posStyle(g) + ">"; }
 function coverHTML(g, cls, link) {
   var a = link && g && g.id ? ' data-game="' + esc(g.id) + '" role="button" tabindex="0" aria-label="' + esc(g.name) + ' details"' : "";
