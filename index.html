@@ -1811,6 +1811,12 @@ var NO_DATE = { last: "No play dates logged", start: "Start date unknown", fin: 
 function relTxt(g) { if (g.released && /-12-31$/.test(g.released) && g.released > todayKey()) return g.released.slice(0, 4); return g.released ? parseYmd(g.released).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : String(g.year || ""); }
 function shelfSub(f, g, k) {
   var bits = [];
+  /* Wishlist: the release date (with a countdown when it's close) always comes first */
+  if (f === "wishlist") {
+    var rl = g.released ? dscWhen(g.released) : g.year ? String(g.year) : "Release date unknown";
+    if (g.released && g.released < todayKey()) rl = "Out " + relTxt(g);
+    return [rl, k === "added" && g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : k === "time" && gs(g.id).mins ? fmtMins(gs(g.id).mins) : ""].filter(Boolean).join(" · ");
+  }
   if (k === "time") bits.push(gs(g.id).mins ? fmtMins(gs(g.id).mins) : "No time logged");
   else if (k === "rel") { var p = f === "finished" ? (g.finishedAt ? "Finished " + monYr(g.finishedAt) : "") : f === "dropped" ? (g.finishedAt ? "Dropped " + monYr(g.finishedAt) : "") : f === "wishlist" || f === "backlog" ? (g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : "") : (gs(g.id).last ? relDay(gs(g.id).last) : ""); if (p) bits.push(p); }
   else if (k === "last") bits.push(gs(g.id).last ? relDay(gs(g.id).last) : g.finishedAt ? (g.status === "dropped" ? "Dropped " : "Finished ") + monYr(g.finishedAt) : g.startedAt ? "Started " + monYr(g.startedAt) : gs(g.id).mins ? fmtMins(gs(g.id).mins) + " played, no dates" : "Not played yet");
@@ -3316,7 +3322,7 @@ function renderFind() {
   var sel = function (id, list, v) { return '<select id="' + id + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; };
   var top = '<label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" value="' + esc(dscQ) + '" autocomplete="off"></label>';
   if (dscQ.trim()) { $("dscFind").innerHTML = top + '<div id="dRes"></div>'; dscSearch(); return; }
-  top += alertsHTML() + '<div id="dWeek"></div>' + favHTML();
+  top += alertsHTML() + '<div id="dWeek"></div>';
   var h = top + '<div class="dfilt"><div class="chips" role="group" aria-label="Release date">' + DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") + "</div>" +
     (dsc.range === "pick" ? '<div class="dpick"><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>' : "") +
     '<div class="chips" role="group" aria-label="Platform">' + DPLAT.map(function (p) { return chip("data-dp", p[0], p[1], dsc.plat.indexOf(p[0]) >= 0); }).join("") + "</div>" +
