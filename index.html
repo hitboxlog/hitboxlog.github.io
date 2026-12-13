@@ -584,12 +584,12 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .tile { container-type: inline-size; }
 .tile .grip { left: 6px; top: calc(150cqw - 36px); cursor: grab; touch-action: none; }
 .tile .grip:active { cursor: grabbing; }
-.tile.drag { z-index: 10; opacity: .95; transition: none !important; }
+.tile.drag { z-index: 10; transition: none !important; will-change: transform; }
 /* while dragging: names and labels don't change, nothing hovers or tilts, the page doesn't select text */
 .dragging { -webkit-user-select: none; user-select: none; }
 .dragging .tile .art, .dragging .tile .art::before { transition: none !important; }
-.dragging .tile:not(.drag) .art { transform: none !important; } .dragging .tile .tmore { pointer-events: none; }
-.tile.drag .art { box-shadow: 0 16px 30px rgba(0,0,0,.3); }
+.dragging .tile .art { transform: none !important; rotate: none !important; } .dragging .tile .art::before { display: none !important; } .dragging .tile .tmore { pointer-events: none; }
+.dragging .tile .art { box-shadow: var(--shadow) !important; } .dragging .tile.drag .art { box-shadow: 0 14px 26px rgba(0,0,0,.3) !important; }
 .tile .art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 30px var(--display); color: #f4ead3; }
 
 /* coloured mat: a frame in the game's status colour, drawn over the cover */
@@ -1708,6 +1708,7 @@ $("rbToday").addEventListener("click", function () { var n = new Date(); calY = 
 function backlogList() { return games.filter(function (g) { return g.status === "backlog"; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.addedAt || 0) - (b.addedAt || 0); }); }
 var GRIP = '<svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>';
 /* the Up next queue lives in the Games tab (Up next chip): big posters with drag handles */
+var blKeep = "";
 function backlogHTML(q) {
   var bl = backlogList().filter(platOk); if (q) bl = bl.filter(function (g) { return normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; }); });
   if (!bl.length) return q ? '<div class="empty"><span>No games match.</span></div>' : '<div class="empty"><span>Your Up next queue is empty. Add games you want to play and they line up here.</span><button class="btn sm pri" data-act="add">Add a game</button></div>';
@@ -1728,7 +1729,7 @@ function saveBacklogOrder(ids) {
     var slots = kids.map(function (k) { var r = k.getBoundingClientRect(); return { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height }; });
     var cur = kids.indexOf(t);
     drag = { t: t, order: kids, slots: slots, cur: cur, gx: e.clientX - L.left - slots[cur].x, gy: e.clientY - L.top - slots[cur].y, x0: e.clientX, y0: e.clientY, moved: false };
-    t.classList.add("drag"); list.classList.add("dragging");
+    t.classList.add("drag"); list.classList.add("dragging"); document.documentElement.classList.add("hbdrag");
   });
   function frame() {
     raf = 0; if (!drag || !ev) return; var d = drag, e = ev, L = list.getBoundingClientRect(), px = e.clientX - L.left, py = e.clientY - L.top;
@@ -1762,7 +1763,8 @@ function saveBacklogOrder(ids) {
     /* the poster settles into its slot */
     t.style.transition = "transform .18s ease"; t.style.transform = "";
     setTimeout(function () { kids.forEach(function (x) { x.style.transition = ""; }); }, 240);
-    if (moved) setTimeout(function () { saveBacklogOrder(kids.map(function (x) { return x.dataset.id; })); }, 200);
+    document.documentElement.classList.remove("hbdrag");
+    if (moved) setTimeout(function () { var ids = kids.map(function (x) { return x.dataset.id; }); blKeep = ids.join(); saveBacklogOrder(ids); setTimeout(function () { blKeep = ""; }, 1500); }, 200);
   }
   window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
   host.addEventListener("keydown", function (e) {
@@ -1942,6 +1944,8 @@ function renderLibrary() {
     return;
   }
   ambSet(q ? null : ambFor(libFilter, G));
+  /* right after a drag in Up next the posters are already in the new order: don't redraw them (that made them blink) */
+  if (libFilter === "backlog" && blKeep && !q && $("blList") && blKeep === backlogList().map(function (g) { return g.id; }).join() && blKeep === Array.prototype.map.call($("blList").children, function (x) { return x.dataset.id; }).join()) return;
   if (SORTS[libFilter]) { $("libList").innerHTML = shelfHTML(libFilter, q); return; }
   var list = G.filter(function (g) { return (libFilter === "all" || g.status === libFilter) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (libFilter === "backlog") { $("libList").innerHTML = backlogHTML(q); return; }
@@ -3285,7 +3289,7 @@ var tilt = (function () {
   function clamp(v) { return Math.max(-1, Math.min(1, v)); }
   /* motion: the angle goes only onto the posters on screen (setting it on the whole page made the phone restyle everything 60 times a second) */
   function setG(el) { el.style.setProperty("--gx", gx.toFixed(3)); el.style.setProperty("--gy", gy.toFixed(3)); }
-  function frame() { raf = 0; gx += (tx - gx) * .25; gy += (ty - gy) * .25; vis.forEach(setG); if (Math.abs(tx - gx) > .003 || Math.abs(ty - gy) > .003) raf = requestAnimationFrame(frame); }
+  function frame() { raf = 0; if (root.classList.contains("hbdrag")) return; gx += (tx - gx) * .25; gy += (ty - gy) * .25; vis.forEach(setG); if (Math.abs(tx - gx) > .003 || Math.abs(ty - gy) > .003) raf = requestAnimationFrame(frame); }
   function onMove(e) {
     if (e.beta == null) return;
     if (base == null) base = e.beta; else base += (e.beta - base) * .01; /* "level" slowly follows how you hold the phone */
@@ -3303,7 +3307,7 @@ var tilt = (function () {
   /* scroll mode: each poster leans by where it sits on the screen, so the shine sweeps as you scroll */
   function onScroll() { if (!raf) raf = requestAnimationFrame(paintScroll); }
   function paintScroll() {
-    raf = 0; var vh = window.innerHeight || 1;
+    raf = 0; if (root.classList.contains("hbdrag")) return; var vh = window.innerHeight || 1;
     vis.forEach(function (el) {
       var r = el.getBoundingClientRect();
       el.style.setProperty("--gy", clamp(((r.top + r.height / 2) - vh / 2) / (vh / 2) * .7).toFixed(3));
