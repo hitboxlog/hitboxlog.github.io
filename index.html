@@ -1715,44 +1715,52 @@ function saveBacklogOrder(ids) {
   putMany("games", changed);
 }
 (function backlogDrag() {
-  var host = $("libList"), drag = null, list = null;
-  function tileAt(x, y, not) { var els = document.elementsFromPoint(x, y); for (var i = 0; i < els.length; i++) { var t = els[i].closest && els[i].closest("#blList .tile"); if (t && t !== not) return t; } return null; }
+  /* slots are measured once when the drag starts, so moving posters never change where a swap happens (no flicker) */
+  var host = $("libList"), drag = null, list = null, raf = 0, ev = null;
   host.addEventListener("pointerdown", function (e) {
     var grip = e.target.closest("#blList .grip"); if (!grip) return; list = $("blList");
     var t = grip.closest(".tile"); e.preventDefault(); grip.setPointerCapture(e.pointerId);
-    drag = { t: t, x0: e.clientX, y0: e.clientY, moved: false, last: null }; t.classList.add("drag"); list.classList.add("dragging");
+    var L = list.getBoundingClientRect(), kids = Array.prototype.slice.call(list.children);
+    var slots = kids.map(function (k) { var r = k.getBoundingClientRect(); return { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height }; });
+    var cur = kids.indexOf(t);
+    drag = { t: t, order: kids, slots: slots, cur: cur, gx: e.clientX - L.left - slots[cur].x, gy: e.clientY - L.top - slots[cur].y, x0: e.clientX, y0: e.clientY, moved: false };
+    t.classList.add("drag"); list.classList.add("dragging");
   });
-  /* the other posters glide to their new places (FLIP) instead of jumping */
-  function glide(kids, before) {
-    kids.forEach(function (k, n) { var a = k.getBoundingClientRect(), dx = before[n].left - a.left, dy = before[n].top - a.top; if (!dx && !dy) return;
-      k.style.transition = "none"; k.style.transform = "translate(" + dx + "px," + dy + "px)"; });
-    requestAnimationFrame(function () { kids.forEach(function (k) { if (!k.style.transform) return; k.style.transition = "transform .2s ease"; k.style.transform = ""; }); });
+  function frame() {
+    raf = 0; if (!drag || !ev) return; var d = drag, e = ev, L = list.getBoundingClientRect(), px = e.clientX - L.left, py = e.clientY - L.top;
+    /* which slot is the finger well inside of? (gaps and edges keep the current place) */
+    var k = -1; for (var n = 0; n < d.slots.length; n++) { var s = d.slots[n]; if (px > s.x + s.w * .15 && px < s.x + s.w * .85 && py > s.y + s.h * .12 && py < s.y + s.h * .88) { k = n; break; } }
+    if (k >= 0 && k !== d.cur) {
+      var lo = Math.min(k, d.cur), hi = Math.max(k, d.cur), shift = d.order.slice(lo, hi + 1).filter(function (x) { return x !== d.t; });
+      var was = shift.map(function (x) { return x.getBoundingClientRect(); });
+      d.order.splice(d.cur, 1); d.order.splice(k, 0, d.t); d.cur = k;
+      list.insertBefore(d.t, d.order[k + 1] || null);
+      /* the others glide from where they are now to their new slot */
+      shift.forEach(function (x, i) { var to = d.slots[d.order.indexOf(x)], dx = was[i].left - L.left - to.x, dy = was[i].top - L.top - to.y;
+        x.style.transition = "none"; x.style.transform = "translate(" + dx + "px," + dy + "px)"; });
+      list.offsetWidth;
+      shift.forEach(function (x) { x.style.transition = "transform .22s ease"; x.style.transform = ""; });
+      d.order.forEach(function (x, i) { var p = x.querySelector(".pinn"); if (p) p.textContent = i + 1; });
+    }
+    /* near the top or bottom of the screen the page scrolls, so you can drag past what's visible */
+    var vh = window.innerHeight, edge = 80, sp = e.clientY < edge ? -(edge - e.clientY) / 5 : e.clientY > vh - edge ? (e.clientY - vh + edge) / 5 : 0;
+    if (sp) { window.scrollBy(0, Math.round(sp)); raf = requestAnimationFrame(frame); }
+    var sl = d.slots[d.cur];
+    d.t.style.transform = "translate(" + (px - d.gx - sl.x) + "px," + (py - d.gy - sl.y) + "px)";
   }
   host.addEventListener("pointermove", function (e) {
-    if (!drag) return; var t = drag.t;
-    if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
-    t.style.transform = "translate(" + (e.clientX - drag.x0) + "px," + (e.clientY - drag.y0) + "px)";
-    var over = tileAt(e.clientX, e.clientY, t);
-    if (!over) { drag.last = null; return; }
-    /* only swap once the finger is well inside another poster, and not again with the same one until you leave it (stops the flicker back and forth) */
-    var r = over.getBoundingClientRect();
-    if (over === drag.last || e.clientX < r.left + r.width * .25 || e.clientX > r.right - r.width * .25 || e.clientY < r.top + r.height * .2 || e.clientY > r.bottom - r.height * .2) return;
-    drag.last = over;
-    var kids = Array.prototype.slice.call(list.children), i = kids.indexOf(t), j = kids.indexOf(over);
-    var others = kids.filter(function (k) { return k !== t; }), was = others.map(function (k) { return k.getBoundingClientRect(); });
-    var before = t.getBoundingClientRect();
-    list.insertBefore(t, j < i ? over : over.nextSibling);
-    var after = t.getBoundingClientRect(); drag.x0 += after.left - before.left; drag.y0 += after.top - before.top;
-    t.style.transform = "translate(" + (e.clientX - drag.x0) + "px," + (e.clientY - drag.y0) + "px)";
-    glide(others, was);
+    if (!drag) return; if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
+    ev = { clientX: e.clientX, clientY: e.clientY }; if (!raf) raf = requestAnimationFrame(frame);
   });
   function end() {
-    if (!drag) return; var t = drag.t, moved = drag.moved; drag = null; t.classList.remove("drag"); list.classList.remove("dragging");
+    if (!drag) return; var t = drag.t, moved = drag.moved, kids = drag.order; drag = null; ev = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    t.classList.remove("drag"); list.classList.remove("dragging");
     /* the poster settles into its slot */
-    t.style.transition = "transform .18s ease"; t.style.transform = ""; setTimeout(function () { t.style.transition = ""; }, 200);
-    if (moved) saveBacklogOrder(Array.prototype.map.call(list.children, function (x) { return x.dataset.id; }));
+    t.style.transition = "transform .18s ease"; t.style.transform = "";
+    setTimeout(function () { kids.forEach(function (x) { x.style.transition = ""; }); }, 240);
+    if (moved) setTimeout(function () { saveBacklogOrder(kids.map(function (x) { return x.dataset.id; })); }, 200);
   }
-  host.addEventListener("pointerup", end); host.addEventListener("pointercancel", end);
+  window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
   host.addEventListener("keydown", function (e) {
     var grip = e.target.closest("#blList .grip"); if (!grip) return; list = $("blList");
     var back = e.key === "ArrowUp" || e.key === "ArrowLeft", fwd = e.key === "ArrowDown" || e.key === "ArrowRight"; if (!back && !fwd) return;
