@@ -540,6 +540,20 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgsp { left: 10px; } .dgsn { right: 10px; }
 .dname { all: unset; cursor: pointer; font: 600 17px/1.2 var(--f); }
 @media (max-width: 600px) { .dgban { height: 170px; } .dghero { margin-top: -70px; } .dgpost { width: 92px; } .dghtxt h2 { font-size: 21px; } }
+.dq { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin-bottom: 14px; }
+.dq svg { width: 18px; height: 18px; color: var(--muted); flex: none; } .dq input { flex: 1; border: 0; background: none; font: 16px var(--f); color: var(--ink); padding: 11px 0; outline: none; min-width: 0; }
+.dsec { margin-bottom: 16px; } .dsec h3 { font: 400 13px var(--display); letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+.dalerts { display: grid; gap: 8px; }
+.dalert { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px; border: 1px solid var(--line); border-left: 4px solid var(--wishlist); border-radius: 0 10px 10px 0; background: var(--card); color: var(--ink); cursor: pointer; }
+.dalert.out, .dalert.soon { border-left-color: var(--finished); } .dalert.late { border-left-color: var(--paused); }
+.dalert.new b::after { content: "New"; margin-left: 8px; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: var(--acc); color: #fff; vertical-align: 2px; }
+.dalert img { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; } .dalert span { display: flex; flex-direction: column; min-width: 0; } .dalert b { font-weight: 600; } .dalert small { color: var(--muted); font-size: 13.5px; }
+.dweek { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; } .dweek::-webkit-scrollbar { display: none; }
+.dweek button { flex: 0 0 96px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.dweek img { width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; } .dweek .wish img { outline: 3px solid var(--wishlist); outline-offset: -3px; }
+.dweek b { font: 500 13.5px/1.2 var(--f); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .dweek small { color: var(--muted); font-size: 12px; }
+.tabs button.dot { position: relative; } .tabs button.dot::after { content: ""; position: absolute; top: 6px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }
+.gsim { align-self: start; }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -1383,6 +1397,7 @@ document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListe
   setView(b.dataset.tab);
 }); });
 function renderAll() {
+  setTimeout(alertDot, 0);
   if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else if (view === "stats") renderStats(); else if (view === "discover") renderDiscover(); else renderSettings();
   /* don't rebuild the game sheet under you while you're typing its notes */
   if (openGameId && $("dlgGame").open && !notesSaving && !(document.activeElement && document.activeElement.id === "gNotes")) renderGame(openGameId);
@@ -2189,6 +2204,7 @@ function renderGame(id) {
     '<div class="totedit" id="gTotEd" hidden><span style="font-size:14px">Total time played</span><div class="hm"><input id="gTotH" type="number" min="0" inputmode="numeric" aria-label="Hours"> h <input id="gTotM" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"> m <button class="btn sm pri" id="gTotSave">Save</button>' + (g.extraMins > 0 ? '<button class="btn sm" id="gTotReset">Sessions only</button>' : "") + '</div><small class="muted" id="gTotMsg">Sessions add up to ' + fmtMins(s.mins - (g.extraMins > 0 ? g.extraMins : 0)) + '. Anything above that is kept as time not tied to a day; your sessions stay as they are.</small></div>' +
     (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " not tied to a session" + (g.bk && g.bkTag && !g.totalSet ? " (from Backloggd)" : "") + ".</p>" : "") +
     '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gPoster">Choose poster</button></div>' +
+    (g.igdbId ? '<button class="btn sm gsim" data-dgsimg="' + esc(g.igdbId) + '">Games like this</button>' : "") +
     '<label class="f"><span>Notes</span><textarea id="gNotes" rows="3" placeholder="Thoughts, where you left off, tips…">' + esc(g.notes || "") + "</textarea></label>" +
     '<div class="f"><span>Played on</span><div class="platpick">' + PLATS.map(function (p) { return '<button type="button" data-plat="' + esc(p) + '" aria-pressed="' + (platsOf(g).indexOf(p) >= 0) + '">' + esc(p) + "</button>"; }).join("") + "</div></div>" +
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="' + esc(String(g.name).replace(/[^A-Za-z0-9]+/g, "").slice(0, 30) + ".exe") + '"></label>' +
@@ -3022,7 +3038,9 @@ function relFill() {
     fetch(artUrl + "/games?ids=" + ch.map(function (g) { return g.igdbId; }).join(",")).then(function (r) { return r.ok ? r.json() : { results: [] }; }).then(function (j) {
       var by = {}; (j.results || j.games || []).forEach(function (x) { by[x.id] = x; });
       if (!(j.results || j.games || []).some(function (x) { return "released" in x; })) { chunks = []; return; } /* old worker without dates: try again another time */
-      ch.forEach(function (g) { var x = by[g.igdbId], c = Object.assign({}, gameById(g.id) || g), was = c.released, tried = c.relTried; c.relTried = 1; if (x && x.released) c.released = x.released; if (c.released !== was || !tried) out.push(c); });
+      ch.forEach(function (g) { var x = by[g.igdbId], c = Object.assign({}, gameById(g.id) || g), was = c.released, tried = c.relTried; c.relTried = 1; if (x && x.released) c.released = x.released;
+        if (tried && c.released !== was && c.status === "wishlist") c.relChange = { from: was || "", to: c.released, at: todayKey() }; /* for the Wishlist alerts in Discover */
+        if (c.released !== was || !tried) out.push(c); });
     }).catch(function () { chunks = []; }).then(next);
   })();
 }
@@ -3288,6 +3306,7 @@ function dscWhen(r) {
 }
 function mineOf(x) { var y = String(x.year || ""); return games.find(function (g) { return (x.id && g.igdbId === x.id) || (!g.igdbId && normName(g.name) === normName(x.name) && (!g.year || !y || String(g.year) === y)); }); }
 function renderDiscover() {
+  setTimeout(alertsSeen, 1500); /* seeing the Wishlist alerts clears the dot */
   document.querySelectorAll("#dscTabs [data-dt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dt === dsc.tab)); });
   $("dscFind").hidden = dsc.tab !== "find"; $("dscNews").hidden = dsc.tab !== "news";
   if (dsc.tab === "find") renderFind(); else renderNews();
@@ -3295,14 +3314,80 @@ function renderDiscover() {
 function renderFind() {
   var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; };
   var sel = function (id, list, v) { return '<select id="' + id + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; };
-  var h = '<div class="dfilt"><div class="chips" role="group" aria-label="Release date">' + DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") + "</div>" +
+  var top = '<label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" value="' + esc(dscQ) + '" autocomplete="off"></label>';
+  if (dscQ.trim()) { $("dscFind").innerHTML = top + '<div id="dRes"></div>'; dscSearch(); return; }
+  top += alertsHTML() + '<div id="dWeek"></div>' + favHTML();
+  var h = top + '<div class="dfilt"><div class="chips" role="group" aria-label="Release date">' + DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") + "</div>" +
     (dsc.range === "pick" ? '<div class="dpick"><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>' : "") +
     '<div class="chips" role="group" aria-label="Platform">' + DPLAT.map(function (p) { return chip("data-dp", p[0], p[1], dsc.plat.indexOf(p[0]) >= 0); }).join("") + "</div>" +
     '<div class="dsel">' + sel("dGenre", DGEN, dsc.genre) + sel("dTheme", DTHEME, dsc.theme) + sel("dMin", [["", "Any rating"], ["70", "Rated 70+"], ["80", "Rated 80+"], ["90", "Rated 90+"]], dsc.min) + "</div>" +
     '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + [["date", "Release date"], ["hype", "Most anticipated"], ["rating", "Top rated"]].map(function (s) { return '<button data-ds="' + s[0] + '" aria-pressed="' + (dsc.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>";
   h += '<div id="dRes"></div>';
   $("dscFind").innerHTML = h;
-  dscLoad(false);
+  dscLoad(false); weekLoad();
+}
+/* 1: search by name (works with any version of the poster service) */
+var dscQ = "", dscQT = null, dscSR = [];
+function dscSearch() {
+  var q = dscQ.trim(); if (!q) return;
+  $("dRes").innerHTML = '<p class="muted dload">Searching…</p>';
+  art("/search", { q: q }).then(function (r) { if (q !== dscQ.trim()) return; dscRes = (r.results || []).filter(function (x) { return x.cover; }); dscKey = "search:" + q; dscMore = false; dscBusy = false; paintFind(); if (!dscRes.length) $("dRes").innerHTML = '<div class="empty"><span>No games called “' + esc(q) + '”.</span></div>'; })
+    .catch(function () { $("dRes").innerHTML = '<div class="empty"><span>Search isn\'t working right now.</span></div>'; });
+}
+document.addEventListener("input", function (e) {
+  if (e.target.id !== "dQ") return; var v = e.target.value, had = !!dscQ.trim(); dscQ = v; clearTimeout(dscQT);
+  dscQT = setTimeout(function () { if (!!v.trim() !== had) { var pos = e.target.selectionStart; renderFind(); var i = $("dQ"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } else if (v.trim()) dscSearch(); }, 350);
+});
+/* 6: Wishlist alerts: release date set or moved (last 30 days), out in the next week, out today */
+function wishAlerts() {
+  var td = todayKey(), wk = ymd(addDays(new Date(), 7)), back = ymd(addDays(new Date(), -30)), seen = lsGet("hb-alseen", {}), out = [];
+  games.forEach(function (g) {
+    if (g.status !== "wishlist") return;
+    var r = g.released || "", yearOnly = /-12-31$/.test(r);
+    if (r && r === td) out.push({ g: g, k: "out:" + r, t: "Out today", c: "out" });
+    else if (r && r > td && r <= wk && !yearOnly) out.push({ g: g, k: "soon:" + r, t: "Out " + dscWhen(r).replace(/ · in /, ", in "), c: "soon" });
+    else if (g.relChange && g.relChange.at >= back && g.relChange.to === r) {
+      var ch = g.relChange, txt = !ch.from ? "Got a release date: " + dscWhen(r) : ch.to > ch.from ? "Delayed to " + dscWhen(r) : "Moved earlier: " + dscWhen(r);
+      out.push({ g: g, k: "chg:" + ch.from + ">" + ch.to, t: txt, c: ch.from && ch.to > ch.from ? "late" : "date" });
+    }
+  });
+  out.forEach(function (a) { a.seen = !!seen[a.g.id + "|" + a.k]; });
+  return out;
+}
+function alertsHTML() {
+  var al = wishAlerts(); if (!al.length) return "";
+  return '<section class="dsec"><h3>Your Wishlist</h3><div class="dalerts">' + al.map(function (a) {
+    return '<button class="dalert ' + a.c + (a.seen ? "" : " new") + '" data-dopen="' + esc(a.g.igdbId || "") + '" data-game2="' + esc(a.g.id) + '"><img src="' + esc(thumb(a.g.cover || "")) + '" alt=""><span><b>' + esc(a.g.name) + "</b><small>" + esc(a.t) + "</small></span></button>";
+  }).join("") + "</div></section>";
+}
+function alertDot() {
+  var n = wishAlerts().filter(function (a) { return !a.seen; }).length, b = document.querySelector('.tabs [data-tab="discover"]');
+  if (b) b.classList.toggle("dot", n > 0);
+}
+function alertsSeen() { var seen = lsGet("hb-alseen", {}); wishAlerts().forEach(function (a) { seen[a.g.id + "|" + a.k] = 1; }); lsSet("hb-alseen", seen); alertDot(); }
+/* 7: what's coming out in the next 7 days, your Wishlist games first */
+var weekData = null, weekAt = 0;
+function weekLoad() {
+  if (!$("dWeek")) return;
+  if (weekData && Date.now() - weekAt < 36e5) return weekPaint();
+  art("/discover", { from: todayKey(), to: ymd(addDays(new Date(), 7)), sort: "hype" }).then(function (j) { weekData = j.results || []; weekAt = Date.now(); weekPaint(); }).catch(function () { weekData = []; weekPaint(); });
+}
+function weekPaint() {
+  var el = $("dWeek"); if (!el || !weekData) return;
+  var list = weekData.filter(function (x) { return x.released && !/-12-31$/.test(x.released); }).map(function (x) { var m = mineOf(x); return { x: x, wish: m && m.status === "wishlist" ? 1 : 0 }; })
+    .sort(function (a, b) { return (b.wish - a.wish) || a.x.released.localeCompare(b.x.released); }).slice(0, 16);
+  if (!list.length) { el.innerHTML = ""; return; }
+  el.innerHTML = '<section class="dsec"><h3>Out this week</h3><div class="dweek">' + list.map(function (o) {
+    var d = parseYmd(o.x.released), day = o.x.released === todayKey() ? "Today" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+    return '<button data-dopen="' + o.x.id + '"' + (o.wish ? ' class="wish"' : "") + '><img src="' + esc(thumb(o.x.cover)) + '" alt="" loading="lazy"><b>' + esc(o.x.name) + "</b><small>" + esc(day) + (o.wish ? " · Wishlist" : "") + "</small></button>";
+  }).join("") + "</div></section>";
+}
+/* 4: games like your favourites (most played), opening the game's page at its similar games */
+function favHTML() {
+  var m = {}; sessions.forEach(function (s) { m[s.gameId] = (m[s.gameId] || 0) + (s.mins || 0); });
+  var fav = games.filter(function (g) { return g.igdbId && m[g.id]; }).sort(function (a, b) { return m[b.id] - m[a.id]; }).slice(0, 8);
+  if (!fav.length) return "";
+  return '<section class="dsec"><h3>More like your favourites</h3><div class="chips nchips">' + fav.map(function (g) { return '<button data-dgsimg="' + esc(g.igdbId) + '">' + esc(g.name) + "</button>"; }).join("") + "</div></section>";
 }
 function dscLoad(more) {
   var dd = dscDates(), key = JSON.stringify([dd, dsc.plat, dsc.genre, dsc.theme, dsc.min, dsc.sort]);
@@ -3341,7 +3426,7 @@ document.addEventListener("click", function (e) {
   if ((b = e.target.closest("[data-dp]"))) { var p = b.dataset.dp, i = dsc.plat.indexOf(p); if (i >= 0) dsc.plat.splice(i, 1); else dsc.plat.push(p); dscSave(); renderFind(); return; }
   if ((b = e.target.closest("[data-ds]"))) { dsc.sort = b.dataset.ds; dscSave(); renderFind(); return; }
   if ((b = e.target.closest("#dMore"))) { dscLoad(true); return; }
-  if ((b = e.target.closest("[data-dopen]"))) { dgOpen(b.dataset.dopen, false); return; }
+  if ((b = e.target.closest("[data-dopen]"))) { if (b.dataset.dopen) dgOpen(b.dataset.dopen, false); else if (b.dataset.game2) openGame(b.dataset.game2); return; }
   if ((b = e.target.closest("[data-dadd]"))) {
     var x = dscRes[Number(b.dataset.dadd)]; if (!x) return;
     var st = b.dataset.st, ng = addGame({ name: x.name, igdbId: x.id, cover: x.cover, year: x.year, released: x.released, steamId: x.steam || undefined }, st);
@@ -3414,7 +3499,7 @@ function renderNews() {
 }
 
 /* ---------- A game's page in Discover: art, about, screenshots, trailer, news, similar games, links, release dates ---------- */
-var dgStack = [], dgCache = {}, dgCur = null;
+var dgStack = [], dgCache = {}, dgCur = null, dgWantSim = false;
 function linkKind(u) {
   var h = ""; try { h = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
   if (/steampowered|steamcommunity/.test(h)) return [1, "Steam"]; if (/playstation\.com/.test(h)) return [2, "PlayStation Store"];
@@ -3463,6 +3548,7 @@ function dgPaint(o) {
   if (o.steam && !seen.Steam) links.unshift({ u: "https://store.steampowered.com/app/" + o.steam, n: "Steam" });
   if (links.length) h += sec("Links", '<div class="dglinks">' + links.map(function (l) { return '<a class="btn sm" href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.n) + " ↗</a>"; }).join("") + "</div>");
   $("dgBody").innerHTML = h; dgNews(o);
+  if (dgWantSim) { dgWantSim = false; var sim = $("dgBody").querySelector(".dgsim"); if (sim) setTimeout(function () { sim.parentElement.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120); }
 }
 function dgNews(o) {
   var want = newsWords(o.name.split(/\s*[:–]\s*/)[0]), full = newsWords(o.name);
@@ -3477,6 +3563,7 @@ function dgNews(o) {
 }
 document.addEventListener("click", function (e) {
   if (!e.target.closest) return; var b;
+  if ((b = e.target.closest("[data-dgsimg]"))) { if ($("dlgGame").open) $("dlgGame").close(); dgWantSim = true; dgOpen(b.dataset.dgsimg, false); return; }
   if ((b = e.target.closest("#dlgDG [data-dgsim]"))) { dgOpen(b.dataset.dgsim, true); return; }
   if ((b = e.target.closest("#dgBack"))) { var id = dgStack.pop(); if (id && dgCache[id]) { dgPaint(dgCache[id]); $("dlgDG").scrollTop = 0; } return; }
   if ((b = e.target.closest("#dlgDG [data-dgadd]")) && dgCur) { var o = dgCur, st = b.dataset.dgadd, ng = addGame({ name: o.name, igdbId: o.id, cover: o.cover, year: o.year, released: o.released, steamId: o.steam || undefined }, st); toast("Added " + ng.name + " to " + ST_NAME[st]); dgPaint(o); if (view === "discover") paintFind(); return; }
