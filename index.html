@@ -2233,7 +2233,8 @@ document.addEventListener("click", function (e) { var b = e.target.closest && e.
 })();
 function renderGame(id) {
   var g = gameById(id), body = $("gBody");
-  if (gTabFor !== id) { gTab = "mine"; gTabFor = id; } /* each game opens on Mine */
+  /* games you're playing open on Mine (log, time, notes); everything else opens on the game's Info */
+  if (gTabFor !== id) { gTab = g && g.igdbId && !/^(playing|infinite)$/.test(g.status) ? "info" : "mine"; gTabFor = id; }
   if (!g) { if ($("dlgGame").open) $("dlgGame").close(); return; }
   var s = gs(id), list = sessions.filter(function (x) { return x.gameId === id; }).sort(function (a, b) { return b.date.localeCompare(a.date) || (b.start || "").localeCompare(a.start || ""); });
   var show = body.dataset.all === id ? list : list.slice(0, 12);
