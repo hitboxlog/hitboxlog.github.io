@@ -798,7 +798,11 @@ button.stat::after { content: "\270E"; position: absolute; top: 5px; right: 7px;
 <section id="view-discover" class="view" hidden>
   <div class="monthnav"><h1>Discover</h1></div>
   <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button></div></div>
-  <div id="dscFind"></div>
+  <div id="dscFind">
+    <label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" autocomplete="off" enterkeyhint="search"><button type="button" class="dclr" id="dQClr" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
+    <div id="dSearch" hidden></div>
+    <div id="dBrowse"></div>
+  </div>
   <div id="dscNews" hidden></div>
 </section>
 
@@ -3369,8 +3373,9 @@ function renderDiscover() {
 function renderFind() {
   var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; };
   var sel = function (id, list, v) { return '<select id="' + id + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; };
-  var top = '<label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" value="' + esc(dscQ) + '" autocomplete="off"></label>';
-  if (dscQ.trim()) { $("dscFind").innerHTML = top + '<div id="dRes"></div>'; dscSearch(); return; }
+  var top = "";
+  var searching = !!dscQ.trim(); $("dSearch").hidden = !searching; $("dBrowse").hidden = searching; $("dQClr").hidden = !searching;
+  if (searching) { paintSearch(); return; }
   top += alertsHTML() + '<div id="dWeek"></div>';
   var h = top + '<div class="dfilt"><div class="chips" role="group" aria-label="Release date">' + DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") + "</div>" +
     (dsc.range === "pick" ? '<div class="dpick"><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>' : "") +
@@ -3378,20 +3383,31 @@ function renderFind() {
     '<div class="dsel">' + sel("dGenre", DGEN, dsc.genre) + sel("dTheme", DTHEME, dsc.theme) + sel("dMin", [["", "Any rating"], ["70", "Rated 70+"], ["80", "Rated 80+"], ["90", "Rated 90+"]], dsc.min) + "</div>" +
     '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + [["date", "Release date"], ["hype", "Most anticipated"], ["rating", "Top rated"]].map(function (s) { return '<button data-ds="' + s[0] + '" aria-pressed="' + (dsc.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>";
   h += '<div id="dRes"></div>';
-  $("dscFind").innerHTML = h;
+  $("dBrowse").innerHTML = h;
   dscLoad(false); weekLoad();
 }
-/* 1: search by name (works with any version of the poster service) */
-var dscQ = "", dscQT = null, dscSR = [];
+/* 1: search by name (works with any version of the poster service). While there's text in the box, only results show. */
+var dscQ = "", dscQT = null, dscSR = [], dscSQ = "", dscSBusy = false;
+function paintSearch() {
+  var el = $("dSearch"), q = dscQ.trim(); if (!el) return;
+  if (dscSQ !== q || dscSBusy) { el.innerHTML = '<p class="muted dload">Searching…</p>'; return; }
+  el.innerHTML = dscSR.length ? cardsHTML(dscSR, "s") : '<div class="empty"><span>No games called “' + esc(q) + '”.</span></div>';
+}
 function dscSearch() {
-  var q = dscQ.trim(); if (!q) return;
-  $("dRes").innerHTML = '<p class="muted dload">Searching…</p>';
-  art("/search", { q: q }).then(function (r) { if (q !== dscQ.trim()) return; dscRes = (r.results || []).filter(function (x) { return x.cover; }); dscKey = "search:" + q; dscMore = false; dscBusy = false; paintFind(); if (!dscRes.length) $("dRes").innerHTML = '<div class="empty"><span>No games called “' + esc(q) + '”.</span></div>'; })
-    .catch(function () { $("dRes").innerHTML = '<div class="empty"><span>Search isn\'t working right now.</span></div>'; });
+  var q = dscQ.trim(); if (!q) return; dscSBusy = true; paintSearch();
+  art("/search", { q: q }).then(function (r) { if (q !== dscQ.trim()) return; dscSR = (r.results || []).filter(function (x) { return x.cover; }); dscSQ = q; dscSBusy = false; paintSearch(); })
+    .catch(function () { if (q !== dscQ.trim()) return; dscSBusy = false; $("dSearch").innerHTML = '<div class="empty"><span>Search isn\'t working right now.</span></div>'; });
 }
 document.addEventListener("input", function (e) {
-  if (e.target.id !== "dQ") return; var v = e.target.value, had = !!dscQ.trim(); dscQ = v; clearTimeout(dscQT);
-  dscQT = setTimeout(function () { if (!!v.trim() !== had) { var pos = e.target.selectionStart; renderFind(); var i = $("dQ"); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } else if (v.trim()) dscSearch(); }, 350);
+  if (e.target.id !== "dQ") return; dscQ = e.target.value; clearTimeout(dscQT);
+  var searching = !!dscQ.trim(); $("dSearch").hidden = !searching; $("dBrowse").hidden = searching; $("dQClr").hidden = !searching;
+  if (!searching) { if (!$("dBrowse").innerHTML) renderFind(); return; }
+  if (dscSQ !== dscQ.trim()) $("dSearch").innerHTML = '<p class="muted dload">Searching…</p>';
+  dscQT = setTimeout(dscSearch, 300);
+});
+document.addEventListener("click", function (e) {
+  if (!e.target.closest || !e.target.closest("#dQClr")) return;
+  dscQ = ""; $("dQ").value = ""; $("dSearch").hidden = true; $("dBrowse").hidden = false; $("dQClr").hidden = true; if (!$("dBrowse").innerHTML) renderFind(); $("dQ").focus();
 });
 /* 6: Wishlist alerts: release date set or moved (last 30 days), out in the next week, out today */
 function wishAlerts() {
@@ -3459,8 +3475,11 @@ function dscLoad(more) {
 }
 function paintFind() {
   var el = $("dRes"); if (!el) return;
-  if (!dscRes.length) { el.innerHTML = dscBusy ? '<p class="muted dload">Finding games…</p>' : '<div class="empty"><span>No games match. Try a wider date range or fewer filters.</span></div>'; return; }
-  el.innerHTML = '<div class="dgrid">' + dscRes.map(function (x, i) {
+  if (!dscRes.length) { if (dscKey.indexOf("search:") === 0) dscKey = ""; el.innerHTML = dscBusy ? '<p class="muted dload">Finding games…</p>' : '<div class="empty"><span>No games match. Try a wider date range or fewer filters.</span></div>'; return; }
+  el.innerHTML = cardsHTML(dscRes, "b") + (dscBusy ? '<p class="muted dload">Loading…</p>' : dscMore ? '<button class="btn dmore" id="dMore">Show more</button>' : "");
+}
+function cardsHTML(list, src) {
+  return '<div class="dgrid">' + list.map(function (x, i) {
     var mine = mineOf(x), open = dscOpen === String(x.id);
     return '<article class="dcard' + (open ? " open" : "") + '" data-di="' + i + '">' +
       '<button class="dposter" data-dopen="' + x.id + '" aria-label="' + esc(x.name) + ' details"><img src="' + esc(thumb(x.cover)) + '" alt="" loading="lazy" decoding="async"></button>' +
@@ -3469,9 +3488,9 @@ function paintFind() {
       '<span class="dtags">' + (x.rating ? '<i class="drate">' + x.rating + "</i>" : "") + (x.hype ? '<i class="dhype">' + x.hype + " want it</i>" : "") + "</span>" +
       (open && x.summary ? '<p class="dsum">' + esc(x.summary) + "</p>" : "") +
       (mine ? '<button class="btn sm dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + "</button>" :
-        '<div class="dadd"><button class="btn sm pri" data-dadd="' + i + '" data-st="wishlist">+ Wishlist</button><button class="btn sm" data-dadd="' + i + '" data-st="backlog">Up next</button><button class="btn sm" data-dadd="' + i + '" data-st="playing">Playing</button></div>') +
+        '<div class="dadd"><button class="btn sm pri" data-dadd="' + i + '" data-src="' + src + '" data-st="wishlist">+ Wishlist</button><button class="btn sm" data-dadd="' + i + '" data-src="' + src + '" data-st="backlog">Up next</button><button class="btn sm" data-dadd="' + i + '" data-src="' + src + '" data-st="playing">Playing</button></div>') +
       "</div></article>";
-  }).join("") + "</div>" + (dscBusy ? '<p class="muted dload">Loading…</p>' : dscMore ? '<button class="btn dmore" id="dMore">Show more</button>' : "");
+  }).join("") + "</div>";
 }
 document.addEventListener("click", function (e) {
   if (!e.target.closest || !e.target.closest("#view-discover")) return;
@@ -3483,9 +3502,9 @@ document.addEventListener("click", function (e) {
   if ((b = e.target.closest("#dMore"))) { dscLoad(true); return; }
   if ((b = e.target.closest("[data-dopen]"))) { if (b.dataset.dopen) dgOpen(b.dataset.dopen, false); else if (b.dataset.game2) openGame(b.dataset.game2); return; }
   if ((b = e.target.closest("[data-dadd]"))) {
-    var x = dscRes[Number(b.dataset.dadd)]; if (!x) return;
+    var x = (b.dataset.src === "s" ? dscSR : dscRes)[Number(b.dataset.dadd)]; if (!x) return;
     var st = b.dataset.st, ng = addGame({ name: x.name, igdbId: x.id, cover: x.cover, year: x.year, released: x.released, steamId: x.steam || undefined }, st);
-    toast("Added " + ng.name + " to " + ST_NAME[st]); paintFind(); return;
+    toast("Added " + ng.name + " to " + ST_NAME[st]); paintFind(); if (dscQ.trim()) paintSearch(); return;
   }
   if ((b = e.target.closest("[data-nf]"))) { dsc.news = b.dataset.nf; dsc.game = ""; dscSave(); renderNews(); return; }
   if ((b = e.target.closest("[data-ng]"))) { dsc.game = dsc.game === b.dataset.ng ? "" : b.dataset.ng; dsc.news = "mine"; dscSave(); renderNews(); return; }
