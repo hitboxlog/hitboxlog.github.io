@@ -494,6 +494,7 @@ main { position: relative; isolation: isolate; }
 .dadd { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; } .dmine { margin-top: auto; align-self: start; }
 .dmore, .dload { display: block; margin: 14px auto; text-align: center; }
 .nchips { margin: 10px -2px 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+.nnote { margin: 6px 2px 10px; font-size: 13px; }
 .nchips::-webkit-scrollbar { display: none; } .nchips button { font-size: 14px; border-radius: 99px; padding: 5px 12px; white-space: nowrap; }
 .nlead { display: block; margin-top: 12px; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .nlimg { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -3575,9 +3576,7 @@ document.addEventListener("click", function (e) {
     var st = b.dataset.st, ng = addGame({ name: x.name, igdbId: x.id, cover: x.cover, year: x.year, released: x.released, steamId: x.steam || undefined }, st);
     toast("Added " + ng.name + " to " + ST_NAME[st]); paintFind(); if (dscQ.trim()) paintSearch(); return;
   }
-  if ((b = e.target.closest("[data-nf]"))) { dsc.news = b.dataset.nf; dsc.game = ""; dscSave(); renderNews(); return; }
-  if ((b = e.target.closest("[data-ng]"))) { dsc.game = dsc.game === b.dataset.ng ? "" : b.dataset.ng; dsc.news = "mine"; dscSave(); renderNews(); return; }
-  if ((b = e.target.closest("#nRetry"))) { newsData = null; renderNews(); return; }
+  if ((b = e.target.closest("#nRetry"))) { newsData = null; newsGames = null; renderNews(); return; }
 });
 document.addEventListener("change", function (e) {
   var t = e.target; if (!t.closest || !t.closest("#view-discover")) return;
@@ -3587,17 +3586,43 @@ document.addEventListener("change", function (e) {
 });
 /* news: headlines from the big sites, plus official Steam news for your games; each story is matched to the games it mentions */
 function newsWords(s) { return " " + String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[™®©]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " "; }
-function myNewsGames() { return games.filter(function (g) { return g.status === "wishlist" || g.status === "playing" || g.status === "infinite"; }); }
+/* News only shows stories about games coming out (next 12 months) or out in the last 3 months:
+   the most anticipated ones from the poster service, plus your own games with a release date in that window. Cached 12 hours. */
+var newsGames = null, newsGBusy = false;
+function newsWin() { return [ymd(new Date(Date.now() - 91 * 864e5)), todayKey(), ymd(new Date(Date.now() + 365 * 864e5))]; }
+function newsGamesLoad() {
+  if (newsGames) return Promise.resolve(newsGames);
+  var c = null; try { c = JSON.parse(localStorage.getItem("hb-newsgames") || "null"); } catch (e) {}
+  if (c && Date.now() - c.at < 12 * 36e5 && c.list && c.list.length) { newsGames = c.list; return Promise.resolve(newsGames); }
+  var w = newsWin(), calls = [[w[1], w[2], 0], [w[1], w[2], 30], [w[1], w[2], 60], [w[1], w[2], 90], [w[0], w[1], 0], [w[0], w[1], 30], [w[0], w[1], 60]];
+  return Promise.all(calls.map(function (k) { return art("/discover", { from: k[0], to: k[1], sort: "hype", offset: k[2] }).then(function (j) { return j.results || []; }).catch(function () { return null; }); })).then(function (rs) {
+    if (rs.every(function (r) { return r === null; })) throw new Error("discover failed");
+    var seen = {}, list = [];
+    rs.forEach(function (r) { (r || []).forEach(function (x) { if (!seen[x.id]) { seen[x.id] = 1; list.push({ id: x.id, name: x.name, released: x.released || "", steam: x.steam ? String(x.steam) : "" }); } }); });
+    newsGames = list; try { localStorage.setItem("hb-newsgames", JSON.stringify({ at: Date.now(), list: list })); } catch (e) {} return list;
+  });
+}
+function newsInWin() {
+  var w = newsWin(), seen = {}, out = [];
+  games.forEach(function (g) { if (g.released && g.released >= w[0] && g.released <= w[2]) { var k = g.igdbId ? "i" + g.igdbId : g.id; seen[k] = 1; out.push({ key: k, name: g.name, aliases: g.aliases || [], steam: g.steamId ? String(g.steamId) : "", gid: g.id, igdb: g.igdbId }); } });
+  (newsGames || []).forEach(function (x) { if (!seen["i" + x.id]) { seen["i" + x.id] = 1; out.push({ key: "i" + x.id, name: x.name, aliases: [], steam: x.steam, igdb: x.id }); } });
+  return out;
+}
 function newsMatch(items) {
-  var mine = myNewsGames().map(function (g) {
+  var mine = newsInWin().map(function (g) {
     var names = [g.name].concat(g.aliases || []).map(function (n) { return newsWords(n.replace(/\s*[:\-–(].*$/, "").length >= 4 ? n : n); }).filter(function (n) { return n.trim().length >= 4; });
     var full = newsWords(g.name); if (names.indexOf(full) < 0 && full.trim().length >= 4) names.push(full);
     var short = newsWords(g.name.split(/\s*[:–]\s*/)[0]); if (short.trim().length >= 5 && names.indexOf(short) < 0) names.push(short);
+    names = names.filter(function (n) { var t = n.trim(); return t.length >= 6 || t.indexOf(" ") > 0; });
     return { g: g, names: names };
   });
   items.forEach(function (n) {
     var hay = newsWords(n.title + " " + n.summary); n.games = [];
-    mine.forEach(function (m) { if ((n.steam && m.g.steamId && String(m.g.steamId) === n.steam) || m.names.some(function (w) { return hay.indexOf(w) >= 0; })) n.games.push(m.g.id); });
+    var raw = " " + n.title + " " + n.summary + " ";
+    /* one-word names ("Control", "Hades") must appear capitalised, so "take control of your PC" doesn't count */
+    var hit = function (w) { if (hay.indexOf(w) < 0) return false; var t = w.trim(); if (t.indexOf(" ") > 0) return true;
+      return new RegExp("[^A-Za-z0-9]" + t.charAt(0).toUpperCase() + t.slice(1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^A-Za-z0-9]").test(raw) || new RegExp("[^A-Za-z0-9]" + t.toUpperCase() + "[^A-Za-z0-9]").test(raw); };
+    mine.forEach(function (m) { if ((n.steam && m.g.steam && m.g.steam === n.steam) || m.names.some(hit)) n.games.push(m.g); });
   });
   return items;
 }
@@ -3608,25 +3633,29 @@ function renderNews() {
     var cached = null; try { cached = JSON.parse(localStorage.getItem("hb-news") || "null"); } catch (e) {}
     if (cached && Date.now() - cached.at < 15 * 6e4) newsData = cached;
   }
+  if (!newsGames) {
+    el.innerHTML = '<p class="muted dload">Loading news…</p>';
+    if (newsGBusy) return; newsGBusy = true;
+    newsGamesLoad().then(function () { newsGBusy = false; if (view === "discover" && dsc.tab === "news") renderNews(); })
+      .catch(function () { newsGBusy = false; el.innerHTML = '<div class="empty"><span>Couldn\'t load the news right now.</span><button class="btn sm" id="nRetry">Try again</button></div>'; });
+    return;
+  }
   if (!newsData) {
     el.innerHTML = '<p class="muted dload">Loading news…</p>';
     if (newsBusy) return; newsBusy = true;
-    var steam = myNewsGames().map(function (g) { return g.steamId; }).filter(Boolean).slice(0, 25).join(",");
+    var steam = newsInWin().map(function (g) { return g.steam; }).filter(Boolean).slice(0, 25).join(",");
     art("/news", { steam: steam }).then(function (j) { newsBusy = false; newsData = { at: Date.now(), results: j.results || [] }; try { localStorage.setItem("hb-news", JSON.stringify(newsData)); } catch (e) {} if (view === "discover" && dsc.tab === "news") renderNews(); })
       .catch(function (e) { newsBusy = false; el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with News in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load the news right now.") + '</span><button class="btn sm" id="nRetry">Try again</button></div>'; });
     return;
   }
-  var items = newsMatch(newsData.results.slice()), mineIds = {};
-  items.forEach(function (n) { n.games.forEach(function (id) { mineIds[id] = (mineIds[id] || 0) + 1; }); });
-  var gl = Object.keys(mineIds).map(gameById).filter(Boolean).sort(function (a, b) { return mineIds[b.id] - mineIds[a.id]; });
-  var show = items.filter(function (n) { return dsc.news === "all" || (dsc.game ? n.games.indexOf(dsc.game) >= 0 : n.games.length); });
-  var h = '<div class="sortbar" role="group" aria-label="Which news"><div class="segs"><button data-nf="mine" aria-pressed="' + (dsc.news === "mine") + '">Your games</button><button data-nf="all" aria-pressed="' + (dsc.news === "all") + '">All headlines</button></div></div>';
-  if (gl.length) h += '<div class="chips nchips" role="group" aria-label="Your games in the news">' + gl.map(function (g) { return '<button data-ng="' + esc(g.id) + '" aria-pressed="' + (dsc.game === g.id) + '">' + esc(g.name) + '<span class="n">' + mineIds[g.id] + "</span></button>"; }).join("") + "</div>";
-  if (!show.length) h += '<div class="empty"><span>' + (dsc.news === "mine" ? "No news about your Wishlist or Playing games right now. Check All headlines." : "No headlines right now.") + "</span></div>";
+  var items = newsMatch(newsData.results.slice());
+  var show = items.filter(function (n) { return n.games.length; });
+  var h = '<p class="muted nnote">News about games coming out soon or released in the last 3 months.</p>';
+  if (!show.length) h += '<div class="empty"><span>No news about upcoming or new releases right now.</span></div>';
   else {
     /* magazine layout: the newest story with a picture leads, the rest are tidy rows grouped by day */
     var lead = show.find(function (n) { return n.img; }), rest = show.filter(function (n) { return n !== lead; }).slice(0, 60);
-    var tags = function (n) { return n.games.map(function (id) { var g = gameById(id); return g ? '<i class="ngame">' + esc(g.name) + "</i>" : ""; }).join(""); };
+    var tags = function (n) { return n.games.slice(0, 3).map(function (g) { return '<i class="ngame">' + esc(g.name) + "</i>"; }).join(""); };
     var meta = function (n) { return '<span class="nmeta">' + (n.official ? '<i class="noff">Official</i>' : "") + "<span>" + esc(n.source) + "</span><span>" + esc(agoTxt(n.date)) + "</span></span>"; };
     if (lead) h += '<a class="nlead" href="' + esc(lead.url) + '" target="_blank" rel="noopener"><span class="nlimg"><img src="' + esc(lead.img) + '" alt="" referrerpolicy="no-referrer"></span>' +
       '<span class="nltxt">' + (lead.games.length ? '<span class="ntags">' + tags(lead) + "</span>" : "") + "<b>" + esc(lead.title) + "</b>" + (lead.summary ? '<span class="nsum">' + esc(lead.summary) + "</span>" : "") + meta(lead) + "</span></a>";
