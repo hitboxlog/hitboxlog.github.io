@@ -289,12 +289,14 @@ div.item:hover { background: transparent; }
 .gban { -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent); mask-image: linear-gradient(180deg, #000 35%, transparent); }
 /* Info side: a muted wash in the poster's colours behind the whole page (same trick as the Games tab glow) */
 #gBody { position: relative; isolation: isolate; }
-.gamb { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .5s;
-  -webkit-mask-image: linear-gradient(180deg, #000, rgba(0,0,0,.6) 40%, rgba(0,0,0,.45)); mask-image: linear-gradient(180deg, #000, rgba(0,0,0,.6) 40%, rgba(0,0,0,.45)); }
-.gamb img { position: absolute; left: -10%; top: -5%; width: 30%; height: 27.5%; object-fit: cover; filter: blur(16px) saturate(1.35); transform: scale(4); transform-origin: 0 0; }
-#gBody.show-info .gamb.on { opacity: .4; }
-:root[data-theme="dark"] #gBody.show-info .gamb.on { opacity: .3; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #gBody.show-info .gamb.on { opacity: .3; } }
+.gamb { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .5s; border-radius: inherit;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, rgba(0,0,0,.8) 500px, rgba(0,0,0,.55) 1100px); mask-image: linear-gradient(180deg, #000 0, rgba(0,0,0,.8) 500px, rgba(0,0,0,.55) 1100px); }
+/* exactly the Games tab glow: a small, blurred copy of the poster blown up 4x, so its colours melt into one gradient (fixed height, so long pages don't stretch it) */
+.gamb img { position: absolute; left: -15%; top: -70px; width: 32.5%; height: 300px; object-fit: cover; filter: blur(17px) saturate(1.5); transform: scale(4); transform-origin: 0 0; }
+.gamb.on { opacity: .42; }
+:root[data-theme="dark"] .gamb.on { opacity: .34; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gamb.on { opacity: .34; } }
+#dgBody { isolation: isolate; }
 .gban + .ghero { position: relative; z-index: 1; }
 .gban .gclose { position: absolute; top: 12px; right: 12px; z-index: 2; margin: 0; background: rgba(12,8,16,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 50%; width: 36px; height: 36px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
 @media (max-width: 600px) { .gban { border-radius: 17px 17px 0 0; height: 150px; margin-bottom: -76px; } }
@@ -527,7 +529,7 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 @media (max-width: 600px) { .sheet.dgsheet .dgban { border-radius: 17px 17px 0 0; } }
 .dgtop [data-close] { margin-left: auto; }
 .dgban { height: 210px; background: var(--ban, none) center / cover, linear-gradient(135deg, var(--acc), var(--playing)); position: relative; }
-.dgban::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--card)); }
+.dgban { -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent); mask-image: linear-gradient(180deg, #000 40%, transparent); }
 .dghero { display: flex; gap: 14px; align-items: flex-end; padding: 0 18px; margin-top: -84px; position: relative; }
 .dgpost { width: 104px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.35); flex: none; }
 .dghtxt { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-bottom: 4px; }
@@ -2282,6 +2284,7 @@ function gInfoPaint(g) {
   art("/game", { id: g.igdbId }).then(function (o) { dgCache[g.igdbId] = o; gBanSet(g, o); if ($("gInfo") && openGameId === g.id) dgPaint(o, $("gInfo"), true); })
     .catch(function (e) { if ($("gInfo")) $("gInfo").innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Game info needs the poster service update. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load the game info right now.") + "</span></div>"; });
 }
+function washHTML(cover) { return cover ? '<div class="gamb" aria-hidden="true"><img src="' + esc(thumb(cover)) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' : ""; }
 function gBanSet(g, o) { var b = $("gBody").querySelector(".gban"); if (!b || openGameId !== g.id || !o || !o.banner || b.classList.contains("on")) return; var im = new Image(); im.onload = function () { b.style.setProperty("--ban", "url('" + o.banner.replace(/'/g, "%27") + "')"); b.classList.add("on"); }; im.src = o.banner; }
 function gBanLoad(g) { art("/game", { id: g.igdbId }).then(function (o) { dgCache[g.igdbId] = o; gBanSet(g, o); }).catch(function () {}); }
 function gTabSet(tb) {
@@ -2328,7 +2331,7 @@ function renderGame(id) {
       return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + "</small>" + (x.note ? '<span class="snote">' + esc(x.note) + "</span>" : "") + '</span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
     }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
     '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
-  body.insertAdjacentHTML("beforeend", '<div id="gInfo" class="ginfo"></div>' + (g.cover ? '<div class="gamb" aria-hidden="true"><img src="' + esc(thumb(g.cover)) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' : ""));
+  body.insertAdjacentHTML("beforeend", '<div id="gInfo" class="ginfo"></div>' + washHTML(g.cover));
   body.classList.toggle("show-info", gTab === "info" && !!g.igdbId); if (gTab === "info" && g.igdbId) gInfoPaint(g); else if (g.igdbId && !gbo) gBanLoad(g);
   body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
   $("gLog").addEventListener("click", function () { openLog(id); });
@@ -3720,6 +3723,7 @@ function dgPaint(o, root, embedded) {
   if (o.steam && !seen.Steam) links.unshift({ u: "https://store.steampowered.com/app/" + o.steam, n: "Steam" });
   if (links.length) h += sec("Links", '<div class="dglinks">' + links.map(function (l) { return '<a class="btn sm" href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.n) + " ↗</a>"; }).join("") + "</div>");
   h += '<div class="dgshot" hidden><img alt="Screenshot"><button class="ib dgsp" data-sh="-1" aria-label="Previous">‹</button><button class="ib dgsn" data-sh="1" aria-label="Next">›</button></div>';
+  if (!embedded) h += washHTML(mine && mine.cover || o.cover);
   root.innerHTML = h; dgNews(o, root);
   if (dgWantSim && !embedded) { dgWantSim = false; var sim = root.querySelector(".dgsim"); if (sim) setTimeout(function () { sim.parentElement.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120); }
 }
