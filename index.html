@@ -541,7 +541,7 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dname { all: unset; cursor: pointer; font: 600 17px/1.2 var(--f); }
 @media (max-width: 600px) { .dgban { height: 170px; } .dghero { margin-top: -70px; } .dgpost { width: 92px; } .dghtxt h2 { font-size: 21px; } }
 .dq { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin-bottom: 14px; }
-.dq svg { width: 18px; height: 18px; color: var(--muted); flex: none; } .dq input { flex: 1; border: 0; background: none; font: 16px var(--f); color: var(--ink); padding: 11px 0; outline: none; min-width: 0; }
+.dq svg { width: 18px; height: 18px; color: var(--muted); flex: none; } .dq input, .dq input:focus { flex: 1; border: 0 !important; box-shadow: none !important; border-radius: 0; background: none !important; font: 16px var(--f); color: var(--ink); padding: 11px 0; outline: none; min-width: 0; }
 .dsec { margin-bottom: 16px; } .dsec h3 { font: 400 13px var(--display); letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
 .dalerts { display: grid; gap: 8px; }
 .dalert { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px; border: 1px solid var(--line); border-left: 4px solid var(--wishlist); border-radius: 0 10px 10px 0; background: var(--card); color: var(--ink); cursor: pointer; }
@@ -3357,7 +3357,7 @@ function wishAlerts() {
 function alertsHTML() {
   var al = wishAlerts(); if (!al.length) return "";
   return '<section class="dsec"><h3>Your Wishlist</h3><div class="dalerts">' + al.map(function (a) {
-    return '<button class="dalert ' + a.c + (a.seen ? "" : " new") + '" data-dopen="' + esc(a.g.igdbId || "") + '" data-game2="' + esc(a.g.id) + '"><img src="' + esc(thumb(a.g.cover || "")) + '" alt=""><span><b>' + esc(a.g.name) + "</b><small>" + esc(a.t) + "</small></span></button>";
+    return '<button class="dalert ' + a.c + (a.seen ? "" : " new") + '" data-dopen="' + esc(a.g.igdbId || "") + '" data-game2="' + esc(a.g.id) + '">' + (a.g.cover ? '<img src="' + esc(thumb(a.g.cover)) + '" alt="">' : "") + "<span><b>" + esc(a.g.name) + "</b><small>" + esc(a.t) + "</small></span></button>";
   }).join("") + "</div></section>";
 }
 function alertDot() {
