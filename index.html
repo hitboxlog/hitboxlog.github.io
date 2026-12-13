@@ -580,7 +580,11 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .tile { container-type: inline-size; }
 .tile .grip { left: 6px; top: calc(150cqw - 36px); cursor: grab; touch-action: none; }
 .tile .grip:active { cursor: grabbing; }
-.tile.drag { z-index: 10; opacity: .92; }
+.tile.drag { z-index: 10; opacity: .95; transition: none !important; }
+/* while dragging: names and labels don't change, nothing hovers or tilts, the page doesn't select text */
+.dragging { -webkit-user-select: none; user-select: none; }
+.dragging .tile .art, .dragging .tile .art::before { transition: none !important; }
+.dragging .tile:not(.drag) .art { transform: none !important; } .dragging .tile .tmore { pointer-events: none; }
 .tile.drag .art { box-shadow: 0 16px 30px rgba(0,0,0,.3); }
 .tile .art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--card2); border: 1px solid var(--line); box-shadow: var(--shadow); font: 30px var(--display); color: #f4ead3; }
 
@@ -1116,7 +1120,12 @@ function srcsetOf(url) {
   if (/\/library_600x900(_2x)?\.jpg/.test(u)) return u.replace(/library_600x900(_2x)?\.jpg/, "library_600x900.jpg") + " 600w, " + u.replace(/library_600x900(_2x)?\.jpg/, "library_600x900_2x.jpg") + " 1200w";
   return "";
 }
-function imgAttrs(url) { var ss = srcsetOf(url); return 'src="' + esc(thumb(url)) + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="auto, 220px"' : "") + ' alt="" loading="lazy" decoding="async"'; }
+/* a poster that already has a smooth copy is drawn with it straight away, so redrawing a list (after a drag, a sync…) doesn't flash */
+var crispLast = {};
+function imgAttrs(url) {
+  var cl = crispLast[thumb(url)];
+  if (cl) return 'src="' + esc(cl.u) + '" data-orig="' + esc(cl.orig) + '" data-nat="' + cl.nat + '" data-nh="' + cl.nh + '" data-crisp="' + esc(cl.key) + '" alt="" decoding="async"';
+  var ss = srcsetOf(url); return 'src="' + esc(thumb(url)) + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="auto, 220px"' : "") + ' alt="" loading="lazy" decoding="async"'; }
 function imgHTML(g) { return "<img " + imgAttrs(g.cover) + posStyle(g) + ">"; }
 function coverHTML(g, cls, link) {
   var a = link && g && g.id ? ' data-game="' + esc(g.id) + '" role="button" tabindex="0" aria-label="' + esc(g.name) + ' details"' : "";
@@ -1134,6 +1143,7 @@ var crispCache = {}, crispBusy = {};
 function crispen(img) {
   if (!artUrl || !img.isConnected) return;
   var orig = img.dataset.orig || img.currentSrc || img.src; if (!orig || /^(blob|data):/.test(orig)) return;
+  var thumb0 = img.dataset.t0 || (img.dataset.t0 = img.getAttribute("src"));
   /* the real width of the file (with srcset the browser reports a scaled width, so ask a fresh copy from the cache) */
   if (!img.dataset.nat) { var pr = new Image(); pr.onload = function () { img.dataset.nat = pr.naturalWidth; img.dataset.nh = pr.naturalHeight; img.dataset.orig = orig; crispen(img); }; pr.src = orig; return; }
   var nat = Number(img.dataset.nat), nh = Number(img.dataset.nh) || nat * 1.5, box = img.getBoundingClientRect(); if (!nat || !box.width) return;
@@ -1144,7 +1154,7 @@ function crispen(img) {
   if (nat < target * 1.6) { if (img.dataset.crisp) { delete img.dataset.crisp; img.src = orig; } return; }
   var key = orig + "|" + target; if (img.dataset.crisp === key) return;
   /* a fresh element, so the browser forgets the srcset scaling of the old one */
-  function use(u) { if (!img.isConnected) return; var n = img.cloneNode(false); n.removeAttribute("srcset"); n.removeAttribute("sizes"); n.removeAttribute("loading"); n.dataset.crisp = key; n.src = u; img.replaceWith(n); img = n; }
+  function use(u) { var rec = { u: u, orig: orig, nat: nat, nh: nh, key: key, target: target }; [thumb0, orig].forEach(function (k) { if (!crispLast[k] || crispLast[k].target <= target) crispLast[k] = rec; }); if (!img.isConnected) return; var n = img.cloneNode(false); n.removeAttribute("srcset"); n.removeAttribute("sizes"); n.removeAttribute("loading"); n.dataset.crisp = key; n.src = u; img.replaceWith(n); img = n; }
   if (crispCache[key]) return use(crispCache[key]);
   if (crispOff) return;
   if (!crispBusy[key] && crispN >= 2) { crispQ.push(img); return; }
@@ -1710,21 +1720,36 @@ function saveBacklogOrder(ids) {
   host.addEventListener("pointerdown", function (e) {
     var grip = e.target.closest("#blList .grip"); if (!grip) return; list = $("blList");
     var t = grip.closest(".tile"); e.preventDefault(); grip.setPointerCapture(e.pointerId);
-    drag = { t: t, x0: e.clientX, y0: e.clientY, moved: false }; t.classList.add("drag");
+    drag = { t: t, x0: e.clientX, y0: e.clientY, moved: false, last: null }; t.classList.add("drag"); list.classList.add("dragging");
   });
+  /* the other posters glide to their new places (FLIP) instead of jumping */
+  function glide(kids, before) {
+    kids.forEach(function (k, n) { var a = k.getBoundingClientRect(), dx = before[n].left - a.left, dy = before[n].top - a.top; if (!dx && !dy) return;
+      k.style.transition = "none"; k.style.transform = "translate(" + dx + "px," + dy + "px)"; });
+    requestAnimationFrame(function () { kids.forEach(function (k) { if (!k.style.transform) return; k.style.transition = "transform .2s ease"; k.style.transform = ""; }); });
+  }
   host.addEventListener("pointermove", function (e) {
     if (!drag) return; var t = drag.t;
     if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
     t.style.transform = "translate(" + (e.clientX - drag.x0) + "px," + (e.clientY - drag.y0) + "px)";
-    var over = tileAt(e.clientX, e.clientY, t); if (!over) return;
+    var over = tileAt(e.clientX, e.clientY, t);
+    if (!over) { drag.last = null; return; }
+    /* only swap once the finger is well inside another poster, and not again with the same one until you leave it (stops the flicker back and forth) */
+    var r = over.getBoundingClientRect();
+    if (over === drag.last || e.clientX < r.left + r.width * .25 || e.clientX > r.right - r.width * .25 || e.clientY < r.top + r.height * .2 || e.clientY > r.bottom - r.height * .2) return;
+    drag.last = over;
     var kids = Array.prototype.slice.call(list.children), i = kids.indexOf(t), j = kids.indexOf(over);
+    var others = kids.filter(function (k) { return k !== t; }), was = others.map(function (k) { return k.getBoundingClientRect(); });
     var before = t.getBoundingClientRect();
     list.insertBefore(t, j < i ? over : over.nextSibling);
     var after = t.getBoundingClientRect(); drag.x0 += after.left - before.left; drag.y0 += after.top - before.top;
     t.style.transform = "translate(" + (e.clientX - drag.x0) + "px," + (e.clientY - drag.y0) + "px)";
+    glide(others, was);
   });
   function end() {
-    if (!drag) return; var t = drag.t, moved = drag.moved; drag = null; t.classList.remove("drag"); t.style.transform = "";
+    if (!drag) return; var t = drag.t, moved = drag.moved; drag = null; t.classList.remove("drag"); list.classList.remove("dragging");
+    /* the poster settles into its slot */
+    t.style.transition = "transform .18s ease"; t.style.transform = ""; setTimeout(function () { t.style.transition = ""; }, 200);
     if (moved) saveBacklogOrder(Array.prototype.map.call(list.children, function (x) { return x.dataset.id; }));
   }
   host.addEventListener("pointerup", end); host.addEventListener("pointercancel", end);
