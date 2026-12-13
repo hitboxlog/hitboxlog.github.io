@@ -1877,7 +1877,7 @@ function shelfSub(f, g, k) {
     return [rl, k === "added" && g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : k === "time" && gs(g.id).mins ? fmtMins(gs(g.id).mins) : ""].filter(Boolean).join(" · ");
   }
   if (k === "time") bits.push(gs(g.id).mins ? fmtMins(gs(g.id).mins) : "No time logged");
-  else if (k === "rel") { var p = f === "finished" ? (g.finishedAt ? "Finished " + monYr(g.finishedAt) : "") : f === "dropped" ? (g.finishedAt ? "Dropped " + monYr(g.finishedAt) : "") : f === "wishlist" || f === "backlog" ? (g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : "") : (gs(g.id).last ? relDay(gs(g.id).last) : ""); if (p) bits.push(p); }
+  else if (k === "rel") { bits.push(g.released || g.year ? relTxt(g) : "Release date unknown"); var p = f === "finished" ? (g.finishedAt ? "Finished " + monYr(g.finishedAt) : "") : f === "dropped" ? (g.finishedAt ? "Dropped " + monYr(g.finishedAt) : "") : f === "wishlist" || f === "backlog" ? (g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : "") : (gs(g.id).last ? relDay(gs(g.id).last) : ""); if (p) bits.push(p); }
   else if (k === "last") bits.push(gs(g.id).last ? relDay(gs(g.id).last) : g.finishedAt ? (g.status === "dropped" ? "Dropped " : "Finished ") + monYr(g.finishedAt) : g.startedAt ? "Started " + monYr(g.startedAt) : gs(g.id).mins ? fmtMins(gs(g.id).mins) + " played, no dates" : "Not played yet");
   else if (k === "start") bits.push(g.startedAt ? "Started " + monYr(g.startedAt) : "");
   else if (k === "fin") bits.push(g.finishedAt ? "Finished " + monYr(g.finishedAt) : "");
