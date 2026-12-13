@@ -286,7 +286,15 @@ div.item:hover { background: transparent; }
 .gban { height: 170px; margin: -18px -18px -84px; position: relative; border-radius: 13px 13px 0 0; background: linear-gradient(135deg, var(--acc), var(--playing)); overflow: hidden; }
 .gban::before { content: ""; position: absolute; inset: 0; background: var(--ban, none) center / cover; opacity: 0; transition: opacity .35s; }
 .gban.on::before { opacity: 1; }
-.gban::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, var(--card)); }
+.gban { -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent); mask-image: linear-gradient(180deg, #000 35%, transparent); }
+/* Info side: a muted wash in the poster's colours behind the whole page (same trick as the Games tab glow) */
+#gBody { position: relative; isolation: isolate; }
+.gamb { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .5s;
+  -webkit-mask-image: linear-gradient(180deg, #000, rgba(0,0,0,.6) 40%, rgba(0,0,0,.45)); mask-image: linear-gradient(180deg, #000, rgba(0,0,0,.6) 40%, rgba(0,0,0,.45)); }
+.gamb img { position: absolute; left: -10%; top: -5%; width: 30%; height: 27.5%; object-fit: cover; filter: blur(16px) saturate(1.35); transform: scale(4); transform-origin: 0 0; }
+#gBody.show-info .gamb.on { opacity: .4; }
+:root[data-theme="dark"] #gBody.show-info .gamb.on { opacity: .3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #gBody.show-info .gamb.on { opacity: .3; } }
 .gban + .ghero { position: relative; z-index: 1; }
 .gban .gclose { position: absolute; top: 12px; right: 12px; z-index: 2; margin: 0; background: rgba(12,8,16,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.22); color: #fff; border-radius: 50%; width: 36px; height: 36px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
 @media (max-width: 600px) { .gban { border-radius: 17px 17px 0 0; height: 150px; margin-bottom: -76px; } }
@@ -571,7 +579,7 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 /* Mine | Info in your game's sheet */
 .gtabs { margin: 0; }
 #gBody .ginfo { display: none; } #gBody.show-info .ginfo { display: block; }
-#gBody.show-info > :not(.shead):not(.ghero):not(.gtabs):not(.ginfo):not(.gban) { display: none !important; }
+#gBody.show-info > :not(.shead):not(.ghero):not(.gtabs):not(.ginfo):not(.gban):not(.gamb) { display: none !important; }
 .ginfo .dgpills, .ginfo .dgsec { padding-left: 0; padding-right: 0; } .ginfo .dgpills { padding-top: 0; }
 .ginfo .dgvids, .ginfo .dgshots, .ginfo .dgsim { margin: 0 -18px; padding: 0 18px 4px; }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
@@ -2319,7 +2327,7 @@ function renderGame(id) {
       return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + "</small>" + (x.note ? '<span class="snote">' + esc(x.note) + "</span>" : "") + '</span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
     }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
     '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
-  body.insertAdjacentHTML("beforeend", '<div id="gInfo" class="ginfo"></div>');
+  body.insertAdjacentHTML("beforeend", '<div id="gInfo" class="ginfo"></div>' + (g.cover ? '<div class="gamb" aria-hidden="true"><img src="' + esc(thumb(g.cover)) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' : ""));
   body.classList.toggle("show-info", gTab === "info" && !!g.igdbId); if (gTab === "info" && g.igdbId) gInfoPaint(g); else if (g.igdbId && !gbo) gBanLoad(g);
   body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
   $("gLog").addEventListener("click", function () { openLog(id); });
