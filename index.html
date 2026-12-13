@@ -273,9 +273,9 @@ div.item:hover { background: transparent; }
 }
 /* phones: posters follow the phone's tilt (--gx / --gy from the motion sensor), a touch overrides it */
 @media (hover: none) {
-  html.gyro .tile .art, html.gyro .cv.lg { transform: perspective(520px) rotateY(calc(var(--mx, var(--gx, 0)) * 9deg)) rotateX(calc(var(--my, var(--gy, 0)) * -9deg)) scale(var(--lift, 1));
+  html.gyro .tile .art.tv, html.gyro .cv.lg.tv { transform: perspective(520px) rotateY(calc(var(--mx, var(--gx, 0)) * 9deg)) rotateX(calc(var(--my, var(--gy, 0)) * -9deg)) scale(var(--lift, 1));
     box-shadow: calc(3px + var(--mx, var(--gx, 0)) * -4px) calc(3px + var(--my, var(--gy, 0)) * -4px) 0 var(--edge), 0 8px 18px rgba(43,31,18,.18); }
-  html.gyro .tile .art::before, html.gyro .cv.lg::before { background: linear-gradient(calc(115deg + var(--mx, var(--gx, 0)) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
+  html.gyro .tile .art.tv::before, html.gyro .cv.lg.tv::before { background: linear-gradient(calc(115deg + var(--mx, var(--gx, 0)) * 40deg), transparent 25%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.1) 56%, transparent 70%); }
 }
 /* names under a poster are drawn beneath it, and each board keeps its redraw to itself, so hovering never softens text elsewhere */
 .tile .art { z-index: 1; } .tilebtn > b, .tilebtn > small { position: relative; z-index: 0; }
@@ -412,7 +412,7 @@ textarea { font: inherit; font-size: 15px; color: var(--ink); background: var(--
 main { position: relative; isolation: isolate; }
 #amb { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .6s;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.75) 35%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.75) 35%, transparent 85%); }
-#amb img { position: absolute; left: -15%; top: -20%; width: 130%; height: 80%; object-fit: cover; filter: blur(70px) saturate(1.5); }
+#amb img { position: absolute; left: -15%; top: -20%; width: 32.5%; height: 20%; object-fit: cover; filter: blur(17px) saturate(1.5); transform: scale(4); transform-origin: 0 0; will-change: transform; }
 #amb.on { opacity: .42; }
 :root[data-theme="dark"] #amb.on { opacity: .34; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #amb.on { opacity: .34; } }
@@ -560,6 +560,7 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 #gBody.show-info > :not(.shead):not(.ghero):not(.gtabs):not(.ginfo) { display: none !important; }
 .ginfo .dgpills, .ginfo .dgsec { padding-left: 0; padding-right: 0; } .ginfo .dgpills { padding-top: 0; }
 .ginfo .dgvids, .ginfo .dgshots, .ginfo .dgsim { margin: 0 -18px; padding: 0 18px 4px; }
+#libList .wsec, #stBody .wsec { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 .sortbar { margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .sortbar > span { flex: 0 0 auto; }
 .sortbar .segs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
@@ -1140,14 +1141,19 @@ function crispen(img) {
   /* a fresh element, so the browser forgets the srcset scaling of the old one */
   function use(u) { if (!img.isConnected) return; var n = img.cloneNode(false); n.removeAttribute("srcset"); n.removeAttribute("sizes"); n.removeAttribute("loading"); n.dataset.crisp = key; n.src = u; img.replaceWith(n); img = n; }
   if (crispCache[key]) return use(crispCache[key]);
+  if (crispOff) return;
+  if (!crispBusy[key] && crispN >= 2) { crispQ.push(img); return; }
+  if (!crispBusy[key]) crispN++;
   (crispBusy[key] = crispBusy[key] || loadImg(artUrl + "/img?u=" + encodeURIComponent(orig)).then(function (im) {
-    if (!im) return null;
+    if (!im) { crispFails++; if (crispFails >= 3) crispOff = true; return null; }
     var cw = im.naturalWidth, ch = im.naturalHeight, src = im;
     while (cw / 2 >= target) { var c1 = document.createElement("canvas"); c1.width = Math.round(cw / 2); c1.height = Math.round(ch / 2); var x1 = c1.getContext("2d"); x1.imageSmoothingQuality = "high"; x1.drawImage(src, 0, 0, c1.width, c1.height); src = c1; cw = c1.width; ch = c1.height; }
     var cv = document.createElement("canvas"); cv.width = target; cv.height = Math.round(ch * target / cw); var cx = cv.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(src, 0, 0, cv.width, cv.height);
     return new Promise(function (res) { try { cv.toBlob(function (b) { res(b ? (crispCache[key] = URL.createObjectURL(b)) : null); }, "image/jpeg", .9); } catch (e) { res(null); } });
-  })).then(function (u) { if (u) use(u); });
+  })).then(function (u) { if (u) use(u); crispDone(); }, crispDone);
 }
+var crispQ = [], crispN = 0, crispOff = false, crispFails = 0;
+function crispDone() { crispN = Math.max(0, crispN - 1); var nx = crispQ.shift(); if (nx) (window.requestIdleCallback || setTimeout)(function () { crispen(nx); }); }
 document.addEventListener("load", function (e) { var im = e.target; if (im.tagName === "IMG" && im.closest(".art, .cv, .cs") && !/^(blob|data):/.test(im.src)) crispen(im); }, true);
 var crispT = null;
 window.addEventListener("resize", function () { clearTimeout(crispT); crispT = setTimeout(function () { document.querySelectorAll(".art img[data-orig], .cv img[data-orig], .cs img[data-orig]").forEach(crispen); }, 250); });
@@ -3239,19 +3245,27 @@ var tilt = (function () {
     if (base == null) base = e.beta; else base += (e.beta - base) * .01; /* "level" slowly follows how you hold the phone */
     tx = clamp((e.gamma || 0) / 22); ty = clamp((e.beta - base) / 22); if (!raf) raf = requestAnimationFrame(frame);
   }
+  /* only posters on screen take part (marked .tv by an IntersectionObserver) */
+  var vis = new Set(), io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { vis.add(e.target); e.target.classList.add("tv"); } else { vis.delete(e.target); e.target.classList.remove("tv"); } });
+    if (mode === "scroll") onScroll();
+  }, { rootMargin: "60px 0px" }) : null;
+  var watched = new WeakSet(), wT = 0;
+  function watch() { clearTimeout(wT); wT = setTimeout(function () { document.querySelectorAll(".tile .art, .cv.lg").forEach(function (el) { if (!watched.has(el)) { watched.add(el); if (io) io.observe(el); else el.classList.add("tv"); } }); vis.forEach(function (el) { if (!el.isConnected) vis.delete(el); }); }, 120); }
   /* scroll mode: each poster leans by where it sits on the screen, so the shine sweeps as you scroll */
   function onScroll() { if (!raf) raf = requestAnimationFrame(paintScroll); }
   function paintScroll() {
     raf = 0; var vh = window.innerHeight || 1;
-    document.querySelectorAll(".tile .art, .cv.lg").forEach(function (el) {
-      var r = el.getBoundingClientRect(); if (r.bottom < -50 || r.top > vh + 50) return;
+    vis.forEach(function (el) {
+      var r = el.getBoundingClientRect();
       el.style.setProperty("--gy", clamp(((r.top + r.height / 2) - vh / 2) / (vh / 2) * .7).toFixed(3));
       el.style.setProperty("--gx", clamp(((r.left + r.width / 2) / (window.innerWidth || 1) - .5) * .6).toFixed(3));
     });
   }
   function start() {
     if (mode) return; root.classList.add("gyro");
-    if (iosAsk) { mode = "scroll"; window.addEventListener("scroll", onScroll, { passive: true }); document.addEventListener("scroll", onScroll, { passive: true, capture: true }); onScroll(); new MutationObserver(onScroll).observe(document.body, { childList: true, subtree: true }); }
+    new MutationObserver(watch).observe(document.body, { childList: true, subtree: true }); watch();
+    if (iosAsk) { mode = "scroll"; window.addEventListener("scroll", onScroll, { passive: true }); document.addEventListener("scroll", onScroll, { passive: true, capture: true }); onScroll(); }
     else { mode = "motion"; window.addEventListener("deviceorientation", onMove, { passive: true }); }
   }
   function stop() {
