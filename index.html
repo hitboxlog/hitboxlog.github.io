@@ -3243,15 +3243,19 @@ var tilt = (function () {
   var iosAsk = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var base = null, gx = 0, gy = 0, tx = 0, ty = 0;
   function clamp(v) { return Math.max(-1, Math.min(1, v)); }
-  function frame() { raf = 0; gx += (tx - gx) * .25; gy += (ty - gy) * .25; root.style.setProperty("--gx", gx.toFixed(3)); root.style.setProperty("--gy", gy.toFixed(3)); if (Math.abs(tx - gx) > .003 || Math.abs(ty - gy) > .003) raf = requestAnimationFrame(frame); }
+  /* motion: the angle goes only onto the posters on screen (setting it on the whole page made the phone restyle everything 60 times a second) */
+  function setG(el) { el.style.setProperty("--gx", gx.toFixed(3)); el.style.setProperty("--gy", gy.toFixed(3)); }
+  function frame() { raf = 0; gx += (tx - gx) * .25; gy += (ty - gy) * .25; vis.forEach(setG); if (Math.abs(tx - gx) > .003 || Math.abs(ty - gy) > .003) raf = requestAnimationFrame(frame); }
   function onMove(e) {
     if (e.beta == null) return;
     if (base == null) base = e.beta; else base += (e.beta - base) * .01; /* "level" slowly follows how you hold the phone */
-    tx = clamp((e.gamma || 0) / 22); ty = clamp((e.beta - base) / 22); if (!raf) raf = requestAnimationFrame(frame);
+    var nx = clamp((e.gamma || 0) / 22), ny = clamp((e.beta - base) / 22);
+    if (Math.abs(nx - tx) < .012 && Math.abs(ny - ty) < .012) return; /* ignore the tiny shake of a phone held still */
+    tx = nx; ty = ny; if (!raf) raf = requestAnimationFrame(frame);
   }
   /* only posters on screen take part (marked .tv by an IntersectionObserver) */
   var vis = new Set(), io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { vis.add(e.target); e.target.classList.add("tv"); } else { vis.delete(e.target); e.target.classList.remove("tv"); } });
+    es.forEach(function (e) { if (e.isIntersecting) { vis.add(e.target); e.target.classList.add("tv"); if (mode === "motion") setG(e.target); } else { vis.delete(e.target); e.target.classList.remove("tv"); } });
     if (mode === "scroll") onScroll();
   }, { rootMargin: "60px 0px" }) : null;
   var watched = new WeakSet(), wT = 0;
