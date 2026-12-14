@@ -586,6 +586,12 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .ttbt { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .ttbt span:first-child { font-weight: 600; }
 .ttbbar { height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
 .ttbbar i { display: block; height: 100%; border-radius: inherit; background: var(--playing); }
+.ttbbar.ttbm { position: relative; overflow: visible; height: 8px; } .ttbm i { position: absolute; left: 0; top: 0; }
+.ttbtk { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.ttbtk.past { background: var(--card); }
+.ttblbs { position: relative; height: 34px; font-size: 12px; line-height: 1.25; color: var(--muted); }
+.ttblb { position: absolute; top: 2px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.ttblb.r { transform: translateX(-100%); text-align: right; } .ttblb.l { transform: none; text-align: left; } .ttblb.past { color: var(--ink); }
 .ttbq { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 12px; }
 .ttbq b { font: 400 26px/1.1 var(--display); color: var(--backlog, var(--ink)); } .ttbq .muted { font-size: 14px; }
 .ttbchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .ttbchips:empty { display: none; }
@@ -1805,8 +1811,20 @@ function ttbGameHTML(g) {
   if (g.status === "finished") return '<div class="ttb"><div class="ttbt"><span>You took ' + (mine ? ttbH(mine) : "—") + '</span><span class="muted">' + [t.h ? "story only " + ttbH(t.h) : "", t.n ? "usual " + ttbH(t.n) : "", t.c ? "100% " + ttbH(t.c) : ""].filter(Boolean).join(" · ") + "</span></div></div>";
   if (g.status === "infinite") return "";
   if (!mine) return '<div class="ttb"><div class="ttbt"><span>About ' + ttbH(avg) + ' to beat</span><span class="muted">' + [t.h && t.h < avg ? "story only: " + ttbH(t.h) : "", more.slice(3)].filter(Boolean).join(" · ") + "</span></div></div>";
-  var pc = Math.round(mine / avg * 100);
-  return '<div class="ttb"><div class="ttbt"><span>' + ttbH(mine) + " of ~" + ttbH(avg) + '</span><span class="muted">' + (pc >= 100 ? "past the usual length" : pc + "%") + more + '</span></div><div class="ttbbar"><i style="width:' + Math.min(100, pc) + '%"></i></div></div>';
+  /* one bar with your hours and a tick for each goal: story only, usual, 100% */
+  var marks = [["Story", t.h], ["Usual", t.n], ["100%", t.c]].filter(function (m) { return m[1] > 0; }), max = Math.max(mine, marks.reduce(function (x, m) { return Math.max(x, m[1]); }, 0));
+  var nextM = marks.filter(function (m) { return m[1] > mine; }), left = nextM.length ? (nextM.some(function (m) { return m[0] === "Usual"; }) ? ["Usual", t.n] : nextM[0]) : null;
+  var lastX = -99, ticks = "", labs = "";
+  marks.forEach(function (m, i) {
+    var x = m[1] / max * 100, edge = x > 88 ? "r" : x < 10 ? "l" : "";
+    ticks += '<span class="ttbtk' + (mine >= m[1] ? " past" : "") + '" style="left:' + x.toFixed(1) + '%"></span>';
+    /* labels that would touch: Story makes way for Usual */
+    if (m[0] === "Story" && marks[i + 1] && marks[i + 1][0] === "Usual" && (marks[i + 1][1] - m[1]) / max * 100 < 14) return;
+    if (x - lastX < 14 && i < marks.length - 1) return;
+    labs += '<span class="ttblb ' + edge + (mine >= m[1] ? " past" : "") + '" style="left:' + x.toFixed(1) + '%">' + m[0] + "<br>" + ttbH(m[1]).replace(" h", "") + "</span>"; lastX = x;
+  });
+  return '<div class="ttb"><div class="ttbt"><span>' + ttbH(mine) + ' played</span><span class="muted">' + (left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
+    '<div class="ttbbar ttbm"><i style="width:' + (mine / max * 100).toFixed(1) + '%"></i>' + ticks + '</div><div class="ttblbs">' + labs + "</div></div>";
 }
 /* the whole Up next queue: hours left and how long that is at your pace */
 function ttbQueueHTML(bl) {
