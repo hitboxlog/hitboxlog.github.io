@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2026.12.13.1";
+const WORKER_VERSION = "2026.12.14.1";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -20,6 +20,7 @@ const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //                              games by release date and filters (Discover tab)
 //   /game?id=113112             everything for one game's page: art, screenshots, trailers, similar games, release dates, links
 //   /news?steam=1145360,292030  gaming headlines (IGN, GameSpot, PC Gamer, Eurogamer) plus official Steam news for your games
+//   /ttb?ids=113112,228525     time to beat (hours: rushed, normal, everything) for up to 500 games
 //   /img?u=<poster url>         a poster passed through with CORS (share picture, smooth posters)
 
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
@@ -113,12 +114,21 @@ const GFIELDS = "fields name,summary,storyline,first_release_date,cover.image_id
   "involved_companies.company.name,involved_companies.developer,involved_companies.publisher," +
   "release_dates.date,release_dates.human,release_dates.platform.abbreviation,release_dates.platform.name," +
   "websites.url,websites.category,websites.type,external_games.category,external_games.external_game_source,external_games.uid,version_parent;";
+/* time to beat from IGDB (players' reports), in hours rounded to the half hour */
+async function ttb(env, ids) {
+  const rows = await igdb(env, "game_time_to_beats", "fields game_id,hastily,normally,completely,count; where game_id = (" + ids.join(",") + "); limit 500;");
+  const h = v => (v > 0 ? Math.round(v / 1800) / 2 : 0), out = {};
+  rows.forEach(r => { if (r.game_id && (r.normally || r.hastily || r.completely)) out[r.game_id] = { h: h(r.hastily), n: h(r.normally), c: h(r.completely), count: r.count || 0 }; });
+  return out;
+}
 async function gamePage(url, env) {
   const id = url.searchParams.get("id");
   if (!/^\d+$/.test(id || "")) throw Object.assign(new Error("Missing id"), { status: 400 });
-  const g = (await igdb(env, "games", GFIELDS + " where id = " + id + "; limit 1;"))[0];
+  const [rows, tt] = await Promise.all([igdb(env, "games", GFIELDS + " where id = " + id + "; limit 1;"), ttb(env, [id]).catch(() => ({}))]);
+  const g = rows[0];
   if (!g) throw Object.assign(new Error("Game not found"), { status: 404 });
   const o = dshape(g);
+  o.ttb = tt[id] || null;
   o.summary = String(g.summary || ""); o.storyline = String(g.storyline || "").slice(0, 1500);
   o.banner = img(((g.artworks || [])[0] || (g.screenshots || [])[0] || {}).image_id, "1080p");
   o.screenshots = (g.screenshots || []).slice(0, 12).map(s => ({ thumb: img(s.image_id, "screenshot_med"), full: img(s.image_id, "1080p") }));
@@ -236,6 +246,11 @@ async function handle(url, env) {
     }
     out.grids = grids.filter(x => !x.nsfw && !x.humor).slice(0, 24).map(x => ({ url: x.url, thumb: x.thumb || x.url, style: x.style || "" }));
     return out;
+  }
+  if (p === "/ttb") {
+    const ids = (url.searchParams.get("ids") || "").split(",").filter(x => /^\d+$/.test(x)).slice(0, 500);
+    if (!ids.length) return { times: {} };
+    return { times: await ttb(env, ids) };
   }
   if (p === "/discover") return discover(url, env);
   if (p === "/news") return news(url);
