@@ -1810,7 +1810,7 @@ function ttbGameHTML(g) {
   var t = ttbOf(g); if (!t) return ""; var avg = ttbMain(t), mine = gs(g.id).mins / 60, more = t.c && t.c > avg ? " · 100%: " + ttbH(t.c) : "";
   if (g.status === "finished") return '<div class="ttb"><div class="ttbt"><span>You took ' + (mine ? ttbH(mine) : "—") + '</span><span class="muted">' + [t.h ? "story only " + ttbH(t.h) : "", t.n ? "usual " + ttbH(t.n) : "", t.c ? "100% " + ttbH(t.c) : ""].filter(Boolean).join(" · ") + "</span></div></div>";
   if (g.status === "infinite") return "";
-  if (!mine) return '<div class="ttb"><div class="ttbt"><span>About ' + ttbH(avg) + ' to beat</span><span class="muted">' + [t.h && t.h < avg ? "story only: " + ttbH(t.h) : "", more.slice(3)].filter(Boolean).join(" · ") + "</span></div></div>";
+  /* not started yet: the same bar, empty, with the goals marked */
   /* one bar with your hours and a tick for each goal: story only, usual, 100% */
   var marks = [["Story", t.h], ["Usual", t.n], ["100%", t.c]].filter(function (m) { return m[1] > 0; }), max = Math.max(mine, marks.reduce(function (x, m) { return Math.max(x, m[1]); }, 0));
   var nextM = marks.filter(function (m) { return m[1] > mine; }), left = nextM.length ? (nextM.some(function (m) { return m[0] === "Usual"; }) ? ["Usual", t.n] : nextM[0]) : null;
@@ -1823,7 +1823,7 @@ function ttbGameHTML(g) {
     if (x - lastX < 14 && i < marks.length - 1) return;
     labs += '<span class="ttblb ' + edge + (mine >= m[1] ? " past" : "") + '" style="left:' + x.toFixed(1) + '%">' + m[0] + "<br>" + ttbH(m[1]).replace(" h", "") + "</span>"; lastX = x;
   });
-  return '<div class="ttb"><div class="ttbt"><span>' + ttbH(mine) + ' played</span><span class="muted">' + (left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
+  return '<div class="ttb"><div class="ttbt"><span>' + (mine ? ttbH(mine) + " played" : "Not started") + '</span><span class="muted">' + (!mine ? "about " + ttbH(avg) + " to beat" : left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
     '<div class="ttbbar ttbm"><i style="width:' + (mine / max * 100).toFixed(1) + '%"></i>' + ticks + '</div><div class="ttblbs">' + labs + "</div></div>";
 }
 /* the whole Up next queue: hours left and how long that is at your pace */
