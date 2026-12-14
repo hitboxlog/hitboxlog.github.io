@@ -1810,9 +1810,11 @@ function ttbGameHTML(g) {
   var t = ttbOf(g); if (!t) return ""; var avg = ttbMain(t), mine = gs(g.id).mins / 60, more = t.c && t.c > avg ? " · 100%: " + ttbH(t.c) : "";
   if (g.status === "finished") return '<div class="ttb"><div class="ttbt"><span>You took ' + (mine ? ttbH(mine) : "—") + '</span><span class="muted">' + [t.h ? "story only " + ttbH(t.h) : "", t.n ? "usual " + ttbH(t.n) : "", t.c ? "100% " + ttbH(t.c) : ""].filter(Boolean).join(" · ") + "</span></div></div>";
   if (g.status === "infinite") return "";
-  /* not started yet: the same bar, empty, with the goals marked */
-  /* one bar with your hours and a tick for each goal: story only, usual, 100% */
-  var marks = [["Story", t.h], ["Usual", t.n], ["100%", t.c]].filter(function (m) { return m[1] > 0; }), max = Math.max(mine, marks.reduce(function (x, m) { return Math.max(x, m[1]); }, 0));
+  return ttbBarHTML(t, mine);
+}
+/* one bar with your hours and a tick for each goal: story only, usual, 100% (empty when you haven't started) */
+function ttbBarHTML(t, mine) {
+  var avg = ttbMain(t), marks = [["Story", t.h], ["Usual", t.n], ["100%", t.c]].filter(function (m) { return m[1] > 0; }), max = Math.max(mine, marks.reduce(function (x, m) { return Math.max(x, m[1]); }, 0));
   var nextM = marks.filter(function (m) { return m[1] > mine; }), left = nextM.length ? (nextM.some(function (m) { return m[0] === "Usual"; }) ? ["Usual", t.n] : nextM[0]) : null;
   var lastX = -99, ticks = "", labs = "";
   marks.forEach(function (m, i) {
@@ -3940,11 +3942,12 @@ function dgPaint(o, root, embedded) {
   var h = embedded ? "" : dgHead() + '<div class="dgban"' + (o.banner ? ' style="--ban:url(\'' + esc(o.banner) + '\')"' : "") + '></div>' +
     '<div class="dghero"><img class="dgpost" src="' + esc(o.cover) + '" alt=""><div class="dghtxt"><h2 id="dgTitle">' + esc(o.name) + '</h2><span class="dwhen">' + esc(dscWhen(o.released)) + "</span>" +
     '<span class="dmeta">' + esc(o.platforms || "") + "</span></div></div>";
-  h += '<div class="dgpills">' + (o.genres || []).concat(o.themes || []).slice(0, 6).map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("") + (o.rating ? '<i class="drate">Rated ' + o.rating + "</i>" : "") + (o.hype ? '<i class="dhype">' + o.hype + " waiting</i>" : "") + (o.ttb && ttbMain(o.ttb) ? '<i class="dttb">~' + ttbH(ttbMain(o.ttb)) + " to beat</i>" : "") + "</div>";
+  h += '<div class="dgpills">' + (o.genres || []).concat(o.themes || []).slice(0, 6).map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("") + (o.rating ? '<i class="drate">Rated ' + o.rating + "</i>" : "") + (o.hype ? '<i class="dhype">' + o.hype + " waiting</i>" : "") + "" + "</div>";
   /* 2: add, or open it if it's already yours */
   if (!embedded) h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · Open</button>" :
     '<div class="dadd dgadd"><button class="btn pri" data-dgadd="wishlist">+ Wishlist</button><button class="btn" data-dgadd="backlog">Up next</button><button class="btn" data-dgadd="playing">Playing</button></div>';
   /* 3: about */
+  if (o.ttb && ttbMain(o.ttb)) { var tmine = mine && mine.status !== "finished" ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine)); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */
   if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {
