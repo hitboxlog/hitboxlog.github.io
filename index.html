@@ -519,6 +519,12 @@ main { position: relative; isolation: isolate; }
 .noff { font-style: normal; color: var(--started); font-weight: 600; }
 @media (hover: hover) { .nitem:hover b, .nlead:hover b { color: var(--acc); } }
 .nfoot { font-size: 13px; margin-top: 14px; }
+.nchips { display: flex; gap: 6px; overflow-x: auto; margin: -4px 0 12px; padding-bottom: 2px; scrollbar-width: none; } .nchips::-webkit-scrollbar { display: none; }
+.nchips button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 5px 12px; font: 14px var(--f); white-space: nowrap; cursor: pointer; }
+.nchips button small { color: var(--muted); margin-left: 2px; } .nchips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); } .nchips button[aria-pressed="true"] small { color: inherit; opacity: .7; }
+.nfound { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px; margin-bottom: 14px; cursor: pointer; color: var(--ink); }
+.nfound img { width: 46px; aspect-ratio: 2/3; object-fit: cover; border-radius: 5px; flex: none; }
+.nfound span { display: flex; flex-direction: column; min-width: 0; } .nfound small { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); } .nfound b { font: 600 19px/1.2 var(--f); } .nfound em { font-style: normal; font-size: 13px; color: var(--acc); }
 @media (max-width: 520px) { .dsel { grid-template-columns: 1fr 1fr; } .dgrid { grid-template-columns: 1fr; } .nitem img { width: 84px; height: 58px; } .nltxt b { font-size: 18px; } }
 
 
@@ -624,6 +630,9 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgring text { font: 600 15px var(--f); fill: var(--ink); }
 .dgflame { width: 30px; height: 30px; flex: none; fill: var(--paused); margin: 0 4px; }
 .dgtags { font: 500 12.5px/1.4 var(--f); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.dgadd .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
+.dgmorest { display: contents; } .dgmorest summary { list-style: none; cursor: pointer; } .dgmorest summary::-webkit-details-marker { display: none; }
+.dgmorest[open] summary { display: none; } .dgmorest > div { display: contents; }
 .dgpills { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
 .dgpills i { font-style: normal; font-size: 13px; padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .dgpills .dttb { background: color-mix(in srgb, var(--started) 20%, transparent); }
@@ -937,7 +946,7 @@ button.stat b { padding-right: 10px; }
     <div id="dSearch" hidden></div>
     <div id="dBrowse"></div>
   </div>
-  <div id="dscNews" hidden></div>
+  <div id="dscNewsW" hidden><label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nQ" type="search" placeholder="Search news, or any game" autocomplete="off" enterkeyhint="search"></label><div id="nChips" class="nchips"></div><div id="dscNews"></div></div>
 </section>
 
 <section id="view-settings" class="view" hidden>
@@ -2694,7 +2703,7 @@ var srMode = { kind: "add" }, srAs = "", srPend = null, srT = null, srSeq = 0, s
 function openSearch(mode, q) {
   $("srFoot").innerHTML = artUrl ? 'Data from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a> and <a href="https://www.steamgriddb.com" target="_blank" rel="noopener">SteamGridDB</a>' : 'Data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>';
   srMode = mode; $("srTitle").textContent = mode.kind === "link" ? "Find the cover" : "Add a game";
-  $("srAs").hidden = $("srAsQ").hidden = mode.kind === "link"; srAs = ""; srPend = null; $("srAs").classList.remove("ask"); $("srAs").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+  $("srAs").hidden = $("srAsQ").hidden = mode.kind === "link" || !!artUrl; /* with the game database, the status is chosen on the game's page */ srAs = ""; srPend = null; $("srAs").classList.remove("ask"); $("srAs").querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
   $("srQ").value = q || ""; $("srResults").innerHTML = ""; $("srMsg").textContent = "";
   if (!$("dlgSearch").open) $("dlgSearch").showModal();
   $("srQ").focus(); if (q) doSearch();
@@ -2704,7 +2713,7 @@ $("srAs").addEventListener("click", function (e) { var b = e.target.closest("[da
   if (srPend) { var x = srPend; srPend = null; srAdd(x); } });
 /* every new game needs a place: if you pick a game before saying what it's for, Hitbox asks and adds it as soon as you choose */
 function srAdd(x) {
-  if (!srAs) { srPend = x; $("srMsg").textContent = "What is " + x.name + " for? Choose above."; $("srAs").classList.add("ask"); $("srAs").scrollIntoView({ block: "nearest" }); return; }
+  if (!srAs) { srPend = x; $("srAs").hidden = $("srAsQ").hidden = false; $("srMsg").textContent = "What is " + x.name + " for? Choose above."; $("srAs").classList.add("ask"); $("srAs").scrollIntoView({ block: "nearest" }); return; }
   /* already in your games: open it instead of adding a second copy */
   /* the same game in the database, or the same name and year; a remake or new game with the same name (BioShock 2007 vs 2028) is a different game */
   function yr(o) { return o.year ? String(o.year) : o.released ? String(o.released).slice(0, 4) : ""; }
@@ -2766,6 +2775,8 @@ $("srResults").addEventListener("click", function (e) {
   }
   var dup = (x.rawgId || x.igdbId) && games.find(function (g) { return sameGame(g, x); });
   if (dup) { $("dlgSearch").close(); openGame(dup.id); return; }
+  /* a database match opens its game page first (trailers, time to beat, rating); you add it from there */
+  if (x.igdbId && artUrl) { dgFromAdd = true; dgOpen(x.igdbId, false); return; }
   srAdd(x);
 });
 function addGame(x, status) {
@@ -3749,7 +3760,7 @@ function mineOf(x) { var y = String(x.year || ""); return games.find(function (g
 function renderDiscover() {
   setTimeout(alertsSeen, 1500); /* seeing the Wishlist alerts clears the dot */
   document.querySelectorAll("#dscTabs [data-dt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dt === dsc.tab)); });
-  $("dscFind").hidden = dsc.tab !== "find"; $("dscNews").hidden = dsc.tab !== "news";
+  $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news";
   if (dsc.tab === "find") renderFind(); else renderNews();
 }
 function renderFind() {
@@ -3920,8 +3931,9 @@ function newsInWin() {
   (newsGames || []).forEach(function (x) { if (!seen["i" + x.id]) { seen["i" + x.id] = 1; out.push({ key: "i" + x.id, name: x.name, aliases: [], steam: x.steam, igdb: x.id }); } });
   return out;
 }
-function newsMatch(items) {
-  var mine = newsInWin().map(function (g) {
+function newsMatch(items, list, field) {
+  field = field || "games";
+  var mine = (list || newsInWin()).map(function (g) {
     var names = [g.name].concat(g.aliases || []).map(function (n) { return newsWords(n.replace(/\s*[:\-–(].*$/, "").length >= 4 ? n : n); }).filter(function (n) { return n.trim().length >= 4; });
     var full = newsWords(g.name); if (names.indexOf(full) < 0 && full.trim().length >= 4) names.push(full);
     var short = newsWords(g.name.split(/\s*[:–]\s*/)[0]); if (short.trim().length >= 5 && names.indexOf(short) < 0) names.push(short);
@@ -3929,16 +3941,53 @@ function newsMatch(items) {
     return { g: g, names: names };
   });
   items.forEach(function (n) {
-    var hay = newsWords(n.title + " " + n.summary); n.games = [];
-    var raw = " " + n.title + " " + n.summary + " ";
+    var hay = newsWords(n.title + " " + n.summary); if (field === "games") n.games = [];
+    var raw = " " + n.title + " " + n.summary + " "; if (field !== "games") { n[field] = []; }
     /* one-word names ("Control", "Hades") must appear capitalised, so "take control of your PC" doesn't count */
     var hit = function (w) { if (hay.indexOf(w) < 0) return false; var t = w.trim(); if (t.indexOf(" ") > 0) return true;
       return new RegExp("[^A-Za-z0-9]" + t.charAt(0).toUpperCase() + t.slice(1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^A-Za-z0-9]").test(raw) || new RegExp("[^A-Za-z0-9]" + t.toUpperCase() + "[^A-Za-z0-9]").test(raw); };
-    mine.forEach(function (m) { if ((n.steam && m.g.steam && m.g.steam === n.steam) || m.names.some(hit)) n.games.push(m.g); });
+    mine.forEach(function (m) { if ((n.steam && m.g.steam && m.g.steam === n.steam) || m.names.some(hit)) n[field].push(m.g); });
   });
   return items;
 }
 function agoTxt(t) { var m = Math.round((Date.now() - t) / 6e4); if (m < 60) return Math.max(1, m) + " min ago"; var h = Math.round(m / 60); if (h < 24) return h + "h ago"; var d = Math.round(h / 24); return d === 1 ? "yesterday" : d < 7 ? d + " days ago" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+var newsQ = "", newsChip = "all", newsExtra = null, newsFBusy = false, newsFT = 0, newsFSeq = 0;
+/* magazine layout: the newest story with a picture leads, the rest are tidy rows grouped by day */
+function newsListHTML(show) {
+  var h = "", lead = show.find(function (n) { return n.img; }), rest = show.filter(function (n) { return n !== lead; }).slice(0, 60);
+  var tags = function (n) { var seen = {}, t = (n.games || []).concat(n.mine || []).filter(function (g) { var k = normName(g.name); if (seen[k]) return false; seen[k] = 1; return true; }); return t.slice(0, 3).map(function (g) { return '<i class="ngame">' + esc(g.name) + "</i>"; }).join(""); };
+  var meta = function (n) { return '<span class="nmeta">' + (n.official ? '<i class="noff">Official</i>' : "") + "<span>" + esc(n.source) + "</span><span>" + esc(agoTxt(n.date)) + "</span></span>"; };
+  if (lead) h += '<a class="nlead" href="' + esc(lead.url) + '" target="_blank" rel="noopener"><span class="nlimg"><img src="' + esc(lead.img) + '" alt="" referrerpolicy="no-referrer"></span>' +
+    '<span class="nltxt">' + (tags(lead) ? '<span class="ntags">' + tags(lead) + "</span>" : "") + "<b>" + esc(lead.title) + "</b>" + (lead.summary ? '<span class="nsum">' + esc(lead.summary) + "</span>" : "") + meta(lead) + "</span></a>";
+  var dayOf = function (t) { var d = Math.floor((parseYmd(todayKey()) - parseYmd(ymd(new Date(t)))) / 864e5); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? "This week" : d < 31 ? "Earlier" : "Older"; }, last = "";
+  return h + '<div class="nlist">' + rest.map(function (n) {
+    var day = dayOf(n.date), head = day !== last ? '<h3 class="nday">' + day + "</h3>" : ""; last = day;
+    return head + '<a class="nitem" href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="ntxt">' + (tags(n) ? '<span class="ntags">' + tags(n) + "</span>" : "") + "<b>" + esc(n.title) + "</b>" + meta(n) + "</span>" +
+      (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>";
+  }).join("") + "</div>";
+}
+/* find the game behind a search (or a chip) and fetch its official Steam news */
+function newsFind(key, q, g0) {
+  var seq = ++newsFSeq; newsFBusy = true;
+  var getG = g0 ? Promise.resolve(g0) : art("/search", { q: q }).then(function (r) { var x = (r.results || [])[0]; return x ? { id: x.id, name: x.name, cover: x.cover, steam: x.steam ? String(x.steam) : "" } : null; });
+  getG.then(function (g) {
+    if (!g || !g.steam) return { g: g, items: [] };
+    return art("/news", { steam: g.steam }).then(function (j) { return { g: g, items: (j.results || []).filter(function (n) { return n.official && String(n.steam) === g.steam; }) }; });
+  }).then(function (r) { if (seq !== newsFSeq) return; newsFBusy = false; newsExtra = { key: key, g: r.g, items: r.items }; if (view === "discover" && dsc.tab === "news") renderNews(); })
+    .catch(function () { if (seq !== newsFSeq) return; newsFBusy = false; if (view === "discover" && dsc.tab === "news") renderNews(); });
+}
+$("nQ").addEventListener("input", function () {
+  newsQ = $("nQ").value.trim(); clearTimeout(newsFT); newsFSeq++; newsFBusy = false;
+  if (newsQ.length >= 3 && artUrl) { newsFBusy = true; var k = "q:" + newsQ, q = newsQ; newsFT = setTimeout(function () { newsFind(k, q); }, 600); }
+  if (newsData && newsGames) renderNews();
+});
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-nchip]");
+  if (b) { newsChip = b.dataset.nchip; newsQ = ""; $("nQ").value = ""; newsFSeq++; newsFBusy = false;
+    var g = gameById(newsChip); if (g && artUrl) { var gl = { id: g.igdbId, name: g.name, cover: g.cover, steam: g.steamId ? String(g.steamId) : "" }; newsExtra = { key: "c:" + g.id, g: gl, items: [] }; if (gl.steam) newsFind("c:" + g.id, "", gl); }
+    renderNews(); return; }
+  var f = e.target.closest && e.target.closest("[data-ngame]"); if (f) { dgOpen(f.dataset.ngame); return; }
+});
 function renderNews() {
   var el = $("dscNews");
   if (!newsData) {
@@ -3961,29 +4010,42 @@ function renderNews() {
     return;
   }
   var items = newsMatch(newsData.results.slice());
-  var show = items.filter(function (n) { return n.games.length; });
-  var h = '<p class="muted nnote">News about games coming out soon or released in the last 3 months.</p>';
-  if (!show.length) h += '<div class="empty"><span>No news about upcoming or new releases right now.</span></div>';
-  else {
-    /* magazine layout: the newest story with a picture leads, the rest are tidy rows grouped by day */
-    var lead = show.find(function (n) { return n.img; }), rest = show.filter(function (n) { return n !== lead; }).slice(0, 60);
-    var tags = function (n) { return n.games.slice(0, 3).map(function (g) { return '<i class="ngame">' + esc(g.name) + "</i>"; }).join(""); };
-    var meta = function (n) { return '<span class="nmeta">' + (n.official ? '<i class="noff">Official</i>' : "") + "<span>" + esc(n.source) + "</span><span>" + esc(agoTxt(n.date)) + "</span></span>"; };
-    if (lead) h += '<a class="nlead" href="' + esc(lead.url) + '" target="_blank" rel="noopener"><span class="nlimg"><img src="' + esc(lead.img) + '" alt="" referrerpolicy="no-referrer"></span>' +
-      '<span class="nltxt">' + (lead.games.length ? '<span class="ntags">' + tags(lead) + "</span>" : "") + "<b>" + esc(lead.title) + "</b>" + (lead.summary ? '<span class="nsum">' + esc(lead.summary) + "</span>" : "") + meta(lead) + "</span></a>";
-    var dayOf = function (t) { var d = Math.floor((parseYmd(todayKey()) - parseYmd(ymd(new Date(t)))) / 864e5); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? "This week" : "Earlier"; }, last = "";
-    h += '<div class="nlist">' + rest.map(function (n) {
-      var day = dayOf(n.date), head = day !== last ? '<h3 class="nday">' + day + "</h3>" : ""; last = day;
-      return head + '<a class="nitem" href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="ntxt">' + (n.games.length ? '<span class="ntags">' + tags(n) + "</span>" : "") + "<b>" + esc(n.title) + "</b>" + meta(n) + "</span>" +
-        (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "</a>";
-    }).join("") + "</div>";
+  /* your own games (any of them, not only new releases) for the chips and "My games" */
+  var lib = games.map(function (g) { return { key: g.id, name: g.name, aliases: g.aliases || [], steam: g.steamId ? String(g.steamId) : "", gid: g.id }; });
+  newsMatch(items, lib, "mine");
+  var cnt = {}; items.forEach(function (n) { n.mine.forEach(function (g) { cnt[g.gid] = (cnt[g.gid] || 0) + 1; }); });
+  var chipG = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).map(gameById).filter(Boolean);
+  games.filter(function (g) { return g.status === "playing"; }).forEach(function (g) { if (chipG.indexOf(g) < 0) chipG.push(g); });
+  chipG = chipG.slice(0, 10);
+  if (newsChip !== "all" && newsChip !== "mine" && !gameById(newsChip)) newsChip = "all";
+  var nc = function (v, label) { return '<button data-nchip="' + esc(v) + '" aria-pressed="' + (!newsQ && newsChip === v) + '">' + label + "</button>"; };
+  $("nChips").innerHTML = nc("all", "All") + (Object.keys(cnt).length ? nc("mine", "My games") : "") + chipG.map(function (g) { return nc(g.id, esc(g.name) + (cnt[g.id] ? " <small>" + cnt[g.id] + "</small>" : "")); }).join("");
+  var h = "", show;
+  var ex = newsExtra && newsExtra.key === (newsQ ? "q:" + newsQ : "c:" + newsChip) ? newsExtra : null;
+  if (newsQ || (newsChip !== "all" && newsChip !== "mine")) {
+    /* a search, or one of your games: stories that mention it, plus its official Steam news */
+    var words = newsWords(newsQ).trim().split(" ").filter(Boolean), cg = newsChip !== "all" && newsChip !== "mine" && !newsQ ? gameById(newsChip) : null, gname = ex && ex.g ? newsWords(ex.g.name) : "";
+    show = items.filter(function (n) { var hay = newsWords(n.title + " " + n.summary);
+      if (cg) return n.mine.some(function (g) { return g.gid === cg.id; });
+      return words.every(function (w) { return hay.indexOf(" " + w) >= 0; }) || (gname.trim().length >= 4 && hay.indexOf(gname) >= 0); });
+    if (ex) { var urls = {}; show.forEach(function (n) { urls[n.url] = 1; }); ex.items.forEach(function (n) { if (!urls[n.url]) { urls[n.url] = 1; show.push(n); } }); }
+    show.sort(function (a, b) { return b.date - a.date; });
+    var gg = ex && ex.g;
+    if (gg && (cg || gg.id)) h += '<button class="nfound" ' + (cg ? 'data-game="' + esc(cg.id) + '"' : 'data-ngame="' + esc(gg.id) + '"') + ">" + (gg.cover ? '<img src="' + esc(gg.cover) + '" alt="">' : "") + "<span><small>" + (cg ? "News about your game" : "News for") + "</small><b>" + esc(gg.name) + "</b><em>" + (cg ? "Open it ›" : "Open the game page ›") + "</em></span></button>";
+    else if (newsQ && newsFBusy) h += '<p class="muted nnote">Looking for the game…</p>';
+    if (!show.length) h += '<div class="empty"><span>' + (newsFBusy ? "Searching…" : "No recent stories about " + esc(newsQ || (cg && cg.name) || "this") + ". News covers about the last two weeks, plus official Steam news.") + "</span></div>";
+    else h += newsListHTML(show);
+  } else {
+    show = newsChip === "mine" ? items.filter(function (n) { return n.mine.length; }) : items.filter(function (n) { return n.games.length; });
+    h += '<p class="muted nnote">' + (newsChip === "mine" ? "Stories that mention any of your games." : "News about games coming out soon or released in the last 3 months.") + "</p>";
+    h += show.length ? newsListHTML(show) : '<div class="empty"><span>No news about upcoming or new releases right now.</span></div>';
   }
   h += '<p class="muted nfoot">From IGN, GameSpot, PC Gamer, Eurogamer and official Steam news · updated ' + esc(agoTxt(newsData.at)) + "</p>";
   el.innerHTML = h;
 }
 
 /* ---------- A game's page in Discover: art, about, screenshots, trailer, news, similar games, links, release dates ---------- */
-var dgStack = [], dgCache = {}, dgCur = null, dgWantSim = false;
+var dgStack = [], dgCache = {}, dgCur = null, dgWantSim = false, dgFromAdd = false;
 function linkKind(u) {
   var h = ""; try { h = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
   if (/steampowered|steamcommunity/.test(h)) return [1, "Steam"]; if (/playstation\.com/.test(h)) return [2, "PlayStation Store"];
@@ -4003,6 +4065,13 @@ function dgOpen(id, push) {
   });
 }
 function dgHead() { return '<div class="dgtop">' + (dgStack.length ? '<button class="ib" id="dgBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>' : "") + '<button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'; }
+/* add buttons: games not out yet go to Wishlist or Up next; released games can go anywhere */
+function dgAddHTML(o) {
+  var soon = o.released ? o.released > todayKey() : o.year && String(o.year) > String(new Date().getFullYear());
+  var b = function (st, pri) { return '<button class="btn' + (pri ? " pri" : "") + '" data-dgadd="' + st + '">' + (pri ? "+ " : "") + ST_NAME[st] + "</button>"; };
+  if (soon) return '<div class="dadd dgadd">' + b("wishlist", 1) + b("backlog") + "</div>";
+  return '<div class="dadd dgadd">' + b("playing", 1) + b("backlog") + b("finished") + b("wishlist") + '<details class="dgmorest"><summary class="btn">More</summary><div>' + b("paused") + b("infinite") + b("dropped") + "</div></details></div>";
+}
 /* the score as a ring and the hype as a flame, with the genres in small capitals under them */
 function dgStatsHTML(o) {
   var tiles = "";
@@ -4028,7 +4097,7 @@ function dgPaint(o, root, embedded) {
   h += dgStatsHTML(o);
   /* 2: add, or open it if it's already yours */
   if (!embedded) h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · Open</button>" :
-    '<div class="dadd dgadd"><button class="btn pri" data-dgadd="wishlist">+ Wishlist</button><button class="btn" data-dgadd="backlog">Up next</button><button class="btn" data-dgadd="playing">Playing</button></div>';
+    dgAddHTML(o);
   /* 3: about */
   if (o.ttb && ttbMain(o.ttb)) { var tmine = mine && mine.status !== "finished" ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine)); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
@@ -4071,7 +4140,15 @@ document.addEventListener("click", function (e) {
   if ((b = e.target.closest("#gInfo [data-dgsim]"))) { dgOpen(b.dataset.dgsim, false); return; }
   if ((b = e.target.closest("#dlgDG [data-dgsim]"))) { dgOpen(b.dataset.dgsim, true); return; }
   if ((b = e.target.closest("#dgBack"))) { var id = dgStack.pop(); if (id && dgCache[id]) { dgPaint(dgCache[id]); $("dlgDG").scrollTop = 0; } return; }
-  if ((b = e.target.closest("#dlgDG [data-dgadd]")) && dgCur) { var o = dgCur, st = b.dataset.dgadd, ng = addGame({ name: o.name, igdbId: o.id, cover: o.cover, year: o.year, released: o.released, steamId: o.steam || undefined }, st); toast("Added " + ng.name + " to " + ST_NAME[st]); dgPaint(o); if (view === "discover") paintFind(); return; }
+  if ((b = e.target.closest("#dlgDG [data-dgadd]")) && dgCur) {
+    var o = dgCur, st = b.dataset.dgadd, ng = addGame({ name: o.name, igdbId: o.id, cover: o.cover, year: o.year, released: o.released, steamId: o.steam || undefined }, st);
+    if (view === "discover") paintFind();
+    /* came from the + button: done, back to where you were */
+    if (dgFromAdd) { dgFromAdd = false; $("dlgDG").close(); if ($("dlgSearch").open) $("dlgSearch").close(); }
+    else dgPaint(o);
+    /* a game added as Finished is often one you beat long ago, so ask when */
+    if (st === "finished") { var c = Object.assign({}, ng); delete c.finishedAt; put("games", c); askEnd(ng.id, "finished", "none"); return; }
+    toast("Added " + ng.name + " to " + ST_NAME[st]); return; }
   if ((b = e.target.closest("#dlgDG [data-game]"))) { $("dlgDG").close(); openGame(b.dataset.game); return; }
   if ((b = e.target.closest("#dlgDG [data-yt], #gInfo [data-yt]"))) { b.outerHTML = '<div class="dgvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
   /* screenshot viewer, in whichever page it was opened from */
@@ -4082,7 +4159,7 @@ document.addEventListener("click", function (e) {
     b.hidden = true; return;
   }
 });
-$("dlgDG").addEventListener("close", function () { dgStack = []; var f = $("dgBody").querySelector("iframe"); if (f) f.remove(); });
+$("dlgDG").addEventListener("close", function () { dgStack = []; dgFromAdd = false; var f = $("dgBody").querySelector("iframe"); if (f) f.remove(); });
 
 /* ---------- Start ---------- */
 (function start() {
