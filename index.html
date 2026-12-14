@@ -1801,10 +1801,10 @@ function ttbLoad() {
 }
 /* your hours against how long it usually takes */
 function ttbGameHTML(g) {
-  var t = ttbOf(g); if (!t) return ""; var avg = ttbMain(t), mine = gs(g.id).mins / 60, more = t.c && t.c > avg ? " · everything: " + ttbH(t.c) : "";
+  var t = ttbOf(g); if (!t) return ""; var avg = ttbMain(t), mine = gs(g.id).mins / 60, more = t.c && t.c > avg ? " · 100%: " + ttbH(t.c) : "";
   if (g.status === "finished") return '<div class="ttb"><div class="ttbt"><span>You took ' + (mine ? ttbH(mine) : "—") + '</span><span class="muted">most people: ' + ttbH(avg) + "</span></div></div>";
   if (g.status === "infinite") return "";
-  if (!mine) return '<div class="ttb"><div class="ttbt"><span>About ' + ttbH(avg) + ' to beat</span><span class="muted">' + (t.h && t.h < avg ? "rushed: " + ttbH(t.h) : "") + more + "</span></div></div>";
+  if (!mine) return '<div class="ttb"><div class="ttbt"><span>About ' + ttbH(avg) + ' to beat</span><span class="muted">' + [t.h && t.h < avg ? "story only: " + ttbH(t.h) : "", more.slice(3)].filter(Boolean).join(" · ") + "</span></div></div>";
   var pc = Math.round(mine / avg * 100);
   return '<div class="ttb"><div class="ttbt"><span>' + ttbH(mine) + " of ~" + ttbH(avg) + '</span><span class="muted">' + (pc >= 100 ? "past the usual length" : pc + "%") + more + '</span></div><div class="ttbbar"><i style="width:' + Math.min(100, pc) + '%"></i></div></div>';
 }
