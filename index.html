@@ -1790,14 +1790,14 @@ function ttbMain(t) { return t ? (t.n || t.h || t.c) : 0; }
 function ttbH(h) { return (h >= 10 ? Math.round(h) : Math.round(h * 2) / 2) + " h"; }
 function ttbLoad() {
   if (ttbBusy || !artUrl) return; var now = Date.now();
-  try { if (now - (Number(localStorage.getItem("hb-ttbchk")) || 0) < 36e5) return; } catch (e) {}
+  try { if (now - (Number(localStorage.getItem("hb-ttbchk2")) || 0) < 36e5) return; } catch (e) {}
   var want = games.filter(function (g) { var t = g.igdbId && ttbData[g.igdbId]; return g.igdbId && (!t || now - (t.at || 0) > 14 * 864e5); }).map(function (g) { return g.igdbId; });
   want = want.filter(function (x, i) { return want.indexOf(x) === i; }).slice(0, 400); if (!want.length) return;
-  ttbBusy = true; try { localStorage.setItem("hb-ttbchk", String(now)); } catch (e) {}
+  ttbBusy = true; try { localStorage.setItem("hb-ttbchk2", String(now)); } catch (e) {}
   art("/ttb", { ids: want.join(",") }).then(function (j) {
     var T = j.times || {}; want.forEach(function (id) { var t = T[id]; ttbData[id] = t ? { h: t.h, n: t.n, c: t.c, at: now } : { at: now }; });
     lsSet("hb-ttb", ttbData); ttbBusy = false; renderAll();
-  }).catch(function () { ttbBusy = false; try { localStorage.removeItem("hb-ttbchk"); } catch (e) {} }); /* an old poster service: try again next time */
+  }).catch(function () { ttbBusy = false; try { localStorage.removeItem("hb-ttbchk2"); } catch (e) {} }); /* an old poster service: try again next time */
 }
 /* your hours against how long it usually takes */
 function ttbGameHTML(g) {
