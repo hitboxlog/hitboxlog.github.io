@@ -1797,7 +1797,7 @@ function ttbLoad() {
   art("/ttb", { ids: want.join(",") }).then(function (j) {
     var T = j.times || {}; want.forEach(function (id) { var t = T[id]; ttbData[id] = t ? { h: t.h, n: t.n, c: t.c, at: now } : { at: now }; });
     lsSet("hb-ttb", ttbData); ttbBusy = false; renderAll();
-  }).catch(function () { ttbBusy = false; });
+  }).catch(function () { ttbBusy = false; try { localStorage.removeItem("hb-ttbchk"); } catch (e) {} }); /* an old poster service: try again next time */
 }
 /* your hours against how long it usually takes */
 function ttbGameHTML(g) {
