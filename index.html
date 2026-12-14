@@ -579,6 +579,16 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgpost { width: 104px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.35); flex: none; }
 .dghtxt { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-bottom: 4px; }
 .dghtxt h2 { font: 600 24px/1.15 var(--f); letter-spacing: 0; }
+.dgstats { padding: 12px 18px 0; display: flex; flex-direction: column; gap: 10px; }
+.ginfo .dgstats { padding: 0; }
+.dgtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.dgst { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); min-width: 0; }
+.dgst b { display: block; font: 600 17px/1.15 var(--f); white-space: nowrap; } .dgst > div { min-width: 0; } .dgst small { display: block; font-size: 13px; color: var(--muted); }
+.dgring { width: 46px; height: 46px; flex: none; } .dgrbg, .dgrfg { fill: none; stroke-width: 5; } .dgrbg { stroke: color-mix(in srgb, var(--ink) 14%, transparent); }
+.dgrfg { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 23px 23px; }
+.dgring text { font: 600 15px var(--f); fill: var(--ink); }
+.dgflame { width: 30px; height: 30px; flex: none; fill: var(--paused); margin: 0 4px; }
+.dgtags { font: 500 12.5px/1.4 var(--f); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .dgpills { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
 .dgpills i { font-style: normal; font-size: 13px; padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .dgpills .dttb { background: color-mix(in srgb, var(--started) 20%, transparent); }
@@ -3936,13 +3946,29 @@ function dgOpen(id, push) {
   });
 }
 function dgHead() { return '<div class="dgtop">' + (dgStack.length ? '<button class="ib" id="dgBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>' : "") + '<button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'; }
+/* the score as a ring and the hype as a flame, with the genres in small capitals under them */
+function dgStatsHTML(o) {
+  var tiles = "";
+  if (o.rating) {
+    var r = o.rating, w = r >= 90 ? ["Masterpiece", "var(--finished)"] : r >= 80 ? ["Great", "var(--finished)"] : r >= 70 ? ["Good", "var(--backlog)"] : r >= 60 ? ["Mixed", "var(--wishlist)"] : ["Weak", "var(--dropped)"], C = 2 * Math.PI * 19;
+    tiles += '<div class="dgst"><svg class="dgring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" class="dgrbg"/><circle cx="23" cy="23" r="19" class="dgrfg" style="stroke:' + w[1] + ";stroke-dasharray:" + (C * r / 100).toFixed(1) + " " + C.toFixed(1) + '"/><text x="23" y="28.5" text-anchor="middle">' + r + "</text></svg>" +
+      "<div><b>" + w[0] + "</b><small>" + (o.votes ? o.votes + " rating" + (o.votes === 1 ? "" : "s") : "critics and players") + "</small></div></div>";
+  }
+  if (o.hype) {
+    var hw = o.hype >= 500 ? "Huge hype" : o.hype >= 150 ? "Big hype" : o.hype >= 40 ? "Hyped" : "Some interest";
+    tiles += '<div class="dgst"><svg class="dgflame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.5 0 2.2-1.3 2-3 2.4 1.8 4.2 4.6 4.2 7.4A7 7 0 0 1 12 23a7 7 0 0 1-7-6.6C5 11.5 10 8.5 12 2z"/></svg>' +
+      "<div><b>" + o.hype + " waiting</b><small>" + hw + "</small></div></div>";
+  }
+  var tags = (o.genres || []).concat(o.themes || []).slice(0, 6);
+  return (tiles || tags.length ? '<div class="dgstats">' + (tiles ? '<div class="dgtiles">' + tiles + "</div>" : "") + (tags.length ? '<div class="dgtags">' + tags.map(esc).join(" · ") + "</div>" : "") + "</div>" : "");
+}
 function dgPaint(o, root, embedded) {
   if (o.id && "ttb" in o) { var tk = ttbData[o.id]; if (!tk || !tk.n) { ttbData[o.id] = Object.assign({ at: Date.now() }, o.ttb || {}); lsSet("hb-ttb", ttbData); } }
   root = root || $("dgBody"); if (!embedded) dgCur = o; root._dg = o; var mine = mineOf(o), sec = function (title, body) { return body ? '<section class="dgsec"><h3>' + title + "</h3>" + body + "</section>" : ""; };
   var h = embedded ? "" : dgHead() + '<div class="dgban"' + (o.banner ? ' style="--ban:url(\'' + esc(o.banner) + '\')"' : "") + '></div>' +
     '<div class="dghero"><img class="dgpost" src="' + esc(o.cover) + '" alt=""><div class="dghtxt"><h2 id="dgTitle">' + esc(o.name) + '</h2><span class="dwhen">' + esc(dscWhen(o.released)) + "</span>" +
     '<span class="dmeta">' + esc(o.platforms || "") + "</span></div></div>";
-  h += '<div class="dgpills">' + (o.genres || []).concat(o.themes || []).slice(0, 6).map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("") + (o.rating ? '<i class="drate">Rated ' + o.rating + "</i>" : "") + (o.hype ? '<i class="dhype">' + o.hype + " waiting</i>" : "") + "" + "</div>";
+  h += dgStatsHTML(o);
   /* 2: add, or open it if it's already yours */
   if (!embedded) h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · Open</button>" :
     '<div class="dadd dgadd"><button class="btn pri" data-dgadd="wishlist">+ Wishlist</button><button class="btn" data-dgadd="backlog">Up next</button><button class="btn" data-dgadd="playing">Playing</button></div>';
