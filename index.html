@@ -1959,16 +1959,16 @@ function wallSection(key, title, list, o) {
 var SORTS = {
   playing: [["last", "Last played"], ["start", "Date started"], ["rel", "Release date"], ["time", "Time played"], ["name", "Name"]],
   infinite: [["last", "Last played"], ["time", "Time played"], ["rel", "Release date"], ["name", "Name"]],
-  backlog: [["queue", "Queue order"], ["added", "Date added"], ["rel", "Release date"], ["name", "Name"]],
-  paused: [["last", "Last played"], ["start", "Date started"], ["rel", "Release date"], ["time", "Time played"], ["name", "Name"]],
-  wishlist: [["added", "Date added"], ["rel", "Release date"], ["name", "Name"]],
+  backlog: [["queue", "Queue order"], ["ttb", "Length"], ["added", "Date added"], ["rel", "Release date"], ["name", "Name"]],
+  paused: [["last", "Last played"], ["start", "Date started"], ["rel", "Release date"], ["time", "Time played"], ["ttb", "Length"], ["name", "Name"]],
+  wishlist: [["added", "Date added"], ["rel", "Release date"], ["ttb", "Length"], ["name", "Name"]],
   finished: [["fin", "Date finished"], ["rel", "Release date"], ["time", "Time played"], ["name", "Name"]],
   dropped: [["drop", "Date dropped"], ["last", "Last played"], ["rel", "Release date"], ["name", "Name"]]
 };
 var sortPick = (function () { try { return JSON.parse(localStorage.getItem("hb-sort") || "{}") || {}; } catch (e) { return {}; } })();
 function sortOf(f) { var o = SORTS[f] || [], v = sortPick[f]; return o.some(function (x) { return x[0] === v; }) ? v : (o[0] || [""])[0]; }
 function sortRev(f, k) { return !!sortPick[f + ":" + k + ":rev"]; }
-var DIR_TXT = { name: ["A to Z", "Z to A"], time: ["Most played first", "Least played first"], date: ["Newest first", "Oldest first"] };
+var DIR_TXT = { ttb: ["Shortest first", "Longest first"], name: ["A to Z", "Z to A"], time: ["Most played first", "Least played first"], date: ["Newest first", "Oldest first"] };
 function dirTxt(k, rev) { return (DIR_TXT[k] || DIR_TXT.date)[rev ? 1 : 0]; }
 function monYr(k) { return parseYmd(k).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); }
 function sortDate(g, k) {
@@ -2007,6 +2007,13 @@ function shelfHTML(f, q) {
   if (f === "backlog" && k === "queue") return bar + backlogHTML(q);
   var list = games.filter(function (g) { return g.status === f && platOk(g) && (!q || normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; })); });
   if (!list.length) return bar + '<div class="empty"><span>' + (q ? "No games match." : "Nothing here yet.") + "</span></div>";
+  /* Length: by time to beat, shortest first; games with no time at the end */
+  if (k === "ttb") {
+    var kn = list.filter(ttbOf), un = list.filter(function (g) { return !ttbOf(g); });
+    kn.sort(function (a, b) { return ttbMain(ttbOf(a)) - ttbMain(ttbOf(b)) || a.name.localeCompare(b.name); }); if (rev) kn.reverse(); un.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var lt = function (g) { var t = ttbOf(g); return tileHTML(g, { sub: t ? "~" + ttbH(ttbMain(t)) + (f === "backlog" ? "" : gs(g.id).mins ? " · " + fmtMins(gs(g.id).mins) + " played" : "") : "" }); };
+    return bar + '<div class="wall">' + kn.map(lt).join("") + "</div>" + (un.length ? '<section class="wsec"><div class="sech s-' + f + '"><h2>No time yet</h2><span class="num muted">' + un.length + '</span></div><div class="wall">' + un.map(lt).join("") + "</div></section>" : "");
+  }
   function byRel(a, b) { return String(b.year || "").localeCompare(String(a.year || "")) || a.name.localeCompare(b.name); }
   if (k === "name" || k === "time") {
     list.sort(k === "name" ? function (a, b) { return a.name.localeCompare(b.name); } : function (a, b) { return gs(b.id).mins - gs(a.id).mins || a.name.localeCompare(b.name); });
