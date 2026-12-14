@@ -521,6 +521,41 @@ main { position: relative; isolation: isolate; }
 .nfoot { font-size: 13px; margin-top: 14px; }
 @media (max-width: 520px) { .dsel { grid-template-columns: 1fr 1fr; } .dgrid { grid-template-columns: 1fr; } .nitem img { width: 84px; height: 58px; } .nltxt b { font-size: 18px; } }
 
+
+/* Mine side */
+.mhero { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+.mhero { flex-wrap: wrap; }
+.mact30 { flex: 1 1 100%; margin-top: 4px; }
+.mstrip { display: flex; gap: 2px; } .mstrip i { flex: 1; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.mstrip i.a1 { background: color-mix(in srgb, var(--c) 35%, transparent); } .mstrip i.a2 { background: color-mix(in srgb, var(--c) 65%, transparent); } .mstrip i.a3 { background: var(--c); }
+.mstripl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.mhl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mtot { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; color: var(--ink); cursor: pointer; text-align: left; }
+.mtot b { font: 400 34px/1 var(--display); letter-spacing: 0; }
+.mtot svg { width: 15px; height: 15px; color: var(--muted); opacity: .8; }
+.mbig { font: 400 30px/1 var(--display); color: var(--ink); } .mlbl { font: 600 12px/1 var(--f); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.mfacts { font-size: 14px; color: var(--muted); } .mfacts b { color: var(--ink); font-weight: 600; }
+.mstw { position: relative; flex: none; }
+.mst { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; padding: 5px 10px 5px 12px; background: var(--c); color: #fff; font: 600 14px var(--f); cursor: pointer; white-space: nowrap; }
+:root[data-theme="dark"] .mst { color: #1b1812; }
+.mst > i { display: none; } .mst svg { width: 14px; height: 14px; }
+.mstl { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 150px; display: flex; flex-direction: column; padding: 5px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+.mstl[hidden] { display: none; }
+.mstl button { display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 8px 10px; border-radius: 6px; font: 15px var(--f); color: var(--ink); text-align: left; cursor: pointer; }
+.mstl button i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.mstl button[aria-checked="true"] { background: color-mix(in srgb, var(--c) 16%, transparent); font-weight: 600; }
+@media (hover: hover) { .mstl button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+.mact .btn.pri { flex: 1 1 auto; }
+.msec { display: flex; flex-direction: column; gap: 8px; }
+.mh { margin: 4px 0 0; font: 600 12.5px/1 var(--f); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); display: flex; align-items: baseline; gap: 6px; }
+.mh span { font-weight: 400; letter-spacing: 0; } .mh label { cursor: text; }
+.msess { background: var(--card2); }
+.mnotes { width: 100%; }
+.mmore { border-top: 1px solid var(--line); padding-top: 4px; }
+.mmore summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 0; cursor: pointer; color: var(--muted); font-size: 15px; }
+.mmore summary::-webkit-details-marker { display: none; }
+.mmore summary svg { width: 18px; height: 18px; transition: transform .2s; } .mmore[open] summary svg { transform: rotate(180deg); }
+.mmorein { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 6px; }
 /* Wrapped stories */
 dialog.wrapd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0d080f; color: #f6e8da; overflow: hidden; }
 dialog.wrapd::backdrop { background: #0d080f; }
@@ -2528,7 +2563,19 @@ function openGame(id) { openGameId = id; renderGame(id); if (!$("dlgGame").open)
 $("dlgGame").addEventListener("close", function () { openGameId = null; });
 var rmArmed = null;
 /* your game's sheet has two sides: Mine (your play, dates, notes) and Info (the game's page: trailers, screenshots, similar games…) */
-var gTab = "mine", gTabFor = "";
+var gTab = "mine", gTabFor = "", gMoreOpen = false;
+function lastWord(k) { var d = Math.round((parseYmd(todayKey()) - parseYmd(k)) / 864e5); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? d + " days ago" : parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d > 300 ? "numeric" : undefined }); }
+/* the last 30 days of this game, one block per day, darker for longer play (only when you played it in that time) */
+function actStripHTML(list) {
+  var per = {}, from = ymd(addDays(new Date(), -29)), any = false;
+  list.forEach(function (x) { if (x.date >= from) { per[x.date] = (per[x.date] || 0) + (x.mins || 30); any = true; } });
+  if (!any) return "";
+  var max = Math.max.apply(null, Object.keys(per).map(function (k) { return per[k]; })), cells = "", days = 0;
+  for (var i = 29; i >= 0; i--) { var d = addDays(new Date(), -i), k = ymd(d), v = per[k] || 0; if (v) days++;
+    cells += '<i class="a' + (v ? Math.max(1, Math.ceil(v / max * 3)) : 0) + '" title="' + esc(d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })) + (v ? " · " + fmtMins(v) : "") + '"></i>'; }
+  return '<div class="mact30"><div class="mstrip" role="img" aria-label="Played on ' + days + ' of the last 30 days">' + cells + '</div><div class="mstripl"><span>30 days ago</span><span>' + days + " day" + (days === 1 ? "" : "s") + " played</span><span>today</span></div></div>";
+}
+document.addEventListener("click", function (e) { var l = $("gStList"); if (l && !l.hidden && !e.target.closest(".mstw")) { l.hidden = true; } });
 function gInfoPaint(g) {
   var box = $("gInfo"); if (!box || !g.igdbId) return;
   if (dgCache[g.igdbId]) { if (box._dg !== dgCache[g.igdbId]) dgPaint(dgCache[g.igdbId], box, true); return; }
@@ -2561,6 +2608,7 @@ function renderGame(id) {
   function fd(k) { return k ? parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) : "—"; }
   var gx = '<button class="ib gclose" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>',
     gbo = g.igdbId && dgCache[g.igdbId];
+  var hasBar = !!ttbGameHTML(g) && g.status !== "finished", PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
   body.innerHTML =
     /* matched games get the game's banner art behind the poster (on Mine and Info), with the close button on it */
     (g.igdbId ? '<div class="gban' + (gbo && gbo.banner ? " on" : "") + '"' + (gbo && gbo.banner ? ' style="--ban:url(\'' + esc(gbo.banner) + '\')"' : "") + ">" + gx + "</div>" : "") +
@@ -2568,24 +2616,33 @@ function renderGame(id) {
     '<div class="ghero">' + coverHTML(g, "lg") + '<div class="ghtxt"><h2 id="gTitle">' + esc(g.name) + '</h2><span class="muted" style="font-size:13px">' + [g.year, g.rawgId || g.igdbId ? "" : "Not matched yet"].filter(Boolean).map(esc).join(" · ") + "</span></div>" +
     (g.igdbId ? "" : gx) + "</div>" +
     (g.igdbId ? '<div class="gtabs sortbar" role="tablist"><div class="segs"><button data-gtab="mine" aria-pressed="' + (gTab === "mine") + '">Mine</button><button data-gtab="info" aria-pressed="' + (gTab === "info") + '">Info</button></div></div>' : "") +
-    '<div class="seg" role="group" aria-label="Status">' + STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("") + "</div>" +
-    '<div class="stats4"><button class="stat" id="gTotal" title="Type a different total"><b>' + (s.mins ? fmtMins(s.mins) : "0m") + '</b><small>total</small></button><div class="stat"><b>' + s.n + '</b><small>sessions</small></div><div class="stat"><b>' + fd(s.first) + '</b><small>first</small></div><div class="stat"><b>' + fd(s.last) + "</b><small>last</small></div></div>" + ttbGameHTML(g) +
-    '<div class="dates"><label class="f"><span>Started</span><span class="dwrap"><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '">' + (g.startedAt ? '<button type="button" class="dclr" id="gStartClr" aria-label="Clear start date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>' + (g.status === "infinite" ? '<p class="muted" style="margin:0;font-size:13px;align-self:end">Infinite: no finish line.</p>' : '<label class="f"><span>' + (g.status === "dropped" ? "Dropped" : "Finished") + '</span><span class="dwrap"><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '">' + (g.finishedAt ? '<button type="button" class="dclr" id="gFinClr" aria-label="Clear finish date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>') + '</div><p id="gDateMsg" class="msg" style="margin:-6px 0 0"></p>' +
+    /* Mine: your hours big, the status as one coloured chip, then labelled sections; rarely used settings fold away at the bottom */
+    /* when the progress bar shows your hours, the big line is when you last played instead (no double information) */
+    '<div class="mhero s-' + esc(g.status) + '"><div class="mhl">' + (hasBar ? '<span class="mbig">' + esc(s.last ? lastWord(s.last) : "Not played yet") + "</span>" + (s.last ? '<span class="mlbl">last played</span>' : "") :
+      '<button id="gTotal" class="mtot" title="Type a different total"><b>' + (s.mins ? fmtMins(s.mins) : "0h") + '</b>' + PENCIL + "</button>") +
+      '<span class="mfacts">' + [s.n ? s.n + " session" + (s.n === 1 ? "" : "s") : "No sessions yet", !hasBar && s.last ? "last played <b>" + esc(lastWord(s.last).toLowerCase()) + "</b>" : "", g.startedAt || s.first ? "since " + esc(lastWord(g.startedAt || s.first).replace(/^(Today|Yesterday|\d+ days ago)$/, function (m) { return m.toLowerCase(); })) : ""].filter(Boolean).join(" · ") + "</span></div>" +
+      '<div class="mstw"><button class="mst" id="gStBtn" aria-haspopup="true" aria-expanded="false"><i></i>' + esc(ST_NAME[g.status] || g.status) + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<div class="mstl" id="gStList" role="menu" hidden>' + STATUSES.map(function (st) { return '<button role="menuitemradio" class="s-' + st + '" data-st="' + st + '" aria-checked="' + (g.status === st) + '"><i></i>' + ST_NAME[st] + "</button>"; }).join("") + "</div></div>" + actStripHTML(list) + "</div>" +
+    '<div class="row-btns mact"><button class="btn pri" id="gLog">Log session</button>' + (g.igdbId ? '<button class="btn gsim" data-dgsimg="' + esc(g.igdbId) + '">Games like this</button>' : "") + "</div>" +
+    (ttbGameHTML(g) ? '<section class="msec"><h3 class="mh">Progress</h3>' + ttbGameHTML(g) + "</section>" : "") +
+    '<section class="msec"><h3 class="mh">Dates</h3>' +
+    '<div class="dates"><label class="f"><span>Started</span><span class="dwrap"><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '">' + (g.startedAt ? '<button type="button" class="dclr" id="gStartClr" aria-label="Clear start date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>' + (g.status === "infinite" ? '<p class="muted" style="margin:0;font-size:13px;align-self:end">Infinite: no finish line.</p>' : '<label class="f"><span>' + (g.status === "dropped" ? "Dropped" : "Finished") + '</span><span class="dwrap"><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '">' + (g.finishedAt ? '<button type="button" class="dclr" id="gFinClr" aria-label="Clear finish date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>') + '</div><p id="gDateMsg" class="msg" style="margin:0"></p></section>' +
     '<div class="totedit" id="gTotEd" hidden><span style="font-size:14px">Total time played</span><div class="hm"><input id="gTotH" type="number" min="0" inputmode="numeric" aria-label="Hours"> h <input id="gTotM" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"> m <button class="btn sm pri" id="gTotSave">Save</button>' + (g.extraMins > 0 ? '<button class="btn sm" id="gTotReset">Sessions only</button>' : "") + '</div><small class="muted" id="gTotMsg">Sessions add up to ' + fmtMins(s.mins - (g.extraMins > 0 ? g.extraMins : 0)) + '. Anything above that is kept as time not tied to a day; your sessions stay as they are.</small></div>' +
     (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " not tied to a session" + (g.bk && g.bkTag && !g.totalSet ? " (from Backloggd)" : "") + ".</p>" : "") +
-    '<div class="row-btns"><button class="btn pri" id="gLog">Log session</button><button class="btn" id="gPoster">Choose poster</button></div>' +
-    (g.igdbId ? '<button class="btn sm gsim" data-dgsimg="' + esc(g.igdbId) + '">Games like this</button>' : "") +
-    '<label class="f"><span>Notes</span><textarea id="gNotes" rows="3" placeholder="Thoughts, where you left off, tips…">' + esc(g.notes || "") + "</textarea></label>" +
+    (list.length ? '<section class="msec"><h3 class="mh">Sessions <span>' + list.length + '</span></h3><div class="list msess">' + show.map(function (x) {
+      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + "</small>" + (x.note ? '<span class="snote">' + esc(x.note) + "</span>" : "") + '</span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+    }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") + "</section>" : "") +
+    '<section class="msec"><h3 class="mh"><label for="gNotes">Notes</label></h3><textarea id="gNotes" class="mnotes" rows="3" placeholder="Thoughts, where you left off, tips…">' + esc(g.notes || "") + "</textarea></section>" +
+    '<details class="mmore" id="gMore"' + (gMoreOpen ? " open" : "") + '><summary><span>Platforms, PC names, poster</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="mmorein">' +
     '<div class="f"><span>Played on</span><div class="platpick">' + PLATS.map(function (p) { return '<button type="button" data-plat="' + esc(p) + '" aria-pressed="' + (platsOf(g).indexOf(p) >= 0) + '">' + esc(p) + "</button>"; }).join("") + "</div></div>" +
     '<label class="f"><span>Names on your PC</span><input id="gAlias" type="text" value="' + esc((g.aliases || []).join(", ")) + '" placeholder="' + esc(String(g.name).replace(/[^A-Za-z0-9]+/g, "").slice(0, 30) + ".exe") + '"></label>' +
     '<p class="muted" style="margin:-6px 0 0;font-size:12.5px">How AppCounter names this game. Imports with these names land here. Separate with commas.</p>' +
-    (list.length ? '<h2 style="font-size:15px">Sessions</h2><div class="list" style="background:var(--card2)">' + show.map(function (x) {
-      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + "</small>" + (x.note ? '<span class="snote">' + esc(x.note) + "</span>" : "") + '</span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
-    }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") : "") +
-    '<div class="row-btns" style="margin-top:6px"><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div>";
+    '<div class="row-btns">' + (hasBar ? '<button class="btn" id="gTotal">Edit total time</button>' : "") + '<button class="btn" id="gPoster">Choose poster</button><button class="btn danger" id="gRemove">' + (rmArmed === id ? "Tap again to remove" + (list.length ? " with " + list.length + " session" + (list.length === 1 ? "" : "s") : "") : "Remove game") + "</button></div></div></details>";
   body.insertAdjacentHTML("beforeend", '<div id="gInfo" class="ginfo"></div>' + washHTML(g.cover));
   body.classList.toggle("show-info", gTab === "info" && !!g.igdbId); if (gTab === "info" && g.igdbId) gInfoPaint(g); else if (g.igdbId && !gbo) gBanLoad(g);
-  body.querySelectorAll(".seg [data-st]").forEach(function (b) { b.addEventListener("click", function () { setStatus(id, b.dataset.st); }); });
+  body.querySelectorAll(".mstl [data-st]").forEach(function (b) { b.addEventListener("click", function () { $("gStList").hidden = true; if (b.dataset.st !== gameById(id).status) setStatus(id, b.dataset.st); }); });
+  $("gStBtn").addEventListener("click", function (e) { e.stopPropagation(); var l = $("gStList"); l.hidden = !l.hidden; $("gStBtn").setAttribute("aria-expanded", String(!l.hidden)); });
+  $("gMore").addEventListener("toggle", function () { gMoreOpen = $("gMore").open; });
   $("gLog").addEventListener("click", function () { openLog(id); });
   var nT = null; function saveNotes() { clearTimeout(nT); var v = $("gNotes").value.replace(/\s+$/, ""), g0 = gameById(id); if (!g0 || (g0.notes || "") === v) return; var c = Object.assign({}, g0); if (v) c.notes = v; else delete c.notes; notesSaving = true; put("games", c); notesSaving = false; }
   $("gNotes").addEventListener("input", function () { clearTimeout(nT); nT = setTimeout(saveNotes, 900); });
