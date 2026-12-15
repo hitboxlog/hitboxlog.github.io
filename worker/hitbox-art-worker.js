@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2026.12.15.1";
+const WORKER_VERSION = "2026.12.15.2";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -157,6 +157,13 @@ async function hltbFind(name, year, ops) {
   /* the same name, and the same year when both are known (a remake is a different game) */
   const yr = (g) => Number(g.release_world) || 0;
   let g = list.find((x) => normT(x.game_name) === want && (!year || !yr(x) || Math.abs(yr(x) - year) <= 1)) || list.find((x) => normT(x.game_name) === want);
+  /* an edition ("…: Ultimate Edition", "Deluxe Edition", "Game of the Year") plays like the main game */
+  const base = String(name).replace(/\s*[:\-–]?\s*(the\s+)?(ultimate|deluxe|complete|definitive|gold|premium|standard|digital deluxe|collector'?s|special|enhanced|game of the year|goty)(\s+edition)?\s*$/i, "").replace(/\s*[:\-–]\s*[^:\-–]*\bedition\s*$/i, "").trim();
+  if (!g && base && normT(base) !== want) {
+    const viaBase = await hltbFind(base, year, ops);
+    await cache.put(ck, new Response(JSON.stringify(viaBase), { headers: { "content-type": "application/json", "cache-control": "max-age=" + (viaBase ? 7 * 86400 : 2 * 86400) } }));
+    return viaBase;
+  }
   const h = (v) => (v > 0 ? Math.round(v / 1800) / 2 : 0);
   const out = g && (g.comp_main || g.comp_plus || g.comp_100) ? { h: h(g.comp_main), n: h(g.comp_plus) || h(g.comp_main), c: h(g.comp_100), count: g.comp_all_count || 0, src: "hltb", hid: g.game_id } : null;
   await cache.put(ck, new Response(JSON.stringify(out), { headers: { "content-type": "application/json", "cache-control": "max-age=" + (out ? 7 * 86400 : 2 * 86400) } }));
