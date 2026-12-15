@@ -1995,7 +1995,9 @@ function ttbBarHTML(t, mine, done) {
   /* a finished game: how your time compares with the usual one */
   var dn = done ? (mine ? (Math.abs(mine - avg) < Math.max(1, avg * .05) ? "about the usual time" : ttbH(Math.abs(mine - avg)) + (mine < avg ? " faster" : " longer") + " than usual") : "no time logged") : "";
   return '<div class="ttb"' + (t.src === "hltb" ? ' title="Times from HowLongToBeat"' : "") + '><div class="ttbt"><span>' + (done ? "You took " + (mine ? ttbH(mine) : "—") : mine ? ttbH(mine) + " played" : "Not started") + '</span><span class="muted">' + (done ? dn : !mine ? "about " + ttbH(avg) + " to beat" : left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
-    '<div class="ttbbar ttbm"><i style="width:' + (mine / max * 100).toFixed(1) + '%"></i>' + ticks + '</div><div class="ttblbs">' + labs + "</div></div>";
+    '<div class="ttbbar ttbm"><i style="width:' + (mine / max * 100).toFixed(1) + '%"></i>' + ticks + '</div><div class="ttblbs">' + labs + "</div>" +
+    /* only IGDB's times get a note: HowLongToBeat is the normal source */
+    (t.src !== "hltb" ? '<p class="ttbsrc">Times from IGDB</p>' : "") + "</div>";
 }
 /* the whole Up next queue: hours left and how long that is at your pace */
 function ttbQueueHTML(bl) {
@@ -4542,7 +4544,7 @@ function dgPaint(o, root, embedded) {
     dgAddHTML(o);
   /* 3: about */
   var frh = frGameHTML(o); if (frh) h += sec("Friends", '<div class="frgl">' + frh + "</div>");
-  if (ttbSane(o.ttb, o.released)) { var tmine = mine ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine, !!mine && mine.status === "finished") + '<p class="ttbsrc">' + (o.ttb.src === "hltb" ? "From HowLongToBeat" : "From IGDB") + (o.ttb.count ? " · " + o.ttb.count + " players" : "") + "</p>"); }
+  if (ttbSane(o.ttb, o.released)) { var tmine = mine ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine, !!mine && mine.status === "finished")); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */
   if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {
