@@ -572,6 +572,38 @@ main { position: relative; isolation: isolate; }
 .trkstep textarea { width: 100%; font: 13px ui-monospace, monospace; }
 .trkrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); } .trkrow > span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .trkrow small { color: var(--muted); }
 .trkreq { background: color-mix(in srgb, var(--acc) 8%, transparent); margin: 0 -8px; padding: 8px; border-radius: 8px; border-top: 0; }
+
+/* friends */
+.frdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--dropped, #c33); margin-left: 5px; vertical-align: 2px; } .frdot[hidden] { display: none; }
+.frav { --h: 200; width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; font: 600 12px var(--f); background: hsl(var(--h) 45% 78%); color: hsl(var(--h) 45% 22%); }
+.frav.big { width: 40px; height: 40px; font-size: 15px; }
+:root[data-theme="dark"] .frav { background: hsl(var(--h) 35% 35%); color: hsl(var(--h) 60% 90%); }
+.frpo { display: block; width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.frnoc { display: grid; place-items: center; color: #f4ead3; font: 15px var(--display); } .frempty { border: 1.5px dashed var(--line); background: none; }
+.frplus { display: grid; place-items: center; font: 400 30px var(--f); color: var(--muted); border: 1.5px dashed var(--line); background: none; }
+.frtop { overflow-x: auto; margin: 0 -4px 14px; padding: 0 4px 4px; scrollbar-width: none; } .frtop::-webkit-scrollbar { display: none; }
+.frppl { display: flex; gap: 12px; }
+.frp { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); text-align: center; }
+.frpp { position: relative; width: 66px; } .frpp .frav { position: absolute; right: -8px; bottom: -6px; width: 28px; height: 28px; border: 2px solid var(--bg); }
+.frp b { font: 600 14px var(--f); margin-top: 6px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .frp small { font-size: 12px; color: var(--muted); max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frlive { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--playing); margin-right: 4px; animation: nowpulse 1.6s infinite; }
+.fraddbox { padding: 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; } .fraddbox[hidden] { display: none; }
+.frcode { font: 400 18px var(--display); letter-spacing: .08em; }
+.frreq { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 12%, var(--card)); border: 1px solid var(--line); margin-bottom: 10px; } .frreq > span { flex: 1; }
+.frfeed { display: flex; flex-direction: column; }
+.fritem { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.frwho, .frname, .frgp, .frcell, .frgr { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; text-align: left; }
+.frname { font-weight: 600; } .frtxt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 15px; } .frtxt small { color: var(--muted); font-size: 13px; }
+.frgp { width: 36px; flex: none; } .frmk { font-style: normal; color: var(--finished); font-weight: 700; }
+.linkb { border: 0; background: none; padding: 0; color: var(--acc); text-decoration: underline; cursor: pointer; font: inherit; }
+.frh { display: flex; align-items: center; gap: 10px; }
+.frstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .frstats div { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); } .frstats b { display: block; font: 400 22px var(--display); } .frstats small { color: var(--muted); font-size: 13px; }
+.frrow { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; } .frrow::-webkit-scrollbar { display: none; }
+.frcell { flex: none; width: 84px; display: flex; flex-direction: column; gap: 3px; } .frcell small { font-size: 13px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .frcell em { font-style: normal; font-size: 12px; color: var(--muted); }
+.frboth { display: flex; flex-direction: column; gap: 10px; } .frbr { display: flex; flex-direction: column; gap: 3px; } .frbn { font-weight: 600; font-size: 15px; }
+.frbb { position: relative; height: 18px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 6%, transparent); overflow: hidden; } .frbb i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--acc) 45%, transparent); }
+.frbb.them i { background: color-mix(in srgb, var(--backlog) 45%, transparent); } .frbb em { position: relative; font-style: normal; font-size: 12px; padding-left: 6px; line-height: 18px; }
+.frgl { display: flex; flex-direction: column; gap: 8px; } .frgr { display: flex; align-items: center; gap: 10px; font-size: 15px; } .frst { color: var(--c); font-weight: 600; }
 /* Wrapped stories */
 dialog.wrapd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0d080f; color: #f6e8da; overflow: hidden; }
 dialog.wrapd::backdrop { background: #0d080f; }
@@ -962,12 +994,13 @@ button.stat b { padding-right: 10px; }
 </section>
 <section id="view-discover" class="view" hidden>
   <div class="monthnav"><h1>Discover</h1></div>
-  <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button></div></div>
+  <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button><button data-dt="friends">Friends<span class="frdot" id="frDot" hidden></span></button></div></div>
   <div id="dscFind">
     <label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" autocomplete="off" enterkeyhint="search"><button type="button" class="dclr" id="dQClr" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
     <div id="dSearch" hidden></div>
     <div id="dBrowse"></div>
   </div>
+  <div id="dscFriends" hidden></div>
   <div id="dscNewsW" hidden><label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nQ" type="search" placeholder="Search news, or any game" autocomplete="off" enterkeyhint="search"></label><div id="nChips" class="nchips"></div><div id="dscNews"></div></div>
 </section>
 
@@ -1133,6 +1166,7 @@ button.stat b { padding-right: 10px; }
   <p id="rcMsg" class="muted" style="margin:0;font-size:13px"></p>
   <div class="row-btns"><button class="btn pri" id="rcSave">Save image</button><button class="btn" id="rcShare" hidden>Share</button></div>
 </div></dialog>
+<dialog id="dlgFriend" aria-labelledby="frTitle"><div class="sheet" id="frBody"></div></dialog>
 <dialog id="dlgWrap" class="wrapd" aria-label="Your year in games"><div class="wst" id="wSt"><div class="wbars" id="wBars"></div><button class="ib wx" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="wSl"></div></div></dialog>
 <dialog id="dlgDrop" aria-labelledby="drTitle"><div class="sheet">
   <div class="shead"><h2 id="drTitle">When did you drop it?</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1496,7 +1530,7 @@ function attachCloud(user) {
   if (owner && owner !== user.uid) { before = { games: [], sessions: [] }; pend = { sets: {}, dels: {} }; }
   cloud = { uid: user.uid, cols: { games: ud.collection("games"), sessions: ud.collection("sessions") }, syncDoc: ud.collection("meta").doc("sync"), settings: ud.collection("meta").doc("settings") };
   try { localStorage.setItem("hb-owner", user.uid); localStorage.removeItem("hb-pend"); } catch (e) {}
-  watchSyncDoc();
+  watchSyncDoc(); frAttach(user);
   listenCol("games", user, before.games, uploadAll, pend);
   listenCol("sessions", user, before.sessions, uploadAll, pend);
   cloud.settings.get().then(function (d) {
@@ -1513,6 +1547,7 @@ function attachCloud(user) {
   renderSyncUI(user); setPend();
 }
 function detachCloud() {
+  frDetach();
   Object.keys(unsubs).forEach(function (k) { if (unsubs[k]) unsubs[k](); }); unsubs = {};
   cloud = null; pendN = {}; renderSyncUI(null); setPend();
 }
@@ -1601,7 +1636,7 @@ document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListe
   setView(b.dataset.tab);
 }); });
 function renderAll() {
-  setTimeout(alertDot, 0);
+  setTimeout(alertDot, 0); frPublishSoon();
   if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else if (view === "stats") renderStats(); else if (view === "discover") renderDiscover(); else renderSettings();
   /* don't rebuild the game sheet under you while you're typing its notes */
   if (openGameId && $("dlgGame").open && !notesSaving && !(document.activeElement && document.activeElement.id === "gNotes")) renderGame(openGameId);
@@ -3443,6 +3478,153 @@ function trkPcFile() {
   document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast("Open the file on your Windows PC");
 }
+
+/* ---------- Friends: add each other with a code; each of you shares a small public summary (users/{uid}/meta/public) ---------- */
+var fr = { list: [], names: {}, pub: {}, inbox: [], code: "", share: true, at: 0, busy: false, err: "" }, frUnsub = null, frPubT = 0, frRm = "";
+function frRef(uid, name) { return fbDb.collection("users").doc(uid).collection("meta").doc(name); }
+function frMyName() { var u = fbAuth && fbAuth.currentUser; return ((u && (u.displayName || "").split(" ")[0]) || (u && u.email ? u.email.split("@")[0] : "") || "A friend").slice(0, 40); }
+function frAttach(user) {
+  frDetach(); var me = user.uid;
+  frRef(me, "friends").get().then(function (d) { var x = d.exists ? d.data() : {}; fr.list = x.list || []; fr.names = x.names || {}; fr.code = x.code || ""; fr.share = x.share !== false; frEnsureCode(); frLoad(true); frPublishSoon(); }).catch(function () {});
+  frUnsub = fbDb.collection("users").doc(me).collection("inbox").onSnapshot(function (q) { fr.inbox = q.docs.map(function (d) { return Object.assign({ uid: d.id }, d.data()); }).filter(function (x) { return fr.list.indexOf(x.uid) < 0 || x.accept; }); frInboxAuto(); frDotPaint(); if (view === "discover" && dsc.tab === "friends") renderFriends(); }, function () {});
+}
+function frDetach() { if (frUnsub) frUnsub(); frUnsub = null; fr = { list: [], names: {}, pub: {}, inbox: [], code: "", share: true, at: 0, busy: false, err: "" }; frDotPaint(); }
+function frSaveMine() { if (!cloud) return Promise.resolve(); return frRef(cloud.uid, "friends").set({ list: fr.list, names: fr.names, code: fr.code, share: fr.share }, { merge: true }); }
+/* your friend code: 6 letters, kept in codes/{code} so others can find you */
+function frEnsureCode() {
+  if (!cloud || fr.code) return; var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", c = ""; for (var i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)];
+  fbDb.collection("codes").doc(c).set({ uid: cloud.uid, name: frMyName() }).then(function () { fr.code = c; frSaveMine(); if (view === "discover" && dsc.tab === "friends") renderFriends(); })
+    .catch(function (e) { fr.err = e && e.code === "permission-denied" ? "rules" : ""; if (fr.err !== "rules") setTimeout(frEnsureCode, 500); else if (view === "discover" && dsc.tab === "friends") renderFriends(); });
+}
+/* the summary friends see: your games (name, status, hours) and recent activity; notes and everything else stay private */
+function frSnapshot() {
+  var y = String(new Date().getFullYear()), ym = 0; sessions.forEach(function (x) { if (x.date && x.date.slice(0, 4) === y) ym += x.mins || 0; });
+  var gl = games.map(function (g) { var o = { n: g.name, s: g.status, m: gs(g.id).mins || 0 }; if (g.igdbId) o.i = g.igdbId; if (g.cover) o.c = thumb(g.cover); if (g.finishedAt) o.f = g.finishedAt; if (g.startedAt) o.st = g.startedAt; return o; });
+  var feed = [], since = ymd(addDays(new Date(), -120));
+  sessions.filter(function (x) { return x.date >= since && x.mins > 0; }).sort(function (a, b) { return (b.date + (b.start || "")).localeCompare(a.date + (a.start || "")); }).slice(0, 40)
+    .forEach(function (x) { var g = gameById(x.gameId); if (g) feed.push({ k: "s", g: g.id, d: x.date, t: x.start || "", m: x.mins }); });
+  games.forEach(function (g) {
+    if (g.startedAt && g.startedAt >= since) feed.push({ k: "start", g: g.id, d: g.startedAt });
+    if (g.finishedAt && g.finishedAt >= since && (g.status === "finished" || g.status === "dropped")) feed.push({ k: g.status === "finished" ? "fin" : "drop", g: g.id, d: g.finishedAt });
+  });
+  feed.sort(function (a, b) { return (b.d + (b.t || "")).localeCompare(a.d + (a.t || "")); }); feed = feed.slice(0, 60);
+  var idx = {}; games.forEach(function (g, i) { idx[g.id] = i; }); feed.forEach(function (e) { e.g = idx[e.g]; });
+  var now = [psnState && psnState.now, psnState && psnState.pcNow].filter(function (x) { return x && x.title; })[0];
+  return { name: frMyName(), code: fr.code, v: 1, share: fr.share, year: { y: y, m: ym, fin: games.filter(function (g) { return g.status === "finished" && (g.finishedAt || "").slice(0, 4) === y; }).length },
+    games: fr.share ? gl : [], feed: fr.share ? feed : [], now: fr.share && now ? { title: now.title, platform: now.platform || "", start: now.start || "" } : null };
+}
+function frPublishSoon() { if (!cloud || !fbDb) return; clearTimeout(frPubT); frPubT = setTimeout(frPublish, 8000); }
+function frPublish() {
+  if (!cloud) return; var snap = frSnapshot(), h = String(hash32(JSON.stringify(snap), 3));
+  if (h === localStorage.getItem("hb-frpub-" + cloud.uid)) return;
+  snap.at = Date.now();
+  frRef(cloud.uid, "public").set(snap).then(function () { try { localStorage.setItem("hb-frpub-" + cloud.uid, h); } catch (e) {} }).catch(function () {});
+}
+/* friends' summaries: read when you look (at most every 5 minutes) */
+function frLoad(force) {
+  if (!cloud || fr.busy || (!force && Date.now() - fr.at < 3e5)) return; if (!fr.list.length) { fr.at = Date.now(); return; }
+  fr.busy = true;
+  Promise.all(fr.list.map(function (uid) { return frRef(uid, "public").get().then(function (d) { fr.pub[uid] = d.exists ? d.data() : { waiting: true }; }, function () { fr.pub[uid] = { waiting: true }; }); }))
+    .then(function () { fr.busy = false; fr.at = Date.now(); fr.list.forEach(function (u) { var p = fr.pub[u]; if (p && p.name && p.name !== fr.names[u]) { fr.names[u] = p.name; frSaveMine(); } }); frDotPaint(); if (view === "discover" && dsc.tab === "friends") renderFriends(); if ($("dlgDG").open && dgCur) dgPaint(dgCur); });
+}
+/* adding: their code → their uid; you list them and drop a note in their inbox. They accept, and you both see each other */
+function frAdd(code) {
+  code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!cloud) return Promise.reject(new Error("Sign in first (Settings → Account)."));
+  if (code === fr.code) return Promise.reject(new Error("That's your own code."));
+  return fbDb.collection("codes").doc(code).get().then(function (d) {
+    if (!d.exists) throw new Error("No one has that code. Check the letters.");
+    var x = d.data(); if (fr.list.indexOf(x.uid) >= 0) throw new Error((x.name || "They") + " is already your friend.");
+    fr.list.push(x.uid); fr.names[x.uid] = x.name || "Friend";
+    return frSaveMine().then(function () { return fbDb.collection("users").doc(x.uid).collection("inbox").doc(cloud.uid).set({ name: frMyName(), code: fr.code, at: Date.now() }); }).then(function () { frLoad(true); return x.name || "your friend"; });
+  });
+}
+function frAccept(uid, name) {
+  if (fr.list.indexOf(uid) < 0) { fr.list.push(uid); fr.names[uid] = name || "Friend"; }
+  return frSaveMine().then(function () { return fbDb.collection("users").doc(cloud.uid).collection("inbox").doc(uid).delete(); }).then(function () { frPublish(); frLoad(true); });
+}
+function frDecline(uid) { return fbDb.collection("users").doc(cloud.uid).collection("inbox").doc(uid).delete().catch(function () {}); }
+/* a request from someone you already added (you both added codes) is accepted by itself */
+function frInboxAuto() { fr.inbox.forEach(function (x) { if (fr.list.indexOf(x.uid) >= 0) frAccept(x.uid, x.name); }); }
+function frRemove(uid) { fr.list = fr.list.filter(function (u) { return u !== uid; }); delete fr.pub[uid]; return frSaveMine(); }
+function frDotPaint() { var d = $("frDot"); if (d) d.hidden = !fr.inbox.length; }
+function frAv(uid, big) { var n = fr.names[uid] || (fr.pub[uid] || {}).name || "?"; return '<span class="frav' + (big ? " big" : "") + '" style="--h:' + hueOf(uid) + '">' + esc(initials(n)) + "</span>"; }
+function frGame(p, i) { return (p && p.games && p.games[i]) || null; }
+function frPoster(g, cls) { return g && g.c ? '<img class="' + (cls || "frpo") + '" src="' + esc(g.c) + '" alt="" loading="lazy">' : '<span class="' + (cls || "frpo") + ' frnoc" style="background:hsl(' + hueOf(g ? g.n : "") + ' 28% 40%)">' + esc(initials(g ? g.n : "?")) + "</span>"; }
+function frDay(d) { var n = Math.round((parseYmd(todayKey()) - parseYmd(d)) / 864e5); return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? parseYmd(d).toLocaleDateString("en-GB", { weekday: "long" }) : parseYmd(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+function renderFriends() {
+  var el = $("dscFriends"); if (!el) return;
+  if (!cloud) { el.innerHTML = '<div class="empty"><span>Sign in (Settings → Account) to add friends and see what they play.</span></div>'; return; }
+  frLoad(false);
+  var h = "";
+  if (fr.err === "rules") h += '<div class="trkcard"><b>Friends need one setup step</b><span>The database rules need updating before friends work. (This is for whoever runs Hitbox.)</span></div>';
+  /* requests */
+  fr.inbox.forEach(function (x) { h += '<div class="frreq">' + frAv(x.uid) + "<span><b>" + esc(x.name || "Someone") + '</b> wants to be friends</span><button class="btn sm pri" data-frok="' + esc(x.uid) + '">Accept</button><button class="btn sm" data-frno="' + esc(x.uid) + '">Decline</button></div>'; });
+  /* who's playing: the latest from each friend */
+  var people = fr.list.map(function (u) { var p = fr.pub[u] || {}, last = (p.feed || [])[0], nowFresh = p.now && p.at && Date.now() - p.at < 30 * 60e3; return { u: u, p: p, last: last, now: nowFresh ? p.now : null }; });
+  h += '<div class="frtop"><div class="frppl">' + people.map(function (x) {
+    var g = x.now ? { n: x.now.title } : x.last ? frGame(x.p, x.last.g) : null;
+    return '<button class="frp" data-frp="' + esc(x.u) + '"><span class="frpp">' + (g && g.c ? frPoster(g) : g ? frPoster(g) : '<span class="frpo frempty"></span>') + frAv(x.u) + "</span><b>" + esc(fr.names[x.u] || (x.p.name) || "Friend") + "</b><small>" +
+      (x.p.waiting ? "waiting for them" : x.now ? '<i class="frlive"></i>' + esc(x.now.title) : g ? esc(g.n) : "nothing yet") + "</small></button>";
+  }).join("") + '<button class="frp fradd" data-fradd="1"><span class="frpp"><span class="frpo frplus">+</span></span><b>Add</b><small>a friend</small></button></div></div>';
+  h += '<div class="fraddbox" id="frAddBox" hidden><label class="f"><span>Friend\'s code</span><input id="frCode" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="K7QX2M"></label><div class="row-btns"><button class="btn pri" id="frGo">Add</button></div><p class="msg" id="frMsg"></p>' +
+    '<p class="muted" style="margin:0;font-size:14px">Your code: <b class="frcode">' + esc(fr.code || "…") + '</b> <button class="btn sm" id="frCopy">Copy</button></p></div>';
+  /* the feed */
+  var items = [];
+  people.forEach(function (x) { (x.p.feed || []).forEach(function (e) { var g = frGame(x.p, e.g); if (g) items.push({ u: x.u, e: e, g: g }); }); });
+  items.sort(function (a, b) { return (b.e.d + (b.e.t || "")).localeCompare(a.e.d + (a.e.t || "")); });
+  if (!fr.list.length) h += '<div class="empty"><span>Add friends with their code to see what they play. Your code is <b>' + esc(fr.code || "…") + "</b>.</span></div>";
+  else if (!items.length) h += '<div class="empty"><span>' + (people.every(function (x) { return x.p.waiting; }) ? "Waiting for your friends to accept." : "Nothing played lately.") + "</span></div>";
+  else {
+    var last = "";
+    h += '<div class="frfeed">' + items.slice(0, 80).map(function (it) {
+      var day = frDay(it.e.d), head = day !== last ? '<h3 class="nday">' + esc(day) + "</h3>" : ""; last = day;
+      var nm = esc(fr.names[it.u] || it.p && it.p.name || "Friend"), gn = "<b>" + esc(it.g.n) + "</b>";
+      var what = it.e.k === "s" ? "played " + gn : it.e.k === "fin" ? "finished " + gn + ' <i class="frmk s-finished">✓</i>' : it.e.k === "drop" ? "dropped " + gn : "started " + gn;
+      var sub = it.e.k === "s" ? fmtMins(it.e.m) + (it.e.t ? " · " + it.e.t : "") : it.e.k === "fin" && it.g.m ? fmtMins(it.g.m) + " in total" : "";
+      return head + '<div class="fritem"><button class="frwho" data-frp="' + esc(it.u) + '">' + frAv(it.u) + '</button><span class="frtxt"><span><button class="frname" data-frp="' + esc(it.u) + '">' + nm + "</button> " + what + "</span>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
+        '<button class="frgp"' + (it.g.i ? ' data-dgsim-fr="' + esc(it.g.i) + '"' : "") + ">" + frPoster(it.g) + "</button></div>";
+    }).join("") + "</div>";
+  }
+  h += '<p class="muted nfoot">' + (fr.share ? 'Friends see your games, hours and recent sessions, never your notes. <button class="linkb" id="frShareOff">Stop sharing</button>' : 'You\'re not sharing your activity. <button class="linkb" id="frShareOn">Share again</button>') + "</p>";
+  el.innerHTML = h;
+}
+/* a friend's page: playing, finished lately, the year, and the games you both have */
+function frOpen(uid) {
+  var p = fr.pub[uid] || {}, nm = fr.names[uid] || p.name || "Friend", G = p.games || [], h = '<div class="shead"><h2 id="frTitle" class="frh">' + frAv(uid, true) + esc(nm) + '</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+  if (p.waiting) h += '<p class="muted">' + esc(nm) + " hasn't accepted yet, or isn't sharing.</p>";
+  else {
+    if (p.year) h += '<div class="frstats"><div><b>' + Math.round((p.year.m || 0) / 60) + " h</b><small>played in " + esc(p.year.y) + "</small></div><div><b>" + (p.year.fin || 0) + "</b><small>finished in " + esc(p.year.y) + "</small></div><div><b>" + G.length + "</b><small>games</small></div></div>";
+    var row = function (title, list) { return list.length ? '<h3 class="mh">' + title + '</h3><div class="frrow">' + list.map(function (g) { return '<button class="frcell"' + (g.i ? ' data-dgsim-fr="' + esc(g.i) + '"' : "") + ">" + frPoster(g, "frpo big") + "<small>" + esc(g.n) + "</small><em>" + (g.m ? esc(fmtMins(g.m)) : "") + "</em></button>"; }).join("") + "</div>" : ""; };
+    h += row("Playing", G.filter(function (g) { return g.s === "playing"; }));
+    h += row("Finished lately", G.filter(function (g) { return g.s === "finished" && g.f; }).sort(function (a, b) { return b.f.localeCompare(a.f); }).slice(0, 8));
+    h += row("Up next", G.filter(function (g) { return g.s === "backlog"; }).slice(0, 8));
+    var both = G.map(function (g) { var m = games.find(function (x) { return (g.i && x.igdbId === g.i) || normName(x.name) === normName(g.n); }); return m ? { g: g, m: m } : null; }).filter(Boolean)
+      .sort(function (a, b) { return (b.g.m + gs(b.m.id).mins) - (a.g.m + gs(a.m.id).mins); });
+    if (both.length) h += '<h3 class="mh">You both have ' + both.length + '</h3><div class="frboth">' + both.slice(0, 20).map(function (x) { var a = gs(x.m.id).mins, b = x.g.m || 0, mx = Math.max(a, b, 1);
+      return '<div class="frbr"><span class="frbn">' + esc(x.m.name) + '</span><span class="frbb"><i style="width:' + Math.round(a / mx * 100) + '%"></i><em>You ' + esc(a ? fmtMins(a) : "–") + '</em></span><span class="frbb them"><i style="width:' + Math.round(b / mx * 100) + '%"></i><em>' + esc(nm) + " " + esc(b ? fmtMins(b) : "–") + "</em></span></div>"; }).join("") + "</div>";
+  }
+  h += '<div class="row-btns" style="margin-top:8px"><button class="btn danger" data-frrm="' + esc(uid) + '">' + (frRm === uid ? "Tap again to remove " + esc(nm) : "Remove friend") + "</button></div>";
+  $("frBody").innerHTML = h; if (!$("dlgFriend").open) $("dlgFriend").showModal();
+}
+/* in a game's page: which friends have it and how far they are */
+function frGameHTML(o) {
+  var out = [];
+  fr.list.forEach(function (u) { var p = fr.pub[u]; if (!p || !p.games) return; var g = p.games.find(function (x) { return (o.id && x.i === o.id) || normName(x.n) === normName(o.name); }); if (g) out.push({ u: u, g: g }); });
+  if (!out.length) return "";
+  return out.map(function (x) { return '<button class="frgr" data-frp="' + esc(x.u) + '">' + frAv(x.u) + "<span><b>" + esc(fr.names[x.u] || "Friend") + '</b> · <span class="frst s-' + esc(x.g.s) + '">' + esc((ST_NAME[x.g.s] || x.g.s).toLowerCase()) + "</span>" + (x.g.m ? " · " + esc(fmtMins(x.g.m)) : "") + "</span></button>"; }).join("");
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-frp], [data-fradd], #frGo, #frCopy, [data-frok], [data-frno], [data-frrm], #frShareOff, #frShareOn, [data-dgsim-fr]"); if (!b) return;
+  if (b.dataset.dgsimFr) { if ($("dlgFriend").open) $("dlgFriend").close(); dgOpen(b.dataset.dgsimFr, false); return; }
+  if (b.dataset.frp) { frRm = ""; if ($("dlgDG").open) $("dlgDG").close(); frOpen(b.dataset.frp); return; }
+  if (b.dataset.fradd) { var bx = $("frAddBox"); bx.hidden = !bx.hidden; if (!bx.hidden) $("frCode").focus(); return; }
+  if (b.id === "frGo") { $("frMsg").textContent = "Looking…"; frAdd($("frCode").value).then(function (n) { toast("Request sent to " + n); renderFriends(); }).catch(function (x) { $("frMsg").textContent = x && x.code === "permission-denied" ? "Friends aren't set up on this Hitbox yet (database rules)." : x.message; }); return; }
+  if (b.id === "frCopy") { try { navigator.clipboard.writeText(fr.code); toast("Code copied"); } catch (x) {} return; }
+  if (b.dataset.frok) { var r = fr.inbox.find(function (x) { return x.uid === b.dataset.frok; }); frAccept(b.dataset.frok, r && r.name).then(function () { toast("You're now friends"); }); return; }
+  if (b.dataset.frno) { frDecline(b.dataset.frno); return; }
+  if (b.dataset.frrm) { var u = b.dataset.frrm; if (frRm !== u) { frRm = u; frOpen(u); return; } frRm = ""; frRemove(u).then(function () { $("dlgFriend").close(); renderFriends(); toast("Removed"); }); return; }
+  if (b.id === "frShareOff" || b.id === "frShareOn") { fr.share = b.id === "frShareOn"; frSaveMine(); localStorage.removeItem("hb-frpub-" + (cloud && cloud.uid)); frPublish(); renderFriends(); return; }
+});
 /* ---------- Import from Backloggd (the Toolkittd JSON export) ---------- */
 var BK_ST = { completed: "finished", retired: "finished", shelved: "paused", abandoned: "dropped" };
 function isBackloggd(j) { return Array.isArray(j) && j.length > 0 && j.some(function (x) { return x && x.game_log && x.name; }); }
@@ -3876,8 +4058,8 @@ function mineOf(x) { var y = String(x.year || ""); return games.find(function (g
 function renderDiscover() {
   setTimeout(alertsSeen, 1500); /* seeing the Wishlist alerts clears the dot */
   document.querySelectorAll("#dscTabs [data-dt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dt === dsc.tab)); });
-  $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news";
-  if (dsc.tab === "find") renderFind(); else renderNews();
+  $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news"; $("dscFriends").hidden = dsc.tab !== "friends";
+  if (dsc.tab === "find") renderFind(); else if (dsc.tab === "friends") renderFriends(); else renderNews();
 }
 function renderFind() {
   var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; };
@@ -4245,6 +4427,7 @@ function dgPaint(o, root, embedded) {
   if (!embedded) h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · Open</button>" :
     dgAddHTML(o);
   /* 3: about */
+  var frh = frGameHTML(o); if (frh) h += sec("Friends", '<div class="frgl">' + frh + "</div>");
   if (o.ttb && ttbMain(o.ttb)) { var tmine = mine && mine.status !== "finished" ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine)); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */

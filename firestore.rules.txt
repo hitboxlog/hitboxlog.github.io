@@ -5,5 +5,22 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Friends: your public summary can be read by the people on your friends list
+    match /users/{uid}/meta/public {
+      allow read: if request.auth != null
+        && request.auth.uid in get(/databases/$(database)/documents/users/$(uid)/meta/friends).data.list;
+    }
+    // Friend requests: anyone signed in can leave (or take back) their own note in your inbox
+    match /users/{uid}/inbox/{from} {
+      allow create, update: if request.auth != null && request.auth.uid == from
+        && request.resource.data.keys().hasOnly(['name', 'code', 'at']);
+      allow delete: if request.auth != null && request.auth.uid == from;
+    }
+    // Friend codes: anyone signed in can look one up; only its owner can make or change it
+    match /codes/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
   }
 }
