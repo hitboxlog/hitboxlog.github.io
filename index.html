@@ -546,6 +546,7 @@ main { position: relative; isolation: isolate; }
 .mtot { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; color: var(--ink); cursor: pointer; text-align: left; }
 .mtot b { font: 400 34px/1 var(--display); letter-spacing: 0; }
 .mtot svg { width: 15px; height: 15px; color: var(--muted); opacity: .8; }
+.mhl .mlbl { margin-top: 8px; }
 .mbig { font: 400 30px/1 var(--display); color: var(--ink); } .mlbl { font: 600 12px/1 var(--f); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
 .mfacts { font-size: 14px; color: var(--muted); } .mfacts b { color: var(--ink); font-weight: 600; }
 .mstw { position: relative; flex: none; }
@@ -2707,7 +2708,7 @@ function actStripHTML(list) {
   var max = Math.max.apply(null, Object.keys(per).map(function (k) { return per[k]; })), cells = "", days = 0;
   for (var i = 29; i >= 0; i--) { var d = addDays(new Date(), -i), k = ymd(d), v = per[k] || 0; if (v) days++;
     cells += '<i class="a' + (v ? Math.max(1, Math.ceil(v / max * 3)) : 0) + '" title="' + esc(d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })) + (v ? " · " + fmtMins(v) : "") + '"></i>'; }
-  return '<div class="mact30"><div class="mstrip" role="img" aria-label="Played on ' + days + ' of the last 30 days">' + cells + '</div><div class="mstripl"><span>' + days + " day" + (days === 1 ? "" : "s") + " played in the last 30</span><span hidden>today</span></div></div>";
+  return '<div class="mact30"><div class="mstrip" role="img" aria-label="Played on ' + days + ' of the last 30 days">' + cells + '</div><div class="mstripl"><span>' + days + " day" + (days === 1 ? "" : "s") + " played</span><span hidden>today</span></div></div>";
 }
 document.addEventListener("click", function (e) { var l = $("gStList"); if (l && !l.hidden && !e.target.closest(".mstw")) { l.hidden = true; } });
 function gInfoPaint(g) {
@@ -2754,7 +2755,7 @@ function renderGame(id) {
     /* Mine: your hours big, the status as one coloured chip, then labelled sections; rarely used settings fold away at the bottom */
     /* when the progress bar shows your hours, the big line is when you last played instead (no double information) */
     '<div class="mhero s-' + esc(g.status) + '"><div class="mhl">' + /* the 30-day strip shows recent play; a small line only when there's no strip (nothing in the last 30 days) */
-      (hasBar ? (strip ? "" : '<span class="mfacts">' + (s.last ? "Last played " + esc(lastWord(s.last).replace(/^(Today|Yesterday)$/, function (m) { return m.toLowerCase(); })) : "Not played yet") + "</span>") :
+      (hasBar ? (strip ? '<span class="mlbl">Last 30 days</span>' : '<span class="mfacts">' + (s.last ? "Last played " + esc(lastWord(s.last).replace(/^(Today|Yesterday)$/, function (m) { return m.toLowerCase(); })) : "Not played yet") + "</span>") :
       '<button id="gTotal" class="mtot" title="Type a different total"><b>' + (s.mins ? fmtMins(s.mins) : "0h") + '</b>' + PENCIL + "</button>") +
       (!hasBar && s.last ? '<span class="mfacts">last played <b>' + esc(lastWord(s.last).toLowerCase()) + "</b></span>" : "") + "</div>" +
       '<div class="mstw"><button class="mst" id="gStBtn" aria-haspopup="true" aria-expanded="false"><i></i>' + esc(ST_NAME[g.status] || g.status) + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
