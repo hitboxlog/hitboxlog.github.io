@@ -641,7 +641,8 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgflame { width: 30px; height: 30px; flex: none; fill: var(--paused); margin: 0 4px; }
 .dgtags { font: 500 12.5px/1.4 var(--f); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .dgadd .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
-.dgmorest { display: contents; } .dgmorest summary { list-style: none; cursor: pointer; } .dgmorest summary::-webkit-details-marker { display: none; }
+.dgmorest { display: contents; }
+.dstale { opacity: .4; pointer-events: none; transition: opacity .2s; } .dpick[hidden] { display: none; } .dgmorest summary { list-style: none; cursor: pointer; } .dgmorest summary::-webkit-details-marker { display: none; }
 .dgmorest[open] summary { display: none; } .dgmorest > div { display: contents; }
 .dgpills { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
 .dgpills i { font-style: normal; font-size: 13px; padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -3875,7 +3876,7 @@ function renderFind() {
   if (searching) { paintSearch(); return; }
   top += alertsHTML() + '<div id="dWeek"></div>';
   var h = top + '<div class="dfilt"><div class="chips" role="group" aria-label="Release date">' + DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") + "</div>" +
-    (dsc.range === "pick" ? '<div class="dpick"><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>' : "") +
+    '<div class="dpick"' + (dsc.range === "pick" ? "" : " hidden") + '><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>' +
     '<div class="chips" role="group" aria-label="Platform">' + DPLAT.map(function (p) { return chip("data-dp", p[0], p[1], dsc.plat.indexOf(p[0]) >= 0); }).join("") + "</div>" +
     '<div class="dsel">' + sel("dGenre", DGEN, dsc.genre) + sel("dTheme", DTHEME, dsc.theme) + sel("dMin", [["", "Any rating"], ["70", "Rated 70+"], ["80", "Rated 80+"], ["90", "Rated 90+"]], dsc.min) + "</div>" +
     '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + [["date", "Release date"], ["hype", "Most anticipated"], ["rating", "Top rated"]].map(function (s) { return '<button data-ds="' + s[0] + '" aria-pressed="' + (dsc.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>";
@@ -3957,14 +3958,24 @@ function favHTML() {
   if (!fav.length) return "";
   return '<section class="dsec"><h3>More like your favourites</h3><div class="chips nchips">' + fav.map(function (g) { return '<button data-dgsimg="' + esc(g.igdbId) + '">' + esc(g.name) + "</button>"; }).join("") + "</div></section>";
 }
+/* changing a filter only updates the buttons and the results; the page around them stays put */
+function filtUpdate() {
+  var B = $("dBrowse"); if (!B || !B.querySelector(".dfilt")) { renderFind(); return; }
+  B.querySelectorAll("[data-dr]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.dr === dsc.range)); });
+  B.querySelectorAll("[data-dp]").forEach(function (x) { x.setAttribute("aria-pressed", String(dsc.plat.indexOf(x.dataset.dp) >= 0)); });
+  B.querySelectorAll("[data-ds]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.ds === dsc.sort)); });
+  var pk = B.querySelector(".dpick"); if (pk) pk.hidden = dsc.range !== "pick";
+  dscLoad(false);
+}
+var dscPrev = [];
 function dscLoad(more) {
   var dd = dscDates(), key = JSON.stringify([dd, dsc.plat, dsc.genre, dsc.theme, dsc.min, dsc.sort]);
   if (!more && key === dscKey && dscRes.length) { paintFind(); return; }
-  if (!more) { dscRes = []; dscKey = key; }
+  if (!more) { if (dscRes.length) dscPrev = dscRes; dscRes = []; dscKey = key; }
   if (!artUrl) { $("dRes").innerHTML = '<div class="empty"><span>Discover needs the poster service. Check Settings → Game search &amp; posters.</span></div>'; return; }
   dscBusy = true; paintFind();
   art("/discover", { from: dd[0], to: dd[1], plat: dsc.plat.join(","), genre: dsc.genre, theme: dsc.theme, min: dsc.min, sort: dsc.sort, offset: more ? dscRes.length : 0 }).then(function (j) {
-    if (key !== dscKey) return; dscRes = dscRes.concat(j.results || []); dscMore = !!j.more; dscBusy = false; paintFind();
+    if (key !== dscKey) return; dscRes = dscRes.concat(j.results || []); dscMore = !!j.more; dscBusy = false; dscPrev = []; paintFind();
   }).catch(function (e) {
     if (key !== dscKey) return; dscBusy = false;
     $("dRes").innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with Discover in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load games right now. Try again in a moment.") + "</span></div>";
@@ -3972,6 +3983,8 @@ function dscLoad(more) {
 }
 function paintFind() {
   var el = $("dRes"); if (!el) return;
+  /* while new results load, the old ones stay (faded) so nothing collapses and jumps */
+  if (!dscRes.length && dscBusy && dscPrev.length) { el.innerHTML = '<div class="dstale">' + cardsHTML(dscPrev, "b") + "</div>"; return; }
   if (!dscRes.length) { if (dscKey.indexOf("search:") === 0) dscKey = ""; el.innerHTML = dscBusy ? '<p class="muted dload">Finding games…</p>' : '<div class="empty"><span>No games match. Try a wider date range or fewer filters.</span></div>'; return; }
   el.innerHTML = cardsHTML(dscRes, "b") + (dscBusy ? '<p class="muted dload">Loading…</p>' : dscMore ? '<button class="btn dmore" id="dMore">Show more</button>' : "");
 }
@@ -3993,9 +4006,9 @@ document.addEventListener("click", function (e) {
   if (!e.target.closest || !e.target.closest("#view-discover")) return;
   var b;
   if ((b = e.target.closest("[data-dt]"))) { dsc.tab = b.dataset.dt; dscSave(); renderDiscover(); return; }
-  if ((b = e.target.closest("[data-dr]"))) { dsc.range = b.dataset.dr; dscSave(); renderFind(); return; }
-  if ((b = e.target.closest("[data-dp]"))) { var p = b.dataset.dp, i = dsc.plat.indexOf(p); if (i >= 0) dsc.plat.splice(i, 1); else dsc.plat.push(p); dscSave(); renderFind(); return; }
-  if ((b = e.target.closest("[data-ds]"))) { dsc.sort = b.dataset.ds; dscSave(); renderFind(); return; }
+  if ((b = e.target.closest("[data-dr]"))) { dsc.range = b.dataset.dr; dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-dp]"))) { var p = b.dataset.dp, i = dsc.plat.indexOf(p); if (i >= 0) dsc.plat.splice(i, 1); else dsc.plat.push(p); dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-ds]"))) { dsc.sort = b.dataset.ds; dscSave(); filtUpdate(); return; }
   if ((b = e.target.closest("#dMore"))) { dscLoad(true); return; }
   if ((b = e.target.closest("[data-dopen]"))) { if (b.dataset.dopen) dgOpen(b.dataset.dopen, false); else if (b.dataset.game2) openGame(b.dataset.game2); return; }
   if ((b = e.target.closest("[data-dadd]"))) {
