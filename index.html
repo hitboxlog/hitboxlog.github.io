@@ -2075,7 +2075,7 @@ function tileHTML(g, o) {
   return '<div class="tile s-' + esc(g.status) + '" data-id="' + esc(g.id) + '"><button class="tilebtn" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
     (g.cover ? '<span class="art">' + imgHTML(g) : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
     (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + (platsOf(g).length ? '<span class="plat">' + esc(platsOf(g).join(" · ")) + "</span>" : "") + "</span><b>" + esc(g.name) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
-    '<button class="tmore" data-menu="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': actions">' + DOTS + "</button>" +
+    /* no menu button on the poster: long-press (phone) or right-click (PC) opens the menu */
     (o.grip ? '<button class="grip" aria-label="Move ' + esc(g.name) + '. Arrow keys move it earlier or later.">' + GRIP + "</button>" : "") + "</div>";
 }
 /* wishlist games with a release date ahead (or out in the last two weeks), soonest first */
