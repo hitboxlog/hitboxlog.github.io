@@ -711,6 +711,7 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .ttbt { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .ttbt span:first-child { font-weight: 600; }
 .ttbbar { height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
 .ttbbar i { display: block; height: 100%; border-radius: inherit; background: var(--playing); }
+.ttbsrc { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
 .ttbbar.ttbm { position: relative; overflow: visible; height: 8px; } .ttbm i { position: absolute; left: 0; top: 0; }
 .ttbtk { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
 .ttbtk.past { background: var(--card); }
@@ -1265,7 +1266,7 @@ var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; }
 /* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
 var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
 /* the poster service version this app needs; if the service is older and can update itself, Hitbox asks it to (bump with WORKER_VERSION) */
-var ART_WANT = "2026.12.14.1", artVer = { v: "", self: false, upd: "" };
+var ART_WANT = "2026.12.15.1", artVer = { v: "", self: false, upd: "" };
 function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function artCheck() {
   if (!artUrl) return;
@@ -1953,26 +1954,30 @@ function ttbSane(t, released) {
 function ttbOf(g) { var t = g && g.igdbId && ttbData[g.igdbId]; return ttbSane(t, g && g.released); }
 function ttbMain(t) { return t ? (t.n || t.h || t.c) : 0; }
 function ttbH(h) { return (h >= 10 ? Math.round(h) : Math.round(h * 2) / 2) + " h"; }
-function ttbLoad() {
+var ttbRounds = 0;
+function ttbLoad(again) {
   if (ttbBusy || !artUrl) return; var now = Date.now();
-  try { if (now - (Number(localStorage.getItem("hb-ttbchk2")) || 0) < 36e5) return; } catch (e) {}
-  var want = games.filter(function (g) { var t = g.igdbId && ttbData[g.igdbId]; return g.igdbId && (!t || now - (t.at || 0) > 14 * 864e5); }).map(function (g) { return g.igdbId; });
+  if (!again) { try { if (now - (Number(localStorage.getItem("hb-ttbchk2")) || 0) < 36e5) return; } catch (e) {} ttbRounds = 0; }
+  /* times saved before HowLongToBeat was added (no source) are fetched again */
+  var want = games.filter(function (g) { var t = g.igdbId && ttbData[g.igdbId]; return g.igdbId && (!t || !t.src && (t.n || t.h || t.c) || t.more || now - (t.at || 0) > 14 * 864e5); }).map(function (g) { return g.igdbId; });
   want = want.filter(function (x, i) { return want.indexOf(x) === i; }).slice(0, 400); if (!want.length) return;
   ttbBusy = true; try { localStorage.setItem("hb-ttbchk2", String(now)); } catch (e) {}
   art("/ttb", { ids: want.join(",") }).then(function (j) {
-    var T = j.times || {}; want.forEach(function (id) { var t = T[id]; ttbData[id] = t ? { h: t.h, n: t.n, c: t.c, count: t.count || 0, at: now } : { at: now }; });
+    var T = j.times || {}, more = false;
+    want.forEach(function (id) { var t = T[id]; ttbData[id] = t ? { h: t.h, n: t.n, c: t.c, count: t.count || 0, src: t.src || "igdb", more: !!t.more, at: now } : { at: now, src: "none" }; if (t && t.more) more = true; });
     lsSet("hb-ttb", ttbData); ttbBusy = false; renderAll();
+    /* the service does a batch at a time: ask for the rest shortly */
+    if (more && ++ttbRounds < 40) setTimeout(function () { ttbLoad(true); }, 4000);
   }).catch(function () { ttbBusy = false; try { localStorage.removeItem("hb-ttbchk2"); } catch (e) {} }); /* an old poster service: try again next time */
 }
 /* your hours against how long it usually takes */
 function ttbGameHTML(g) {
   var t = ttbOf(g); if (!t) return ""; var avg = ttbMain(t), mine = gs(g.id).mins / 60, more = t.c && t.c > avg ? " · 100%: " + ttbH(t.c) : "";
-  if (g.status === "finished") return '<div class="ttb"><div class="ttbt"><span>You took ' + (mine ? ttbH(mine) : "—") + '</span><span class="muted">' + [t.h ? "story only " + ttbH(t.h) : "", t.n ? "usual " + ttbH(t.n) : "", t.c ? "100% " + ttbH(t.c) : ""].filter(Boolean).join(" · ") + "</span></div></div>";
-  if (g.status === "infinite") return "";
+  if (g.status === "finished") return ttbBarHTML(t, mine, true);
   return ttbBarHTML(t, mine);
 }
 /* one bar with your hours and a tick for each goal: story only, usual, 100% (empty when you haven't started) */
-function ttbBarHTML(t, mine) {
+function ttbBarHTML(t, mine, done) {
   var avg = ttbMain(t), marks = [["Story", t.h], ["Usual", t.n], ["100%", t.c]].filter(function (m) { return m[1] > 0; }), max = Math.max(mine, marks.reduce(function (x, m) { return Math.max(x, m[1]); }, 0));
   var nextM = marks.filter(function (m) { return m[1] > mine; }), left = nextM.length ? (nextM.some(function (m) { return m[0] === "Usual"; }) ? ["Usual", t.n] : nextM[0]) : null;
   var lastX = -99, ticks = "", labs = "";
@@ -1984,7 +1989,9 @@ function ttbBarHTML(t, mine) {
     if (x - lastX < 14 && i < marks.length - 1) return;
     labs += '<span class="ttblb ' + edge + (mine >= m[1] ? " past" : "") + '" style="left:' + x.toFixed(1) + '%">' + m[0] + "<br>" + ttbH(m[1]).replace(" h", "") + "</span>"; lastX = x;
   });
-  return '<div class="ttb"><div class="ttbt"><span>' + (mine ? ttbH(mine) + " played" : "Not started") + '</span><span class="muted">' + (!mine ? "about " + ttbH(avg) + " to beat" : left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
+  /* a finished game: how your time compares with the usual one */
+  var dn = done ? (mine ? (Math.abs(mine - avg) < Math.max(1, avg * .05) ? "about the usual time" : ttbH(Math.abs(mine - avg)) + (mine < avg ? " faster" : " longer") + " than usual") : "no time logged") : "";
+  return '<div class="ttb"' + (t.src === "hltb" ? ' title="Times from HowLongToBeat"' : "") + '><div class="ttbt"><span>' + (done ? "You took " + (mine ? ttbH(mine) : "—") : mine ? ttbH(mine) + " played" : "Not started") + '</span><span class="muted">' + (done ? dn : !mine ? "about " + ttbH(avg) + " to beat" : left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
     '<div class="ttbbar ttbm"><i style="width:' + (mine / max * 100).toFixed(1) + '%"></i>' + ticks + '</div><div class="ttblbs">' + labs + "</div></div>";
 }
 /* the whole Up next queue: hours left and how long that is at your pace */
@@ -4519,7 +4526,7 @@ function dgStatsHTML(o) {
   return (tiles || tags.length ? '<div class="dgstats">' + (tiles ? '<div class="dgtiles">' + tiles + "</div>" : "") + (tags.length ? '<div class="dgtags">' + tags.map(esc).join(" · ") + "</div>" : "") + "</div>" : "");
 }
 function dgPaint(o, root, embedded) {
-  if (o.id && "ttb" in o) { var tk = ttbData[o.id]; if (!tk || !tk.n) { ttbData[o.id] = Object.assign({ at: Date.now() }, o.ttb || {}); lsSet("hb-ttb", ttbData); } }
+  if (o.id && "ttb" in o) { var tk = ttbData[o.id]; if (!tk || !tk.n || (o.ttb && o.ttb.src === "hltb" && tk.src !== "hltb")) { ttbData[o.id] = Object.assign({ at: Date.now() }, o.ttb || {}); lsSet("hb-ttb", ttbData); } }
   root = root || $("dgBody"); if (!embedded) dgCur = o; root._dg = o; var mine = mineOf(o), sec = function (title, body) { return body ? '<section class="dgsec"><h3>' + title + "</h3>" + body + "</section>" : ""; };
   var h = embedded ? "" : dgHead() + '<div class="dgban"' + (o.banner ? ' style="--ban:url(\'' + esc(o.banner) + '\')"' : "") + '></div>' +
     '<div class="dghero"><img class="dgpost" src="' + esc(o.cover) + '" alt=""><div class="dghtxt"><h2 id="dgTitle">' + esc(o.name) + '</h2><span class="dwhen">' + esc(dscWhen(o.released)) + "</span>" +
@@ -4530,7 +4537,7 @@ function dgPaint(o, root, embedded) {
     dgAddHTML(o);
   /* 3: about */
   var frh = frGameHTML(o); if (frh) h += sec("Friends", '<div class="frgl">' + frh + "</div>");
-  if (ttbSane(o.ttb, o.released)) { var tmine = mine && mine.status !== "finished" ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine)); }
+  if (ttbSane(o.ttb, o.released)) { var tmine = mine && mine.status !== "finished" ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine) + '<p class="ttbsrc">' + (o.ttb.src === "hltb" ? "From HowLongToBeat" : "From IGDB") + (o.ttb.count ? " · " + o.ttb.count + " players" : "") + "</p>"); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */
   if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {

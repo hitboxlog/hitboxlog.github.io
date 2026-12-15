@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2026.12.14.1";
+const WORKER_VERSION = "2026.12.15.1";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -115,10 +115,69 @@ const GFIELDS = "fields name,summary,storyline,first_release_date,cover.image_id
   "release_dates.date,release_dates.human,release_dates.platform.abbreviation,release_dates.platform.name," +
   "websites.url,websites.category,websites.type,external_games.category,external_games.external_game_source,external_games.uid,version_parent;";
 /* time to beat from IGDB (players' reports), in hours rounded to the half hour */
+/* Time to beat: HowLongToBeat first (far more players report there), IGDB when HowLongToBeat has nothing.
+   HowLongToBeat has no official API, so this reads it the way its own site does; when that breaks, IGDB's times are used. */
+const HLTB = "https://howlongtobeat.com", HLTB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+let hltbS = null;
+async function hltbSetup(ops) {
+  if (hltbS && Date.now() - hltbS.at < 30 * 60e3) return hltbS;
+  ops.n += 8;
+  let path = "/api/s";
+  try {
+    const home = await (await fetch(HLTB + "/", { headers: { "user-agent": HLTB_UA } })).text();
+    const chunks = [...home.matchAll(/src="(\/_next\/static\/chunks\/[^"]+\.js)"/g)].map(m => m[1]).sort((a, b) => (/_app|pages/.test(b) ? 1 : 0) - (/_app|pages/.test(a) ? 1 : 0)).slice(0, 6);
+    for (const c of chunks) {
+      const js = await (await fetch(HLTB + c, { headers: { "user-agent": HLTB_UA } })).text();
+      const m = js.match(/fetch\s*\(\s*["']\/api\/([a-zA-Z0-9_\/]+)[^"']*["'][^,]{0,80},\s*{[^}]*method:\s*["']POST["']/i);
+      if (m) { path = "/api/" + m[1].replace(/\/+$/, ""); break; }
+    }
+  } catch (e) { /* keep the default path */ }
+  const s = { path, at: Date.now(), token: "", key: "", val: "" };
+  try {
+    const j = await (await fetch(HLTB + path + "/init?t=" + Date.now(), { headers: { "user-agent": HLTB_UA, referer: HLTB + "/" } })).json();
+    s.token = j.token || "";
+    for (const k of Object.keys(j)) { if (/key/i.test(k)) s.key = j[k]; else if (/val/i.test(k)) s.val = j[k]; }
+  } catch (e) {}
+  hltbS = s; return s;
+}
+const normT = (x) => String(x || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[™®©]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "");
+async function hltbFind(name, year, ops) {
+  const ck = new Request("https://hltb.cache/" + encodeURIComponent(normT(name) + "|" + (year || "")));
+  const cache = caches.default, hit = await cache.match(ck); ops.n++;
+  if (hit) return hit.json();
+  const S = await hltbSetup(ops); ops.n += 2;
+  const body = { searchType: "games", searchTerms: String(name).split(/\s+/).filter(Boolean), searchPage: 1, size: 20,
+    searchOptions: { games: { userId: 0, platform: "", sortCategory: "popular", rangeCategory: "main", rangeTime: { min: 0, max: 0 }, gameplay: { perspective: "", flow: "", genre: "", difficulty: "" }, rangeYear: { max: "", min: "" }, modifier: "hide_dlc" },
+      users: { sortCategory: "postcount" }, lists: { sortCategory: "follows" }, filter: "", sort: 0, randomizer: 0 }, useCache: true };
+  const H = { "content-type": "application/json", accept: "*/*", "user-agent": HLTB_UA, referer: HLTB + "/", origin: HLTB };
+  if (S.token) { H["x-auth-token"] = S.token; if (S.key) { H["x-hp-key"] = S.key; H["x-hp-val"] = S.val; body[S.key] = S.val; } }
+  const r = await fetch(HLTB + S.path, { method: "POST", headers: H, body: JSON.stringify(body) });
+  if (!r.ok) { if (r.status === 403 || r.status === 404) hltbS = null; throw new Error("hltb " + r.status); }
+  const list = ((await r.json()) || {}).data || [], want = normT(name);
+  /* the same name, and the same year when both are known (a remake is a different game) */
+  const yr = (g) => Number(g.release_world) || 0;
+  let g = list.find((x) => normT(x.game_name) === want && (!year || !yr(x) || Math.abs(yr(x) - year) <= 1)) || list.find((x) => normT(x.game_name) === want);
+  const h = (v) => (v > 0 ? Math.round(v / 1800) / 2 : 0);
+  const out = g && (g.comp_main || g.comp_plus || g.comp_100) ? { h: h(g.comp_main), n: h(g.comp_plus) || h(g.comp_main), c: h(g.comp_100), count: g.comp_all_count || 0, src: "hltb", hid: g.game_id } : null;
+  await cache.put(ck, new Response(JSON.stringify(out), { headers: { "content-type": "application/json", "cache-control": "max-age=" + (out ? 7 * 86400 : 2 * 86400) } }));
+  return out;
+}
 async function ttb(env, ids) {
-  const rows = await igdb(env, "game_time_to_beats", "fields game_id,hastily,normally,completely,count; where game_id = (" + ids.join(",") + "); limit 500;");
+  const [rows, names] = await Promise.all([
+    igdb(env, "game_time_to_beats", "fields game_id,hastily,normally,completely,count; where game_id = (" + ids.join(",") + "); limit 500;"),
+    igdb(env, "games", "fields name,first_release_date; where id = (" + ids.join(",") + "); limit 500;").catch(() => [])]);
   const h = v => (v > 0 ? Math.round(v / 1800) / 2 : 0), out = {};
-  rows.forEach(r => { if (r.game_id && (r.normally || r.hastily || r.completely)) out[r.game_id] = { h: h(r.hastily), n: h(r.normally), c: h(r.completely), count: r.count || 0 }; });
+  rows.forEach(r => { if (r.game_id && (r.normally || r.hastily || r.completely)) out[r.game_id] = { h: h(r.hastily), n: h(r.normally), c: h(r.completely), count: r.count || 0, src: "igdb" }; });
+  /* HowLongToBeat for as many as fit in one call (Cloudflare allows 50 outside requests on the free plan); the rest are marked to ask again */
+  const ops = { n: 3 }; let down = false;
+  for (const g of names) {
+    if (down || ops.n > 42) { if (!down) out[g.id] = Object.assign({}, out[g.id] || {}, { more: true }); continue; }
+    try {
+      const yr = g.first_release_date ? new Date(g.first_release_date * 1000).getUTCFullYear() : 0;
+      const x = await hltbFind(g.name, yr, ops);
+      if (x) out[g.id] = x;
+    } catch (e) { down = true; } /* HowLongToBeat isn't answering: keep IGDB's for now */
+  }
   return out;
 }
 async function gamePage(url, env) {
