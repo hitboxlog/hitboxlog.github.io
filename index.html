@@ -129,7 +129,7 @@ main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background
 .calsw { margin-left: auto; display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
 #calToday:not([hidden]) + .calsw, #rbToday:not([hidden]) + .calsw { margin-left: 8px; }
 .calsw button { border: 0; background: none; padding: 6px 9px; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
-.calsw button svg { width: 19px; height: 19px; } .calsw button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.calsw button svg { width: 19px; height: 19px; } .calsw .cswhelp { font: 600 15px var(--f); border-left: 1px solid var(--line); min-width: 32px; } .calsw button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .tabs .frdot { position: absolute; top: 6px; margin-left: 18px; } .tabs button { position: relative; }
 .mnav { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: var(--shadow); }
 .mnav svg { width: 22px; height: 22px; }
@@ -624,6 +624,23 @@ main { position: relative; isolation: isolate; }
 .rxc b { font-size: 13px; } .rxc small { color: var(--muted); font-size: 11px; margin-top: 2px; }
 .rxc.me { justify-content: flex-end; } .rxc.me span { background: color-mix(in srgb, var(--acc) 16%, transparent); }
 .rxin { display: flex; gap: 8px; } .rxin input { flex: 1; min-width: 0; }
+
+/* help, welcome, getting started */
+.helpb { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font: 600 15px var(--f); cursor: pointer; display: grid; place-items: center; padding: 0; margin-left: 8px; }
+.calhead .helpb, #view-discover .monthnav .helpb, #view-stats .monthnav .helpb { margin-left: auto; } .calhead .num + .helpb { margin-left: 10px; }
+@media (hover: hover) { .helpb:hover { color: var(--ink); border-color: var(--ink); } }
+#hpBody p { margin: 0 0 10px; font-size: 16px; line-height: 1.45; }
+.wcsheet { text-align: center; align-items: center; } .wcsheet h2 { font: 400 28px var(--display); margin: 4px 0; } .wcsheet p { margin: 0 0 10px; font-size: 16px; line-height: 1.45; } .wcsheet .row-btns { justify-content: center; }
+.wcsteps { text-align: left; margin: 0 0 10px; padding-left: 22px; font-size: 16px; line-height: 1.45; } .wcsteps li { margin-bottom: 6px; }
+#calTitle, #rbTitle { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) { #calTitle, #rbTitle { font-size: 24px; } }
+.wclogo { width: 64px; height: 64px; border-radius: 16px; background: var(--acc); display: grid; place-items: center; margin: 6px auto 4px; } .wclogo span { width: 22px; height: 22px; border-radius: 50%; background: var(--bg); }
+.gscard { padding: 12px 14px 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 14px; }
+.gshead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; } .gshead b { font: 600 16px var(--f); }
+.gsrow { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 9px 0; font: 15px var(--f); color: var(--ink); text-align: left; cursor: pointer; }
+.gsrow:first-of-type { border-top: 0; } .gsrow.done { color: var(--muted); cursor: default; } .gsrow.done span:nth-child(2) { text-decoration: line-through; }
+.gsbox { width: 20px; height: 20px; flex: none; border-radius: 6px; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; color: #fff; }
+.gsrow.done .gsbox { background: var(--finished); border-color: var(--finished); } .gsgo { margin-left: auto; color: var(--muted); font-size: 18px; }
 /* Wrapped stories */
 dialog.wrapd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0d080f; color: #f6e8da; overflow: hidden; }
 dialog.wrapd::backdrop { background: #0d080f; }
@@ -969,7 +986,7 @@ button.stat b { padding-right: 10px; }
 <main>
 <div id="amb" aria-hidden="true"></div>
 <section id="view-library" class="view">
-  <div class="calhead"><h1><button id="libHome" class="h1btn">Games</button></h1><span id="libCount" class="num muted"></span></div>
+  <div class="calhead"><h1><button id="libHome" class="h1btn">Games</button></h1><span id="libCount" class="num muted"></span><button class="helpb" data-help="games" aria-label="How this tab works">?</button></div>
   <div class="searchrow"><input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games"><select id="libPlat" aria-label="Platform"></select></div>
   <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
   <div id="svcBar" class="svcbar" hidden></div>
@@ -983,7 +1000,8 @@ button.stat b { padding-right: 10px; }
     <h1 id="calTitle"></h1>
     <button id="calNext" class="mnav" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button id="calToday" class="btn sm" hidden>Today</button>
-    <div class="calsw" role="group" aria-label="View"><button data-calsw="cal" aria-label="Calendar" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg></button><button data-calsw="ribbons" aria-label="Ribbons" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button></div>
+    <div class="calsw" role="group" aria-label="View"><button data-calsw="cal" aria-label="Calendar" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg></button><button data-calsw="ribbons" aria-label="Ribbons" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button><button class="cswhelp" data-help="cal" aria-label="How this tab works">?</button></div>
+  
   </div>
   <div class="calsum" id="calSum"></div>
   <p class="evline" id="calEv" hidden></p>
@@ -999,7 +1017,8 @@ button.stat b { padding-right: 10px; }
     <h1 id="rbTitle"></h1>
     <button id="rbNext" class="mnav" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button id="rbToday" class="btn sm" hidden>This month</button>
-    <div class="calsw" role="group" aria-label="View"><button data-calsw="cal" aria-label="Calendar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg></button><button data-calsw="ribbons" aria-label="Ribbons" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button></div>
+    <div class="calsw" role="group" aria-label="View"><button data-calsw="cal" aria-label="Calendar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg></button><button data-calsw="ribbons" aria-label="Ribbons" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button><button class="cswhelp" data-help="ribbons" aria-label="How this tab works">?</button></div>
+  
   </div>
   <p class="hint" id="rbSum"></p>
   <div class="rbwrap"><div class="rb-axis" id="rbAxis" aria-hidden="true"></div><div id="rbList" class="rb-list"></div></div>
@@ -1013,12 +1032,14 @@ button.stat b { padding-right: 10px; }
     <button id="stPrev" class="mnav" aria-label="Previous year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <h1 id="stTitle"></h1>
     <button id="stNext" class="mnav" aria-label="Next year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  
+    <button class="helpb" data-help="stats" aria-label="How this tab works">?</button>
   </div>
   <div id="stMode" class="sortbar" role="group" aria-label="Period"><div class="segs"><button data-sm="week">Week</button><button data-sm="month">Month</button><button data-sm="year">Year</button><button data-sm="all">All time</button></div></div>
   <div id="stBody"></div>
 </section>
 <section id="view-discover" class="view" hidden>
-  <div class="monthnav"><h1>Discover</h1></div>
+  <div class="monthnav"><h1>Discover</h1><button class="helpb" data-help="discover" aria-label="How this tab works">?</button></div>
   <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button></div></div>
   <div id="dscFind">
     <label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" autocomplete="off" enterkeyhint="search"><button type="button" class="dclr" id="dQClr" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
@@ -1029,16 +1050,17 @@ button.stat b { padding-right: 10px; }
 </section>
 
 <section id="view-friends" class="view" hidden>
-  <h1>Friends</h1>
+  <div class="calhead"><h1>Friends</h1><button class="helpb" data-help="friends" aria-label="How this tab works">?</button></div>
   <div id="dscFriends"></div>
 </section>
 <section id="view-settings" class="view" hidden>
-  <h1>Settings</h1>
+  <div class="calhead"><h1>Settings</h1><button class="helpb" data-help="settings" aria-label="How this tab works">?</button></div>
   <details class="setsec" id="secAccount" open>
     <summary><b>Account</b><small id="syncState">Not syncing</small></summary>
     <div class="in">
       <div class="row-btns"><button id="signInBtn" class="btn pri" hidden>Sign in with Google</button><button id="signOutBtn" class="btn" hidden>Sign out</button></div>
       <p id="syncMsg" class="msg"></p>
+      <div class="row-btns"><button class="btn sm" id="gsAgain">Show the welcome again</button></div>
     </div>
   </details>
   <details class="setsec" id="secTrack">
@@ -1196,6 +1218,15 @@ button.stat b { padding-right: 10px; }
   <img id="rcImg" alt="Your stats as a picture" style="width:100%;border-radius:8px;display:block;background:#2b1d29;aspect-ratio:4/5">
   <p id="rcMsg" class="muted" style="margin:0;font-size:13px"></p>
   <div class="row-btns"><button class="btn pri" id="rcSave">Save image</button><button class="btn" id="rcShare" hidden>Share</button></div>
+</div></dialog>
+<dialog id="dlgHelp" aria-labelledby="hpTitle"><div class="sheet" id="hpBody"></div></dialog>
+<dialog id="dlgWelcome" aria-labelledby="wcTitle"><div class="sheet wcsheet">
+  <div class="wclogo" aria-hidden="true"><span></span></div>
+  <h2 id="wcTitle">Welcome to Hitbox</h2>
+  <p>Your game log: what you play, for how long, and when. Add your games, log your sessions (or let your PC and PS5 do it for you), and see your year take shape.</p>
+  <ol class="wcsteps"><li><b>Sign in</b> in Settings, so your log is saved and syncs.</li><li><b>Add your games</b> with <b>+</b> at the top.</li><li><b>Log a session</b> from a game, or turn on <b>automatic tracking</b> for your PC and PS5 in Settings.</li></ol>
+  <p class="muted">Not sure what a tab does? Tap its <b>?</b>.</p>
+  <div class="row-btns"><button class="btn pri" id="wcGo">Let's go</button></div>
 </div></dialog>
 <dialog id="dlgFriend" aria-labelledby="frTitle"><div class="sheet" id="frBody"></div></dialog>
 <dialog id="dlgWrap" class="wrapd" aria-label="Your year in games"><div class="wst" id="wSt"><div class="wbars" id="wBars"></div><button class="ib wx" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="wSl"></div></div></dialog>
@@ -1705,7 +1736,7 @@ function renderCal() {
   saveCalPos();
   var ws = settings.weekStart === 1 ? 1 : 0, t = todayKey();
   var first = new Date(calY, calM, 1), days = new Date(calY, calM + 1, 0).getDate(), lead = (first.getDay() - ws + 7) % 7;
-  $("calTitle").textContent = first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  $("calTitle").textContent = first.toLocaleDateString("en-GB", { month: innerWidth < 480 ? "short" : "long", year: "numeric" }); /* "Dec 2026" on phones so it fits beside the buttons */
   var now = new Date(); $("calToday").hidden = calY === now.getFullYear() && calM === now.getMonth();
   var names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], wk = "";
   for (var i = 0; i < 7; i++) wk += "<span>" + names[(i + ws) % 7].slice(0, 2) + "</span>";
@@ -1803,7 +1834,7 @@ $("dayLog").addEventListener("click", function () { openLog(null, null, selDay <
 function renderRibbons() {
   saveCalPos();
   var days = new Date(calY, calM + 1, 0).getDate(), pre = calY + "-" + pad(calM + 1) + "-", first = pre + "01", last = pre + pad(days), t = todayKey();
-  $("rbTitle").textContent = new Date(calY, calM, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  $("rbTitle").textContent = new Date(calY, calM, 1).toLocaleDateString("en-GB", { month: innerWidth < 480 ? "short" : "long", year: "numeric" });
   var now = new Date(); $("rbToday").hidden = calY === now.getFullYear() && calM === now.getMonth();
   function x(d) { return ((d - 1) / days * 100); }
   var w = (100 / days);
@@ -3745,6 +3776,34 @@ document.addEventListener("click", function (e) {
 });
 document.addEventListener("keydown", function (e) { if (e.target && e.target.id === "rxText" && e.key === "Enter") { e.preventDefault(); $("rxSend").click(); } });
 $("dlgFriend").addEventListener("close", function () { rx.thread = null; });
+
+/* ---------- Welcome for new users, a getting-started checklist, and a ? on each tab ---------- */
+var HELP = {
+  games: ["Games", ["Your games on shelves: Playing, Up next, Paused, Finished and the rest. The chips switch between them.", "Tap a poster to open it: <b>Mine</b> is your log (time, sessions, dates, notes), <b>Info</b> is about the game.", "Long-press a poster (right-click on PC) for quick actions. <b>+</b> at the top adds a game.", "In Up next, drag posters by the handle to set what you play next."]],
+  cal: ["Calendar", ["Every day you played, with the games' posters. Tap a day to see, add or edit its sessions.", "Flags mark the day you started a game, ✓ the day you finished.", "The icons at the top right switch to Ribbons."]],
+  ribbons: ["Ribbons", ["Each game as a ribbon from the day you started to the day you finished (✓) or dropped (✕), month by month.", "Tap a ribbon to open the game. The icons at the top right switch back to the Calendar."]],
+  friends: ["Friends", ["Add friends with their code (tap <b>+</b>); your own code is there too. You see each other once both have accepted.", "The feed shows what they played, started and finished. React with an emoji or 💬 to comment.", "Friends see your games, hours and sessions, never your notes. You can stop sharing at the bottom of this tab."]],
+  stats: ["Stats", ["Your play in numbers for a week, month, year or all time: hours, games, records and when you usually play.", "In <b>Year</b>, ▶ Wrapped plays your year as stories. <b>Share</b> makes a picture to send."]],
+  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
+  settings: ["Settings", ["<b>Account</b>: sign in with Google so your log is saved and syncs between devices.", "<b>Automatic tracking</b>: let Hitbox log your PC and PS5 games by itself.", "<b>Your data</b>: backups, spreadsheets, and imports from Backloggd or PlayCounter. <b>Advanced</b> is only for whoever runs Hitbox."]]
+};
+function helpOpen(k) {
+  var h = HELP[k]; if (!h) return;
+  $("hpBody").innerHTML = '<div class="shead"><h2 id="hpTitle">' + h[0] + '</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' + h[1].map(function (x) { return "<p>" + x + "</p>"; }).join("");
+  $("dlgHelp").showModal();
+}
+document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-help]"); if (b) helpOpen(b.dataset.help); });
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("#wcGo, #gsAgain"); if (!b) return;
+  if (b.id === "wcGo") { $("dlgWelcome").close(); setView("library"); return; }
+  if (b.id === "gsAgain") $("dlgWelcome").showModal();
+});
+
+/* first visit: a new user (no games yet) gets the welcome; anyone who already has games is never shown it */
+setTimeout(function () {
+  var seen = null; try { seen = localStorage.getItem("hb-welcomed"); localStorage.setItem("hb-welcomed", "1"); } catch (e) {}
+  if (!seen && !games.length && !document.querySelector("dialog[open]")) $("dlgWelcome").showModal();
+}, 1800);
 /* in a game's page: which friends have it and how far they are */
 function frGameHTML(o) {
   var out = [];
