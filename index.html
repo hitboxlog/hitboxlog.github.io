@@ -626,6 +626,7 @@ main { position: relative; isolation: isolate; }
 .rxin { display: flex; gap: 8px; } .rxin input { flex: 1; min-width: 0; }
 
 /* help, welcome, getting started */
+#setBtn[aria-current="page"] { color: var(--acc); background: color-mix(in srgb, var(--acc) 16%, transparent); border-radius: 50%; }
 .helpb { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font: 600 15px var(--f); cursor: pointer; display: grid; place-items: center; padding: 0; margin-left: 8px; }
 .calhead .helpb, #view-discover .monthnav .helpb, #view-stats .monthnav .helpb { margin-left: auto; } .calhead .num + .helpb { margin-left: 10px; }
 @media (hover: hover) { .helpb:hover { color: var(--ink); border-color: var(--ink); } }
@@ -980,6 +981,7 @@ button.stat b { padding-right: 10px; }
   <span id="syncDot" class="sdot" role="img" aria-label="Saved on this device only" title="Saved on this device only"></span>
   <button id="addBtn" class="ib" aria-label="Add a game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="themeBtn" class="ib" aria-label="Switch theme"></button>
+  <button id="setBtn" class="ib" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <div id="banner" class="banner" hidden><span>Sign in to keep your log on every device.</span><button id="bannerSignIn" class="btn sm pri">Sign in with Google</button><button id="bannerLater" class="btn sm">Later</button><span id="bannerMsg" class="msg" style="flex-basis:100%"></span></div>
 
@@ -1180,7 +1182,7 @@ button.stat b { padding-right: 10px; }
   <button data-tab="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 5"/></svg>Friends<span class="frdot" id="frDot" hidden></span></button>
   <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
   <button data-tab="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Discover</button>
-  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+
 </nav>
 
 <div id="toast" class="toast" role="status" hidden></div>
@@ -1694,9 +1696,11 @@ function setView(v) {
   if (v === "cal" || v === "ribbons") { try { localStorage.setItem("hb-calmode", v); } catch (e) {} }
   /* Ribbons lives under the Calendar tab */
   var nv = v === "ribbons" ? "cal" : v;
+  if ($("setBtn")) { if (v === "settings") $("setBtn").setAttribute("aria-current", "page"); else $("setBtn").removeAttribute("aria-current"); }
   document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === nv) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); window.scrollTo(0, 0);
 }
+$("setBtn").addEventListener("click", function () { if (view !== "settings") setView("settings"); else window.scrollTo({ top: 0, behavior: "smooth" }); });
 document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () {
   if (b.dataset.tab === "library" && view === "library" && libFilter !== "all") { libFilter = "all"; $("libQ").value = ""; renderLibrary(); window.scrollTo(0, 0); return; }
   var t = b.dataset.tab; if (t === "cal") { var m = null; try { m = localStorage.getItem("hb-calmode"); } catch (e) {} if (m === "ribbons") t = "ribbons"; }
