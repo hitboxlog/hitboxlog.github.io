@@ -635,7 +635,9 @@ main { position: relative; isolation: isolate; }
 .wcsteps { text-align: left; margin: 0 0 10px; padding-left: 22px; font-size: 16px; line-height: 1.45; } .wcsteps li { margin-bottom: 6px; }
 #calTitle, #rbTitle { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 480px) { #calTitle, #rbTitle { font-size: 24px; } }
-.wclogo { width: 64px; height: 64px; border-radius: 16px; background: var(--acc); display: grid; place-items: center; margin: 6px auto 4px; } .wclogo span { width: 22px; height: 22px; border-radius: 50%; background: var(--bg); }
+/* the same logo and wordmark as the top bar, larger */
+.wcbrand { display: flex; align-items: center; justify-content: center; gap: 14px; font: 400 36px var(--display); margin: 8px auto 2px; } .wcbrand .logo { width: 44px; height: 44px; } .wcbrand .logo::after { inset: 12px; }
+.wcbrand .logo::before { background-size: 14px 5px, 5px 14px, 14px 5px, 5px 14px, 14px 5px, 5px 14px, 14px 5px, 5px 14px; }
 .gscard { padding: 12px 14px 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 14px; }
 .gshead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; } .gshead b { font: 600 16px var(--f); }
 .gsrow { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 9px 0; font: 15px var(--f); color: var(--ink); text-align: left; cursor: pointer; }
@@ -1223,8 +1225,8 @@ button.stat b { padding-right: 10px; }
 </div></dialog>
 <dialog id="dlgHelp" aria-labelledby="hpTitle"><div class="sheet" id="hpBody"></div></dialog>
 <dialog id="dlgWelcome" aria-labelledby="wcTitle"><div class="sheet wcsheet">
-  <div class="wclogo" aria-hidden="true"><span></span></div>
-  <h2 id="wcTitle">Welcome to Hitbox</h2>
+  <div class="wcbrand" aria-hidden="true"><span class="logo"></span>Hitbox</div>
+  <h2 id="wcTitle">Welcome</h2>
   <p>Your game log: what you play, for how long, and when. Add your games, log your sessions (or let your PC and PS5 do it for you), and see your year take shape.</p>
   <ol class="wcsteps"><li><b>Sign in</b> in Settings, so your log is saved and syncs.</li><li><b>Add your games</b> with <b>+</b> at the top.</li><li><b>Log a session</b> from a game, or turn on <b>automatic tracking</b> for your PC and PS5 in Settings.</li></ol>
   <p class="muted">Not sure what a tab does? Tap its <b>?</b>.</p>
