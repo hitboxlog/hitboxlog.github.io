@@ -627,6 +627,7 @@ main { position: relative; isolation: isolate; }
 
 /* help, welcome, getting started */
 #setBtn[aria-current="page"] { color: var(--acc); background: color-mix(in srgb, var(--acc) 16%, transparent); border-radius: 50%; }
+.advlink { text-align: center; margin: 14px 0 0; font-size: 14px; } .advlink .linkb { color: var(--muted); }
 .helpb { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font: 600 15px var(--f); cursor: pointer; display: grid; place-items: center; padding: 0; margin-left: 8px; }
 .calhead .helpb, #view-discover .monthnav .helpb, #view-stats .monthnav .helpb { margin-left: auto; } .calhead .num + .helpb { margin-left: 10px; }
 @media (hover: hover) { .helpb:hover { color: var(--ink); border-color: var(--ink); } }
@@ -1178,6 +1179,7 @@ button.stat b { padding-right: 10px; }
       </div>
     </div>
   </details>
+  <p class="advlink"><button class="linkb" id="advShow">Show advanced settings</button></p>
   <p class="foot">Game data and covers from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>, <a href="https://www.steamgriddb.com" target="_blank" rel="noopener">SteamGridDB</a> and <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
 </section>
 </main>
@@ -2334,6 +2336,9 @@ $("libHome").addEventListener("click", function () { libFilter = "all"; $("libQ"
 function renderSettings() {
   if (document.activeElement !== $("rawgKey")) $("rawgKey").value = rawgKeyVal;
   $("rawgState").textContent = "Poster and tracking services";
+  /* Advanced is only for whoever runs Hitbox: shown to the owner of the tracking service, or anyone who already changed a service; others can reveal it */
+  var adv = psn.role === "owner" || (psn.url && psn.key && psn.role !== "friend" && !psnState.wait) || (artUrl && artUrl !== ART_DEFAULT) || !!rawgKeyVal || localStorage.getItem("hb-adv") === "1";
+  $("secAdv").hidden = !adv; $("advShow").hidden = adv;
   if (document.activeElement !== $("artUrl")) $("artUrl").value = artUrl === ART_DEFAULT ? "" : artUrl;
   $("weekStart").value = String(settings.weekStart === 1 ? 1 : 0);
   $("ttbOnMine").checked = settings.ttbMine !== false; $("ttbOnInfo").checked = settings.ttbInfo !== false;
@@ -2345,6 +2350,7 @@ function renderSettings() {
   var k = id === "ttbOnMine" ? "ttbMine" : "ttbInfo", o = {}; settings[k] = $(id).checked; lsSet("hb-settings", settings);
   o[k] = settings[k]; if (cloud) cloud.settings.set(o, { merge: true }).catch(function () {});
 }); });
+$("advShow").addEventListener("click", function () { try { localStorage.setItem("hb-adv", "1"); } catch (e) {} renderSettings(); $("secAdv").open = true; $("secAdv").scrollIntoView({ block: "start", behavior: "smooth" }); });
 $("weekStart").addEventListener("change", function () {
   settings.weekStart = Number($("weekStart").value); lsSet("hb-settings", settings);
   if (cloud) cloud.settings.set({ weekStart: settings.weekStart }, { merge: true }).catch(function () {});
@@ -3517,7 +3523,7 @@ setTimeout(psnMaybe, 6000);
 
 /* ---------- Automatic tracking for everyone: friends ask to use the owner's tracking service, the owner approves ---------- */
 var PSN_DEFAULT = "https://hitbox-psn.maximn93.workers.dev", trkFr = null, trkBusy = false;
-function trkRole(j) { var r = j && j.owner === true ? "owner" : j && j.owner === false ? "friend" : psn.role || ""; if (r !== psn.role) { psn.role = r; lsSet("hb-psn", psn); } if (j && "ps5" in j) psnState.ps5 = !!j.ps5; }
+function trkRole(j) { var r = j && j.owner === true ? "owner" : j && j.owner === false ? "friend" : psn.role || ""; if (r !== psn.role) { psn.role = r; lsSet("hb-psn", psn); if (view === "settings") renderSettings(); } if (j && "ps5" in j) psnState.ps5 = !!j.ps5; }
 function trkName() { var u = fbAuth && fbAuth.currentUser; return (u && (u.displayName || u.email)) || ""; }
 function trkPaint() {
   var el = $("trk"); if (!el) return; var h = "", role = psn.role, own = $("psnOwn");
