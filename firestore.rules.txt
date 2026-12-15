@@ -11,10 +11,10 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/users/$(uid)/meta/friends).data.list;
     }
     // Friend requests: anyone signed in can leave (or take back) their own note in your inbox
-    match /users/{uid}/inbox/{from} {
-      allow create, update: if request.auth != null && request.auth.uid == from
+    match /users/{uid}/inbox/{sender} {
+      allow create, update: if request.auth != null && request.auth.uid == sender
         && request.resource.data.keys().hasOnly(['name', 'code', 'at']);
-      allow delete: if request.auth != null && request.auth.uid == from;
+      allow delete: if request.auth != null && request.auth.uid == sender;
     }
     // Friend codes: anyone signed in can look one up; only its owner can make or change it
     match /codes/{code} {
