@@ -609,6 +609,18 @@ main { position: relative; isolation: isolate; }
 .frbb { position: relative; height: 18px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 6%, transparent); overflow: hidden; } .frbb i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--acc) 45%, transparent); }
 .frbb.them i { background: color-mix(in srgb, var(--backlog) 45%, transparent); } .frbb em { position: relative; font-style: normal; font-size: 12px; padding-left: 6px; line-height: 18px; }
 .frgl { display: flex; flex-direction: column; gap: 8px; } .frgr { display: flex; align-items: center; gap: 10px; font-size: 15px; } .frst { color: var(--c); font-weight: 600; }
+
+.rxrow { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.rx { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 2px 9px; font-size: 14px; line-height: 1.5; cursor: pointer; color: var(--ink); }
+.rx b { font: 600 12px var(--f); } .rx.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 16%, var(--card)); }
+.rxact { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.rxa { display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; padding: 7px 8px; margin: 0 -8px; border-radius: 10px; cursor: pointer; color: var(--ink); font: 15px var(--f); }
+.rxa.new { background: color-mix(in srgb, var(--acc) 10%, transparent); } .rxa span { display: flex; flex-direction: column; } .rxa small { color: var(--muted); font-size: 12px; }
+.rxth { display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; }
+.rxc { display: flex; gap: 8px; align-items: flex-start; } .rxc span { display: flex; flex-direction: column; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 12px; padding: 7px 10px; font-size: 15px; }
+.rxc b { font-size: 13px; } .rxc small { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.rxc.me { justify-content: flex-end; } .rxc.me span { background: color-mix(in srgb, var(--acc) 16%, transparent); }
+.rxin { display: flex; gap: 8px; } .rxin input { flex: 1; min-width: 0; }
 /* Wrapped stories */
 dialog.wrapd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0d080f; color: #f6e8da; overflow: hidden; }
 dialog.wrapd::backdrop { background: #0d080f; }
@@ -3501,9 +3513,10 @@ function frMyName() { var u = fbAuth && fbAuth.currentUser; return ((u && (u.dis
 function frAttach(user) {
   frDetach(); var me = user.uid;
   frRef(me, "friends").get().then(function (d) { var x = d.exists ? d.data() : {}; fr.list = x.list || []; fr.names = x.names || {}; fr.code = x.code || ""; fr.share = x.share !== false; frEnsureCode(); frLoad(true); frPublishSoon(); }).catch(function () {});
+  rxUnsub = fbDb.collection("users").doc(me).collection("reacts").onSnapshot(function (q) { rx.mine = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); frDotPaint(); frPublishSoon(); if (view === "friends") renderFriends(); if ($("dlgFriend").open && rx.thread) rxThread(rx.thread.u, rx.thread.k); }, function () {});
   frUnsub = fbDb.collection("users").doc(me).collection("inbox").onSnapshot(function (q) { fr.inbox = q.docs.map(function (d) { return Object.assign({ uid: d.id }, d.data()); }).filter(function (x) { return fr.list.indexOf(x.uid) < 0 || x.accept; }); frInboxAuto(); frDotPaint(); if (view === "friends") renderFriends(); }, function () {});
 }
-function frDetach() { if (frUnsub) frUnsub(); frUnsub = null; fr = { list: [], names: {}, pub: {}, inbox: [], code: "", share: true, at: 0, busy: false, err: "" }; frDotPaint(); }
+function frDetach() { if (frUnsub) frUnsub(); frUnsub = null; if (rxUnsub) rxUnsub(); rxUnsub = null; if (rx) rx.mine = []; fr = { list: [], names: {}, pub: {}, inbox: [], code: "", share: true, at: 0, busy: false, err: "" }; frDotPaint(); }
 function frSaveMine() { if (!cloud) return Promise.resolve(); return frRef(cloud.uid, "friends").set({ list: fr.list, names: fr.names, code: fr.code, share: fr.share }, { merge: true }); }
 /* your friend code: 6 letters, kept in codes/{code} so others can find you */
 function frEnsureCode() {
@@ -3517,16 +3530,16 @@ function frSnapshot() {
   var gl = games.map(function (g) { var o = { n: g.name, s: g.status, m: gs(g.id).mins || 0 }; if (g.igdbId) o.i = g.igdbId; if (g.cover) o.c = thumb(g.cover); if (g.finishedAt) o.f = g.finishedAt; if (g.startedAt) o.st = g.startedAt; return o; });
   var feed = [], since = ymd(addDays(new Date(), -120));
   sessions.filter(function (x) { return x.date >= since && x.mins > 0; }).sort(function (a, b) { return (b.date + (b.start || "")).localeCompare(a.date + (a.start || "")); }).slice(0, 40)
-    .forEach(function (x) { var g = gameById(x.gameId); if (g) feed.push({ k: "s", g: g.id, d: x.date, t: x.start || "", m: x.mins }); });
+    .forEach(function (x) { var g = gameById(x.gameId); if (g) feed.push({ id: "s" + hash32(String(x.id), 5).toString(36), k: "s", g: g.id, d: x.date, t: x.start || "", m: x.mins }); });
   games.forEach(function (g) {
-    if (g.startedAt && g.startedAt >= since) feed.push({ k: "start", g: g.id, d: g.startedAt });
-    if (g.finishedAt && g.finishedAt >= since && (g.status === "finished" || g.status === "dropped")) feed.push({ k: g.status === "finished" ? "fin" : "drop", g: g.id, d: g.finishedAt });
+    if (g.startedAt && g.startedAt >= since) feed.push({ id: "b" + hash32(g.id + g.startedAt, 5).toString(36), k: "start", g: g.id, d: g.startedAt });
+    if (g.finishedAt && g.finishedAt >= since && (g.status === "finished" || g.status === "dropped")) feed.push({ id: "f" + hash32(g.id + g.finishedAt, 5).toString(36), k: g.status === "finished" ? "fin" : "drop", g: g.id, d: g.finishedAt });
   });
   feed.sort(function (a, b) { return (b.d + (b.t || "")).localeCompare(a.d + (a.t || "")); }); feed = feed.slice(0, 60);
   var idx = {}; games.forEach(function (g, i) { idx[g.id] = i; }); feed.forEach(function (e) { e.g = idx[e.g]; });
   var now = [psnState && psnState.now, psnState && psnState.pcNow].filter(function (x) { return x && x.title; })[0];
   return { name: frMyName(), code: fr.code, v: 1, share: fr.share, year: { y: y, m: ym, fin: games.filter(function (g) { return g.status === "finished" && (g.finishedAt || "").slice(0, 4) === y; }).length },
-    games: fr.share ? gl : [], feed: fr.share ? feed : [], now: fr.share && now ? { title: now.title, platform: now.platform || "", start: now.start || "" } : null };
+    games: fr.share ? gl : [], feed: fr.share ? feed : [], rx: fr.share ? rxPublic(feed) : {}, now: fr.share && now ? { title: now.title, platform: now.platform || "", start: now.start || "" } : null };
 }
 function frPublishSoon() { if (!cloud || !fbDb) return; clearTimeout(frPubT); frPubT = setTimeout(frPublish, 8000); }
 function frPublish() {
@@ -3561,8 +3574,8 @@ function frDecline(uid) { return fbDb.collection("users").doc(cloud.uid).collect
 /* a request from someone you already added (you both added codes) is accepted by itself */
 function frInboxAuto() { fr.inbox.forEach(function (x) { if (fr.list.indexOf(x.uid) >= 0) frAccept(x.uid, x.name); }); }
 function frRemove(uid) { fr.list = fr.list.filter(function (u) { return u !== uid; }); delete fr.pub[uid]; return frSaveMine(); }
-function frDotPaint() { var d = $("frDot"); if (d) d.hidden = !fr.inbox.length; }
-function frAv(uid, big) { var n = fr.names[uid] || (fr.pub[uid] || {}).name || "?"; return '<span class="frav' + (big ? " big" : "") + '" style="--h:' + hueOf(uid) + '">' + esc(initials(n)) + "</span>"; }
+function frDotPaint() { var d = $("frDot"); if (d) d.hidden = !fr.inbox.length && !rxNew().length; }
+function frAv(uid, big, nm) { var n = fr.names[uid] || (fr.pub[uid] || {}).name || nm || "?"; return '<span class="frav' + (big ? " big" : "") + '" style="--h:' + hueOf(uid) + '">' + esc(initials(n)) + "</span>"; }
 function frGame(p, i) { return (p && p.games && p.games[i]) || null; }
 function frPoster(g, cls) { return g && g.c ? '<img class="' + (cls || "frpo") + '" src="' + esc(g.c) + '" alt="" loading="lazy">' : '<span class="' + (cls || "frpo") + ' frnoc" style="background:hsl(' + hueOf(g ? g.n : "") + ' 28% 40%)">' + esc(initials(g ? g.n : "?")) + "</span>"; }
 function frDay(d) { var n = Math.round((parseYmd(todayKey()) - parseYmd(d)) / 864e5); return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? parseYmd(d).toLocaleDateString("en-GB", { weekday: "long" }) : parseYmd(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
@@ -3583,6 +3596,7 @@ function renderFriends() {
   }).join("") + '<button class="frp fradd" data-fradd="1"><span class="frpp"><span class="frpo frplus">+</span></span><b>Add</b><small>a friend</small></button></div></div>';
   h += '<div class="fraddbox" id="frAddBox" hidden><label class="f"><span>Friend\'s code</span><input id="frCode" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="K7QX2M"></label><div class="row-btns"><button class="btn pri" id="frGo">Add</button></div><p class="msg" id="frMsg"></p>' +
     '<p class="muted" style="margin:0;font-size:14px">Your code: <b class="frcode">' + esc(fr.code || "…") + '</b> <button class="btn sm" id="frCopy">Copy</button></p></div>';
+  h += rxActivityHTML();
   /* the feed */
   var items = [];
   people.forEach(function (x) { (x.p.feed || []).forEach(function (e) { var g = frGame(x.p, e.g); if (g) items.push({ u: x.u, e: e, g: g }); }); });
@@ -3596,7 +3610,7 @@ function renderFriends() {
       var nm = esc(fr.names[it.u] || it.p && it.p.name || "Friend"), gn = "<b>" + esc(it.g.n) + "</b>";
       var what = it.e.k === "s" ? "played " + gn : it.e.k === "fin" ? "finished " + gn + ' <i class="frmk s-finished">✓</i>' : it.e.k === "drop" ? "dropped " + gn : "started " + gn;
       var sub = it.e.k === "s" ? fmtMins(it.e.m) + (it.e.t ? " · " + it.e.t : "") : it.e.k === "fin" && it.g.m ? fmtMins(it.g.m) + " in total" : "";
-      return head + '<div class="fritem"><button class="frwho" data-frp="' + esc(it.u) + '">' + frAv(it.u) + '</button><span class="frtxt"><span><button class="frname" data-frp="' + esc(it.u) + '">' + nm + "</button> " + what + "</span>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
+      return head + '<div class="fritem"><button class="frwho" data-frp="' + esc(it.u) + '">' + frAv(it.u) + '</button><span class="frtxt"><span><button class="frname" data-frp="' + esc(it.u) + '">' + nm + "</button> " + what + "</span>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + rxRowHTML(it.u, it.e) + "</span>" +
         '<button class="frgp"' + (it.g.i ? ' data-dgsim-fr="' + esc(it.g.i) + '"' : "") + ">" + frPoster(it.g) + "</button></div>";
     }).join("") + "</div>";
   }
@@ -3621,6 +3635,70 @@ function frOpen(uid) {
   h += '<div class="row-btns" style="margin-top:8px"><button class="btn danger" data-frrm="' + esc(uid) + '">' + (frRm === uid ? "Tap again to remove " + esc(nm) : "Remove friend") + "</button></div>";
   $("frBody").innerHTML = h; if (!$("dlgFriend").open) $("dlgFriend").showModal();
 }
+
+/* ---------- Reactions and comments on friends' activity: stored with the person they're for (users/{them}/reacts) ---------- */
+var RX = ["👏", "🔥", "😮", "💀"], rx = { mine: [], thread: null, local: lsGet("hb-myrx", {}) }, rxUnsub = null;
+/* what friends see on your activity: reactions and comments per item in your feed */
+function rxPublic(feed) {
+  if (!rx) return {}; var ids = {}; feed.forEach(function (e) { if (e.id) ids[e.id] = 1; }); var o = {};
+  rx.mine.forEach(function (r) { if (!ids[r.k]) return; (o[r.k] = o[r.k] || []).push(r.e ? { u: r.from, n: r.name, e: r.e } : { u: r.from, n: r.name, c: String(r.c || "").slice(0, 300), at: r.at }); });
+  Object.keys(o).forEach(function (k) { o[k] = o[k].slice(-40); }); return o;
+}
+/* everything on one item: from their published summary, plus what you just did (until they republish) */
+function rxOn(uid, k) {
+  var me = cloud && cloud.uid, base = uid === me ? rxPublic([{ id: k }])[k] || [] : (((fr.pub[uid] || {}).rx || {})[k] || []).slice();
+  if (uid !== me) { var L = rx.local[uid + "|" + k]; if (L) { base = base.filter(function (x) { return x.u !== me || !x.e; }); if (L.e) base.push({ u: me, n: frMyName(), e: L.e }); (L.c || []).forEach(function (c) { if (!base.some(function (x) { return x.u === me && x.c === c.c; })) base.push({ u: me, n: frMyName(), c: c.c, at: c.at }); }); } }
+  return base;
+}
+function rxRowHTML(uid, e) {
+  if (!e.id) return ""; var all = rxOn(uid, e.id), me = cloud && cloud.uid, mineE = (all.find(function (x) { return x.u === me && x.e; }) || {}).e, nc = all.filter(function (x) { return x.c; }).length;
+  return '<span class="rxrow">' + RX.map(function (em) { var n = all.filter(function (x) { return x.e === em; }).length;
+    return '<button class="rx' + (mineE === em ? " on" : "") + '" data-rx="' + esc(em) + '" data-rxu="' + esc(uid) + '" data-rxk="' + esc(e.id) + '">' + em + (n ? "<b>" + n + "</b>" : "") + "</button>"; }).join("") +
+    '<button class="rx" data-rxc="' + esc(e.id) + '" data-rxu="' + esc(uid) + '" aria-label="Comments">💬' + (nc ? "<b>" + nc + "</b>" : "") + "</button></span>";
+}
+function rxSet(uid, k, em) {
+  var me = cloud && cloud.uid; if (!me) return; var key = uid + "|" + k, L = rx.local[key] || {}, cur = (rxOn(uid, k).find(function (x) { return x.u === me && x.e; }) || {}).e;
+  L.e = cur === em ? "" : em; rx.local[key] = L; lsSet("hb-myrx", rx.local);
+  var ref = fbDb.collection("users").doc(uid).collection("reacts").doc(me + "_" + k + "_r");
+  (L.e ? ref.set({ from: me, name: frMyName(), k: k, e: L.e, at: Date.now() }) : ref.delete()).catch(function (x) { toast(x && x.code === "permission-denied" ? "Reactions need the new database rules." : "Couldn't save that."); });
+}
+function rxComment(uid, k, text) {
+  var me = cloud && cloud.uid; text = String(text || "").trim().slice(0, 300); if (!me || !text) return Promise.resolve();
+  var at = Date.now();
+  if (uid !== me) { var key = uid + "|" + k, L = rx.local[key] || {}; L.c = (L.c || []).concat([{ c: text, at: at }]).slice(-20); rx.local[key] = L; lsSet("hb-myrx", rx.local); }
+  return fbDb.collection("users").doc(uid).collection("reacts").doc(me + "_" + at).set({ from: me, name: frMyName(), k: k, c: text, at: at });
+}
+/* reactions to you that you haven't seen yet */
+function rxNew() { if (!rx) return []; var me = cloud && cloud.uid, seen = Number(localStorage.getItem("hb-rxseen") || 0); return rx.mine.filter(function (r) { return r.from !== me && (r.at || 0) > seen; }); }
+function rxActivityHTML() {
+  var me = cloud && cloud.uid, list = rx.mine.filter(function (r) { return r.from !== me; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).slice(0, 6); if (!list.length) return "";
+  var seen = Number(localStorage.getItem("hb-rxseen") || 0), snap = frSnapshot(), byId = {}; (snap.feed || []).forEach(function (e) { byId[e.id] = e; });
+  setTimeout(function () { try { localStorage.setItem("hb-rxseen", String(Date.now())); } catch (e) {} frDotPaint(); }, 2500);
+  return '<div class="rxact"><h3 class="mh">On your activity</h3>' + list.map(function (r) {
+    var e = byId[r.k], g = e && snap.games[e.g], what = e ? (e.k === "s" ? "your " + (g ? g.n : "") + " session" : e.k === "fin" ? "your " + (g ? g.n : "") + " finish" : e.k === "drop" ? "you dropping " + (g ? g.n : "") : "you starting " + (g ? g.n : "")) : "your activity";
+    return '<button class="rxa' + ((r.at || 0) > seen ? " new" : "") + '" data-rxc="' + esc(r.k) + '" data-rxu="' + esc(me) + '">' + frAv(r.from, false, r.name) + "<span><b>" + esc(r.name || "A friend") + "</b> " + (r.e ? r.e + " " + esc(what) : "on " + esc(what) + ': “' + esc(String(r.c || "").slice(0, 80)) + "”") + "<small>" + esc(agoTxt(r.at || Date.now())) + "</small></span></button>";
+  }).join("") + "</div>";
+}
+/* the comment thread for one item */
+function rxThread(uid, k) {
+  rx.thread = { u: uid, k: k }; var me = cloud && cloud.uid, own = uid === me, p = own ? frSnapshot() : fr.pub[uid] || {}, e = (p.feed || []).find(function (x) { return x.id === k; }), g = e && (p.games || [])[e.g];
+  var nm = own ? "You" : fr.names[uid] || p.name || "Friend", what = e ? (e.k === "s" ? "played" : e.k === "fin" ? "finished" : e.k === "drop" ? "dropped" : "started") : "";
+  var all = rxOn(uid, k), cm = all.filter(function (x) { return x.c; }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); }), ems = all.filter(function (x) { return x.e; });
+  var h = '<div class="shead"><h2 id="frTitle">' + esc(nm) + " " + what + " " + esc(g ? g.n : "") + '</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+  if (e && !own) h += rxRowHTML(uid, e);
+  if (ems.length) h += '<p class="muted" style="margin:0;font-size:14px">' + ems.map(function (x) { return x.e + " " + esc(x.u === me ? "You" : x.n || "Friend"); }).join(" · ") + "</p>";
+  h += '<div class="rxth">' + (cm.length ? cm.map(function (c) { return '<div class="rxc' + (c.u === me ? " me" : "") + '">' + (c.u === me ? "" : frAv(c.u, false, c.n)) + "<span><b>" + esc(c.u === me ? "You" : c.n || "Friend") + "</b>" + esc(c.c) + "<small>" + esc(agoTxt(c.at || Date.now())) + "</small></span></div>"; }).join("") : '<p class="muted">No comments yet.</p>') + "</div>";
+  h += '<div class="rxin"><input id="rxText" type="text" maxlength="300" placeholder="Write a comment" autocomplete="off" enterkeyhint="send"><button class="btn pri" id="rxSend">Send</button></div>';
+  $("frBody").innerHTML = h; if (!$("dlgFriend").open) $("dlgFriend").showModal();
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-rx], [data-rxc], #rxSend"); if (!b) return;
+  if (b.dataset.rx) { rxSet(b.dataset.rxu, b.dataset.rxk, b.dataset.rx); if (view === "friends") renderFriends(); if ($("dlgFriend").open && rx.thread) rxThread(rx.thread.u, rx.thread.k); return; }
+  if (b.dataset.rxc) { if ($("dlgDG").open) $("dlgDG").close(); rxThread(b.dataset.rxu, b.dataset.rxc); setTimeout(function () { if ($("rxText")) $("rxText").focus(); }, 50); return; }
+  if (b.id === "rxSend" && rx.thread) { var t = rx.thread, v = $("rxText").value; rxComment(t.u, t.k, v).then(function () { rxThread(t.u, t.k); if (view === "friends") renderFriends(); }).catch(function (x) { toast(x && x.code === "permission-denied" ? "Comments need the new database rules." : "Couldn't send that."); }); if (t.u !== (cloud && cloud.uid)) { rxThread(t.u, t.k); } return; }
+});
+document.addEventListener("keydown", function (e) { if (e.target && e.target.id === "rxText" && e.key === "Enter") { e.preventDefault(); $("rxSend").click(); } });
+$("dlgFriend").addEventListener("close", function () { rx.thread = null; });
 /* in a game's page: which friends have it and how far they are */
 function frGameHTML(o) {
   var out = [];

@@ -16,6 +16,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'code', 'at']);
       allow delete: if request.auth != null && request.auth.uid == sender;
     }
+    // Reactions and comments: your friends can leave their own on your activity, and take them back
+    match /users/{uid}/reacts/{rid} {
+      allow create, update: if request.auth != null && request.resource.data.from == request.auth.uid
+        && rid.matches(request.auth.uid + '_.*')
+        && request.resource.data.keys().hasOnly(['from', 'name', 'k', 'e', 'c', 'at'])
+        && request.auth.uid in get(/databases/$(database)/documents/users/$(uid)/meta/friends).data.list;
+      allow delete: if request.auth != null && resource.data.from == request.auth.uid;
+    }
     // Friend codes: anyone signed in can look one up; only its owner can make or change it
     match /codes/{code} {
       allow read: if request.auth != null;
