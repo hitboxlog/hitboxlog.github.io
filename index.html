@@ -713,6 +713,8 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .ttbt { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .ttbt span:first-child { font-weight: 600; }
 .ttbbar { height: 7px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
 .ttbbar i { display: block; height: 100%; border-radius: inherit; background: var(--playing); }
+.ttbinfo { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.ttbinfo div { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); } .ttbinfo b { display: block; font: 600 19px var(--f); } .ttbinfo small { color: var(--muted); font-size: 13px; }
 .ttbsrc { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
 .ttbbar.ttbm { position: relative; overflow: visible; height: 8px; } .ttbm i { position: absolute; left: 0; top: 0; }
 .ttbtk { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
@@ -1978,6 +1980,11 @@ function ttbGameHTML(g) {
   var t = ttbOf(g); if (!t) return ""; var avg = ttbMain(t), mine = gs(g.id).mins / 60, more = t.c && t.c > avg ? " · 100%: " + ttbH(t.c) : "";
   if (g.status === "finished") return ttbBarHTML(t, mine, true);
   return ttbBarHTML(t, mine);
+}
+/* the game's page is just facts: the three lengths, no bar and none of your hours */
+function ttbInfoHTML(t) {
+  var c = [["Story only", t.h], ["Usual", t.n], ["100%", t.c]].filter(function (x) { return x[1] > 0; });
+  return '<div class="ttbinfo">' + c.map(function (x) { return "<div><b>" + ttbH(x[1]) + "</b><small>" + x[0] + "</small></div>"; }).join("") + "</div>" + (t.src !== "hltb" ? '<p class="ttbsrc">Times from IGDB</p>' : "");
 }
 /* one bar with your hours and a tick for each goal: story only, usual, 100% (empty when you haven't started) */
 function ttbBarHTML(t, mine, done) {
@@ -4544,7 +4551,7 @@ function dgPaint(o, root, embedded) {
     dgAddHTML(o);
   /* 3: about */
   var frh = frGameHTML(o); if (frh) h += sec("Friends", '<div class="frgl">' + frh + "</div>");
-  if (ttbSane(o.ttb, o.released)) { var tmine = mine ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine, !!mine && mine.status === "finished")); }
+  if (ttbSane(o.ttb, o.released)) { h += sec("How long to beat", ttbInfoHTML(o.ttb)); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */
   if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {
