@@ -562,6 +562,16 @@ main { position: relative; isolation: isolate; }
 .mmore summary::-webkit-details-marker { display: none; }
 .mmore summary svg { width: 18px; height: 18px; transition: transform .2s; } .mmore[open] summary svg { transform: rotate(180deg); }
 .mmorein { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 6px; }
+/* automatic tracking card */
+.trk { margin: 4px 0 12px; } .trk[hidden] { display: none; }
+.trkcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); margin-bottom: 12px; }
+.trkcard > b { font: 600 17px var(--f); } .trkcard > span { font-size: 15px; }
+.trkstep { display: flex; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .trkstep > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.trkn { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #fff; font: 600 14px var(--f); }
+.trkok { color: var(--finished); font-weight: 600; } .trkbad { color: var(--dropped); }
+.trkstep textarea { width: 100%; font: 13px ui-monospace, monospace; }
+.trkrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); } .trkrow > span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .trkrow small { color: var(--muted); }
+.trkreq { background: color-mix(in srgb, var(--acc) 8%, transparent); margin: 0 -8px; padding: 8px; border-radius: 8px; border-top: 0; }
 /* Wrapped stories */
 dialog.wrapd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0d080f; color: #f6e8da; overflow: hidden; }
 dialog.wrapd::backdrop { background: #0d080f; }
@@ -972,12 +982,16 @@ button.stat b { padding-right: 10px; }
         <div class="row-btns"><label class="btn pri" for="impFile">Choose PlayCounter backup</label></div>
       </div>
       <div class="sub">
-        <h3>PlayStation 5 and PC <span class="tag">live, from your own service</span></h3>
-        <p>Your service notes every game you play on the PS5, and the PC tracker sends your PC games to it. Hitbox picks the sessions up when you open it: days you logged by hand stay yours and only get the clock time.</p>
+        <h3>PlayStation 5 and PC <span class="tag">automatic</span></h3>
+        <p>Hitbox can log the games you play on your PC and PS5 by itself. Days you logged by hand stay yours and only get the clock time.</p>
+        <div id="trk" class="trk"></div>
+        <div id="trkFriends"></div>
+        <details id="psnOwn"><summary>Your own tracking service (advanced)</summary>
         <label class="f"><span>Service address</span><input id="psnUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://hitbox-psn.yourname.workers.dev"></label>
         <label class="f"><span>Key</span><input id="psnKey" type="password" autocomplete="off" spellcheck="false" placeholder="The KEY you set in Cloudflare"></label>
         <div class="row-btns"><button id="psnSave" class="btn pri">Save and check</button><button id="psnNow" class="btn">Get sessions now</button><button id="psnReview" class="btn" hidden></button></div>
         <p id="psnMsg" class="msg"></p>
+        </details>
         <details id="psnLogWrap"><summary>Recent sessions from your service</summary><div id="psnLog" class="psnlog"></div></details>
         <details><summary>PC tracker for Windows</summary>
           <ol class="ilist" style="margin-bottom:8px">
@@ -3170,6 +3184,7 @@ function psnRows(list) {
 function psnGet(path) {
   return fetch(psn.url + path, { headers: { authorization: "Bearer " + psn.key }, cache: "no-store" }).then(function (r) {
     if (r.status === 401) throw new Error("The service didn't accept that key.");
+    if (r.status === 403) return r.json().then(function (j) { var e = new Error(j.pending ? "pending" : j.error || "Not allowed"); e.pending = !!j.pending; throw e; });
     if (!r.ok) throw new Error("The service answered " + r.status + "."); return r.json();
   });
 }
@@ -3185,7 +3200,7 @@ function psnPull(manual) {
   if (!psn.url || !psn.key || psnState.busy) return Promise.resolve();
   psnState.busy = true; if (manual) $("psnMsg").textContent = "Checking your PS5 service…";
   return psnGoneSync().then(function () { return psnGet("/sessions?since=" + encodeURIComponent(new Date(Date.now() - 100 * 864e5).toISOString())).then(function (j) {
-    psnState.busy = false; psnState.at = Date.now(); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; psnState.err = j.error || ""; nowSave(); nowPaint();
+    psnState.busy = false; psnState.at = Date.now(); psnState.wait = false; trkRole(j); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; psnState.err = j.error || ""; nowSave(); nowPaint();
     var rows = psnRows(j.sessions), groups = pcGroups(rows), map = {}, pend = []; psnState.rows = rows;
     Object.keys(groups).forEach(function (k) { var m = pcMatchGame(groups[k].rows[0]); if (m) map[k] = m.id; else { map[k] = "skip"; if ((psn.skip || []).indexOf(k) < 0) pend = pend.concat(groups[k].rows); } });
     var keepData = pcData; pcData = { p: { rows: rows }, groups: groups, keys: Object.keys(groups) };
@@ -3197,7 +3212,7 @@ function psnPull(manual) {
       toast("Played: " + Object.keys(names).map(function (n) { return n + " " + fmtMins(names[n]); }).join(", ") + (res.fill ? (res.add ? " · " : "") + "times set on " + res.fill + " of yours" : ""));
     }
     psnPaint(manual ? res : null);
-  }); }).catch(function (e) { psnState.busy = false; psnState.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach the service. Check the address and that the Worker is deployed." : e.message; psnPaint(); });
+  }); }).catch(function (e) { psnState.busy = false; if (e.pending) { psnState.wait = true; psnState.err = ""; psnPaint(); return; } psnState.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach the service. Check the address and that the Worker is deployed." : e.message; psnPaint(); });
 }
 /* "Playing now" on the Games tab: what your PS5 and PC are running right now, from your service */
 function nowPaint() {
@@ -3236,7 +3251,7 @@ function svcBarPaint() {
   var bar = $("svcBar"); if (!bar || !psn || !psnState) return;
   var msg = "", act = "";
   if (psn.url && psnState.err) {
-    msg = /npsso|NPSSO|token|refused/.test(psnState.err) ? "PS5 tracking has stopped: the Sony sign-in needs renewing. Play from now on isn't being recorded." : "Your PS5/PC service has a problem: " + psnState.err;
+    msg = /npsso|NPSSO|token|refused|not connected/.test(psnState.err) ? "PS5 tracking has stopped: the Sony sign-in needs renewing" + (psn.role === "friend" ? " (Settings → Import → Connect PlayStation)" : "") + ". Play from now on isn't being recorded." : "Your PS5/PC service has a problem: " + psnState.err;
     act = '<button class="btn sm pri" data-svc="fix">How to fix</button>';
   } else if (psn.url && psnState.pending && psnState.pending.length) {
     var grp = pcGroups(psnState.pending), names = Object.keys(grp).map(function (k) { return grp[k].name; }), mins = psnState.pending.reduce(function (a, r) { return a + r.mins; }, 0);
@@ -3256,7 +3271,7 @@ $("svcBar").addEventListener("click", function (e) {
   var b = e.target.closest("[data-svc]"); if (!b) return;
   if (b.dataset.svc === "quiet") { psn.quietOk = todayKey(); lsSet("hb-psn", psn); svcBarPaint(); return; }
   if (b.dataset.svc === "sort") { $("psnReview").click(); return; }
-  setView("settings"); $("secImport").open = true; setTimeout(function () { $("psnMsg").scrollIntoView({ block: "center" }); }, 50);
+  setView("settings"); $("secImport").open = true; if (psn.role !== "friend") $("psnOwn").open = true; setTimeout(function () { ($("trkNp") || $("psnMsg")).scrollIntoView({ block: "center" }); }, 50);
 });
 /* what Hitbox did with each recent session from the service, so a missing one can be traced */
 function psnLogPaint() {
@@ -3284,7 +3299,7 @@ document.addEventListener("click", function (e) {
   put("sessions", { id: r.id, gameId: g.id, date: r.date, start: r.start, mins: r.mins, src: r.src, createdAt: Date.now() }); toast("Added " + g.name + " · " + fmtMins(r.mins)); psnLogPaint();
 });
 function psnPaint(res) {
-  svcBarPaint(); psnLogPaint();
+  svcBarPaint(); psnLogPaint(); trkPaint();
   if (!$("psnMsg") || !psn || !psnState) return;
   if (document.activeElement !== $("psnUrl")) $("psnUrl").value = psn.url; if (document.activeElement !== $("psnKey")) $("psnKey").value = psn.key;
   var m = [];
@@ -3327,6 +3342,85 @@ setTimeout(bootPull, 8000); /* in case the cloud is slow or you're not signed in
 function psnMaybe() { if (psn.url && psn.key && Date.now() - psnState.at > 10 * 60e3) psnPull(false); }
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") psnMaybe(); });
 setTimeout(psnMaybe, 6000);
+
+/* ---------- Automatic tracking for everyone: friends ask to use the owner's tracking service, the owner approves ---------- */
+var PSN_DEFAULT = "https://hitbox-psn.maximn93.workers.dev", trkFr = null, trkBusy = false;
+function trkRole(j) { var r = j && j.owner === true ? "owner" : j && j.owner === false ? "friend" : psn.role || ""; if (r !== psn.role) { psn.role = r; lsSet("hb-psn", psn); } if (j && "ps5" in j) psnState.ps5 = !!j.ps5; }
+function trkName() { var u = fbAuth && fbAuth.currentUser; return (u && (u.displayName || u.email)) || ""; }
+function trkPaint() {
+  var el = $("trk"); if (!el) return; var h = "", role = psn.role, own = $("psnOwn");
+  if (!psn.url) {
+    h = '<div class="trkcard"><b>Turn on automatic tracking</b><span>Ask to use the Hitbox tracking service. Once you\'re approved, you install a small PC app with one click, and you can connect your PlayStation.</span>' +
+      (fbAuth && !fbAuth.currentUser ? '<span class="muted">Sign in first (Settings → Account), so this works on all your devices.</span>' : "") +
+      '<label class="f"><span>Your name, so you can be recognised</span><input id="trkName" type="text" maxlength="60" autocomplete="name" value="' + esc(trkName()) + '"></label>' +
+      '<div class="row-btns"><button class="btn pri" id="trkAsk">Ask for tracking</button></div><p class="msg" id="trkMsg"></p></div>';
+  } else if (psnState.wait) {
+    h = '<div class="trkcard"><b>Waiting for approval</b><span>Your request was sent. When it\'s approved, the PC app and PlayStation steps appear here.</span><div class="row-btns"><button class="btn sm" id="trkCheck">Check again</button><button class="btn sm" id="trkCancel">Cancel request</button></div></div>';
+  } else if (role === "friend") {
+    var ps = psnState.ps5, bad = ps && /npsso|token|refused|not connected/i.test(psnState.err || "");
+    h = '<div class="trkcard"><b>You\'re set up for automatic tracking</b>' +
+      '<div class="trkstep"><span class="trkn">1</span><div><b>PC</b><span>Download the setup file on your Windows PC and double-click it. If Windows asks, choose More info → Run anyway. A round Hitbox icon appears by the clock and starts with Windows.</span><div class="row-btns"><button class="btn pri" id="trkPc">Download PC setup</button></div></div></div>' +
+      '<div class="trkstep"><span class="trkn">2</span><div><b>PlayStation</b>' + (ps && !bad ? '<span class="trkok">Connected ✓</span><div class="row-btns"><button class="btn sm" id="trkPsOff">Disconnect</button></div>' :
+        (bad ? '<span class="trkbad">Sony\'s sign-in has expired. Connect again below.</span>' : "") +
+        '<ol class="ilist"><li><a href="https://www.playstation.com/" target="_blank" rel="noopener">Sign in at playstation.com</a> (your password only goes to Sony).</li><li>Then open <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener">your PlayStation code</a>, select everything on that page (Ctrl+A or long-press → Select all) and copy it.</li><li>Paste it here:</li></ol>' +
+        '<textarea id="trkNp" rows="2" placeholder=\'{"npsso":"…"}\'></textarea><p class="muted" style="font-size:13px;margin:0">The code is kept on the tracking service so it can see what your PS5 is playing. You can disconnect any time.</p><p class="msg" id="trkMsg"></p>') + "</div></div></div>";
+  }
+  el.innerHTML = h; el.hidden = !h;
+  /* your own service's fields: folded away for friends, open as before for the owner */
+  if (own) { own.hidden = role === "friend" || psnState.wait; if (role === "owner" && !own.dataset.t) { own.open = true; own.dataset.t = 1; } }
+  if (role === "owner" && !trkFr && !trkBusy) trkFriends();
+  trkFriendsPaint();
+}
+function trkPost(path, body) { return fetch(psn.url + path, { method: "POST", headers: { authorization: "Bearer " + psn.key, "content-type": "application/json" }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Error " + r.status); return j; }); }); }
+function trkFriends(body) {
+  trkBusy = true;
+  (body ? trkPost("/spaces", body) : psnGet("/spaces")).then(function (j) { trkBusy = false; trkFr = j; trkFriendsPaint(); }).catch(function () { trkBusy = false; });
+}
+function trkFriendsPaint() {
+  var el = $("trkFriends"); if (!el) return;
+  if (psn.role !== "owner" || !trkFr) { el.innerHTML = ""; return; }
+  var rq = trkFr.requests || [], sp = trkFr.spaces || [];
+  el.innerHTML = '<div class="trkcard"><b>Friends using your tracking</b>' +
+    (rq.length ? rq.map(function (r) { return '<div class="trkrow trkreq"><span><b>' + esc(r.name) + '</b><small>asked ' + esc(agoTxt(r.at)) + '</small></span><button class="btn sm pri" data-trkok="' + esc(r.rid) + '">Approve</button><button class="btn sm" data-trkno="' + esc(r.rid) + '">Decline</button></div>'; }).join("") : "") +
+    (sp.length ? sp.map(function (x) { return '<div class="trkrow"><span><b>' + esc(x.name || "Friend") + "</b><small>since " + esc(new Date(x.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) + (x.ps5 ? " · PS5 connected" : "") + '</small></span><button class="btn sm" data-trkrm="' + esc(x.sp) + '">' + (trkRm === x.sp ? "Tap again to remove" : "Remove") + "</button></div>"; }).join("") :
+      (rq.length ? "" : '<span class="muted">Nobody yet. Friends can ask from their own Hitbox: Settings → Import → Ask for tracking.</span>')) + "</div>";
+}
+var trkRm = "";
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("#trk button, #trkFriends button"); if (!b) return;
+  if (b.id === "trkAsk") {
+    var nm = ($("trkName").value || "").trim(); if (!nm) { $("trkMsg").textContent = "Add your name first."; return; }
+    b.disabled = true; $("trkMsg").textContent = "Sending…";
+    fetch(PSN_DEFAULT + "/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: nm }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Error"); return j; }); })
+      .then(function (j) { psn.role = "friend"; psnSet(PSN_DEFAULT, j.key); psnState.wait = true; psnState.err = ""; psnPaint(); toast("Request sent"); })
+      .catch(function (x) { b.disabled = false; $("trkMsg").textContent = /fetch|network/i.test(x.message) ? "Couldn't reach the tracking service. Try again later." : x.message; });
+    return;
+  }
+  if (b.id === "trkCheck") { psnPull(true); return; }
+  if (b.id === "trkCancel") { psn.role = ""; psnSet("", ""); psnState = { pending: [], now: null, err: "", at: 0, busy: false }; psnPaint(); return; }
+  if (b.id === "trkPc") { trkPcFile(); return; }
+  if (b.id === "trkPsOff") { trkPost("/npsso", { npsso: "" }).then(function () { psnState.ps5 = false; psnState.err = ""; psnPaint(); toast("PlayStation disconnected"); }).catch(function (x) { toast(x.message); }); return; }
+  if (b.dataset.trkok) { trkFriends({ approve: b.dataset.trkok }); toast("Approved"); return; }
+  if (b.dataset.trkno) { trkFriends({ decline: b.dataset.trkno }); return; }
+  if (b.dataset.trkrm) { if (trkRm !== b.dataset.trkrm) { trkRm = b.dataset.trkrm; trkFriendsPaint(); return; } trkRm = ""; trkFriends({ remove: b.dataset.trkrm }); toast("Removed"); return; }
+});
+/* pasting Sony's page connects straight away (the service checks the code with Sony first) */
+document.addEventListener("input", function (e) {
+  if (!e.target || e.target.id !== "trkNp") return; var v = e.target.value; if (!/npsso|[A-Za-z0-9]{40,}/.test(v)) return;
+  $("trkMsg").textContent = "Checking with Sony…"; e.target.disabled = true;
+  trkPost("/npsso", { npsso: v }).then(function () { psnState.ps5 = true; psnState.err = ""; psnPaint(); toast("PlayStation connected"); setTimeout(function () { psnPull(false); }, 1500); })
+    .catch(function (x) { if ($("trkNp")) { $("trkNp").disabled = false; $("trkNp").value = ""; } if ($("trkMsg")) $("trkMsg").textContent = x.message; });
+});
+/* a personal setup file: double-click and the PC tracker installs with this service and key, nothing to type */
+function trkPcFile() {
+  var q = function (x) { return String(x).replace(/'/g, "''"); };
+  var cmd = ["@echo off", "title Hitbox PC tracker setup", "echo Installing the Hitbox PC tracker...", "echo.",
+    "powershell -NoProfile -ExecutionPolicy Bypass -Command \"[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; $f = Join-Path $env:TEMP 'hitbox-tracker.ps1'; try { Invoke-WebRequest -UseBasicParsing 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1' -OutFile $f; & $f -Setup -Url '" + q(psn.url) + "' -Key '" + q(psn.key) + "' } catch { Write-Host ('Setup failed: ' + $_.Exception.Message) -ForegroundColor Red }\"",
+    "echo.", "pause"].join("\r\n") + "\r\n";
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([cmd], { type: "application/octet-stream" })); a.download = "Hitbox tracker setup.cmd";
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("Open the file on your Windows PC");
+}
 /* ---------- Import from Backloggd (the Toolkittd JSON export) ---------- */
 var BK_ST = { completed: "finished", retired: "finished", shelved: "paused", abandoned: "dropped" };
 function isBackloggd(j) { return Array.isArray(j) && j.length > 0 && j.some(function (x) { return x && x.game_log && x.name; }); }

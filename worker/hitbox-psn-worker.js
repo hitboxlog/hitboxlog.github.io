@@ -9,6 +9,8 @@
    - Secrets: NPSSO (Sony sign-in cookie, from https://ca.account.sony.com/api/v1/ssocookie while signed in
      at playstation.com) and KEY (any long random text; paste the same text into Hitbox)
    - Cron trigger: * * * * *
+   Friends: they ask in Hitbox (/request) and you approve them in your Settings (/spaces); each gets their own space
+   and key. Their sessions, PC list and (if they connect it) PlayStation sign-in are kept apart from yours under "s:<id>:".
    Writes to KV only when something changes (start, end, a 5-minute "still playing" mark, a token refresh),
    so it stays inside the free plan. */
 
@@ -23,8 +25,10 @@ const ACCOUNT_URL = "https://dms.api.playstation.com/api/v1/devices/accounts/me"
 const PRESENCE_URL = "https://m.np.playstation.com/api/userProfile/v2/internal/users";
 const KEEP_DAYS = 120, MAX_SESSIONS = 1500, MARK_MS = 5 * 60e3, MIN_SECS = 120;
 
-async function getJ(env, k, d) { const v = await env.PSN.get(k, "json"); return v == null ? d : v; }
-function putJ(env, k, v) { return env.PSN.put(k, JSON.stringify(v)); }
+/* every person has a space: you (the KEY in Cloudflare) use the plain keys, invited friends "s:<id>:..." */
+async function getJ(c, k, d) { const v = await c.env.PSN.get(c.p + k, "json"); return v == null ? d : v; }
+function putJ(c, k, v) { return c.env.PSN.put(c.p + k, JSON.stringify(v)); }
+function delK(c, k) { return c.env.PSN.delete(c.p + k); }
 
 /* ---------- Sony sign-in ---------- */
 async function tokenRequest(pairs) {
@@ -43,7 +47,7 @@ async function codeFromNpsso(npsso) {
   if (!m) throw new Error("npsso refused (" + r.status + ")");
   return decodeURIComponent(m[1]);
 }
-async function saveTokens(env, j, auth) {
+async function saveTokens(c, j, auth) {
   const now = Date.now();
   auth.access = j.access_token; auth.accessEnds = now + (Number(j.expires_in) || 3600) * 1000 - 60e3;
   if (j.refresh_token) { auth.refresh = j.refresh_token; auth.refreshEnds = now + (Number(j.refresh_token_expires_in) || 5184000) * 1000 - 3600e3; }
@@ -51,25 +55,25 @@ async function saveTokens(env, j, auth) {
     const a = await fetch(ACCOUNT_URL, { headers: { authorization: "Bearer " + auth.access } });
     if (a.ok) { const x = await a.json(); if (x.accountId) auth.accountId = String(x.accountId); }
   }
-  auth.error = ""; await putJ(env, "auth", auth); return auth;
+  auth.error = ""; await putJ(c, "auth", auth); return auth;
 }
-async function signIn(env, force) {
-  let auth = await getJ(env, "auth", {});
+async function signIn(c, force) {
+  let auth = await getJ(c, "auth", {});
   const now = Date.now();
   if (!force && auth.access && auth.accessEnds > now && auth.accountId) return auth;
   if (auth.refresh && auth.refreshEnds > now) {
-    try { return await saveTokens(env, await tokenRequest({ refresh_token: auth.refresh, grant_type: "refresh_token" }), auth); } catch (e) { /* fall back to the sign-in cookie */ }
+    try { return await saveTokens(c, await tokenRequest({ refresh_token: auth.refresh, grant_type: "refresh_token" }), auth); } catch (e) { /* fall back to the sign-in cookie */ }
   }
-  if (!env.NPSSO) throw new Error("NPSSO secret missing");
+  if (!c.npsso) throw new Error(c.p ? "PlayStation not connected" : "NPSSO secret missing");
   auth = { npssoUsed: now };
-  const code = await codeFromNpsso(env.NPSSO);
-  return saveTokens(env, await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: REDIRECT_URI }), auth);
+  const code = await codeFromNpsso(c.npsso);
+  return saveTokens(c, await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: REDIRECT_URI }), auth);
 }
-async function presence(env) {
-  let auth = await signIn(env, false);
+async function presence(c) {
+  let auth = await signIn(c, false);
   const url = () => { const u = new URL(PRESENCE_URL + "/" + auth.accountId + "/basicPresences"); u.searchParams.set("type", "primary"); u.searchParams.set("platforms", "PS4,PS5,MOBILE_APP,PSPC"); u.searchParams.set("withOwnGameTitleInfo", "true"); return u; };
   let r = await fetch(url(), { headers: { authorization: "Bearer " + auth.access } });
-  if (r.status === 401 || r.status === 403) { auth = await signIn(env, true); r = await fetch(url(), { headers: { authorization: "Bearer " + auth.access } }); }
+  if (r.status === 401 || r.status === 403) { auth = await signIn(c, true); r = await fetch(url(), { headers: { authorization: "Bearer " + auth.access } }); }
   if (!r.ok) throw new Error("presence " + r.status);
   const p = ((await r.json()) || {}).basicPresence || {};
   const plat = String((p.primaryPlatformInfo || {}).platform || "").toUpperCase();
@@ -80,34 +84,34 @@ async function presence(env) {
 }
 
 /* ---------- The minute tick ---------- */
-async function closeSession(env, cur, endMs) {
+async function closeSession(c, cur, endMs) {
   const secs = Math.round((endMs - cur.start) / 1000);
   if (secs < MIN_SECS) return;
-  const list = await getJ(env, "sessions", []);
+  const list = await getJ(c, "sessions", []);
   list.push({ id: "ps" + cur.start + "-" + (cur.npTitleId || cur.title), title: cur.title, npTitleId: cur.npTitleId, platform: cur.platform, start: new Date(cur.start).toISOString(), end: new Date(endMs).toISOString(), secs });
   const cut = Date.now() - KEEP_DAYS * 864e5;
-  await putJ(env, "sessions", list.filter((s) => Date.parse(s.end) > cut).slice(-MAX_SESSIONS));
+  await putJ(c, "sessions", list.filter((s) => Date.parse(s.end) > cut).slice(-MAX_SESSIONS));
 }
-async function tick(env) {
+async function tick(c) {
   const now = Date.now();
   let seen;
-  try { seen = await presence(env); }
+  try { seen = await presence(c); }
   catch (e) {
-    const st = await getJ(env, "status", {});
-    if (st.error !== String(e.message)) await putJ(env, "status", { error: String(e.message), at: now });
+    const st = await getJ(c, "status", {});
+    if (st.error !== String(e.message)) await putJ(c, "status", { error: String(e.message), at: now });
     return;
   }
-  const st = await getJ(env, "status", {}); if (st.error) await putJ(env, "status", { ok: now });
-  const cur = await getJ(env, "current", null);
+  const st = await getJ(c, "status", {}); if (st.error) await putJ(c, "status", { ok: now });
+  const cur = await getJ(c, "current", null);
   const same = cur && seen && (cur.npTitleId ? cur.npTitleId === seen.npTitleId : cur.title === seen.title);
-  if (same) { if (now - cur.last >= MARK_MS) { cur.last = now; await putJ(env, "current", cur); } return; }
+  if (same) { if (now - cur.last >= MARK_MS) { cur.last = now; await putJ(c, "current", cur); } return; }
   if (cur) {
     /* if the last check that saw it was long ago (service paused, Sony errors), end it there instead of now */
     const end = now - cur.last > MARK_MS + 2 * 60e3 ? cur.last + 60e3 : now;
-    await closeSession(env, cur, end);
+    await closeSession(c, cur, end);
   }
-  if (seen) await putJ(env, "current", Object.assign({}, seen, { start: now, last: now }));
-  else if (cur) await env.PSN.delete("current");
+  if (seen) await putJ(c, "current", Object.assign({}, seen, { start: now, last: now }));
+  else if (cur) await delK(c, "current");
 }
 
 /* ---------- What Hitbox reads ---------- */
@@ -117,50 +121,130 @@ function cors(req) {
 }
 function json(req, body, status) { return new Response(JSON.stringify(body), { status: status || 200, headers: Object.assign({ "content-type": "application/json", "cache-control": "no-store" }, cors(req)) }); }
 
+function rnd(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+async function body(req) { try { return await req.json(); } catch (e) { return null; } }
+const ROOT = (env) => ({ env, p: "" });
+/* which space a key belongs to: the KEY secret is you; friends' keys are looked up */
+async function spaceFor(env, key) {
+  if (!key) return null;
+  if (env.KEY && key === env.KEY) return { env, p: "", sp: "", owner: true, npsso: env.NPSSO || "" };
+  const m = await env.PSN.get("key:" + key, "json");
+  if (!m || !m.sp) return null;
+  const c = { env, p: "s:" + m.sp + ":", sp: m.sp, owner: false };
+  c.npsso = (await env.PSN.get(c.p + "npsso")) || "";
+  return c;
+}
+async function removeSpace(env, sp) {
+  const list = await getJ(ROOT(env), "spaces", []), me = list.find((x) => x.sp === sp);
+  if (me && me.key) await env.PSN.delete("key:" + me.key);
+  const c = { env, p: "s:" + sp + ":" };
+  await Promise.all(["sessions", "current", "status", "auth", "npsso", "pcnow", "pcconfig"].map((k) => delK(c, k)));
+  await putJ(ROOT(env), "spaces", list.filter((x) => x.sp !== sp));
+  const ps = await getJ(ROOT(env), "ps5spaces", []); if (ps.includes(sp)) await putJ(ROOT(env), "ps5spaces", ps.filter((x) => x !== sp));
+}
+
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(tick(env)); },
+  async scheduled(event, env, ctx) {
+    /* your PS5, then each friend who connected PlayStation, one after another (at most 15) */
+    ctx.waitUntil((async () => {
+      if (env.NPSSO) await tick({ env, p: "", npsso: env.NPSSO }).catch(() => {});
+      const ps = (await getJ(ROOT(env), "ps5spaces", [])).slice(0, 15);
+      for (const sp of ps) { const c = { env, p: "s:" + sp + ":" }; c.npsso = (await env.PSN.get(c.p + "npsso")) || ""; if (c.npsso) await tick(c).catch(() => {}); }
+    })());
+  },
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
     const url = new URL(req.url);
+    /* a friend asks for tracking: they get a key straight away, which works once you approve it in Hitbox */
+    if (url.pathname === "/request" && req.method === "POST") {
+      const b = await body(req), name = String((b && b.name) || "").trim().slice(0, 60) || "Someone";
+      const reqs = await getJ(ROOT(env), "requests", []), spaces = await getJ(ROOT(env), "spaces", []);
+      if (reqs.length >= 10 || spaces.length >= 25) return json(req, { error: "This tracking service isn't taking new people right now." }, 429);
+      const rid = rnd(6), key = rnd(24);
+      await env.PSN.put("pend:" + key, JSON.stringify({ rid }), { expirationTtl: 14 * 86400 });
+      reqs.push({ rid, key, name, at: Date.now() }); await putJ(ROOT(env), "requests", reqs);
+      return json(req, { ok: true, key, pending: true });
+    }
     const key = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!env.KEY || key !== env.KEY) return json(req, { error: "Wrong key" }, 401);
+    const c = await spaceFor(env, key);
+    if (!c) {
+      if (key && (await env.PSN.get("pend:" + key))) return json(req, { error: "Waiting for approval", pending: true }, 403);
+      return json(req, { error: "Wrong key" }, 401);
+    }
+    /* yours only: who asked, who's in, approve / decline / remove */
+    if (url.pathname === "/spaces") {
+      if (!c.owner) return json(req, { error: "Only the owner can see this" }, 403);
+      let reqs = await getJ(ROOT(env), "requests", []);
+      if (req.method === "POST") {
+        const b = (await body(req)) || {};
+        if (b.remove) await removeSpace(env, String(b.remove));
+        const r = reqs.find((x) => x.rid === b.approve || x.rid === b.decline);
+        if (r) {
+          await env.PSN.delete("pend:" + r.key);
+          if (b.approve) { const sp = rnd(8), list = await getJ(ROOT(env), "spaces", []); await env.PSN.put("key:" + r.key, JSON.stringify({ sp })); list.push({ sp, key: r.key, name: r.name, at: Date.now() }); await putJ(ROOT(env), "spaces", list); }
+          reqs = reqs.filter((x) => x !== r); await putJ(ROOT(env), "requests", reqs);
+        }
+      }
+      const ps = await getJ(ROOT(env), "ps5spaces", []), cut = Date.now() - 14 * 864e5;
+      return json(req, { requests: reqs.filter((x) => x.at > cut).map((x) => ({ rid: x.rid, name: x.name, at: x.at })), spaces: (await getJ(ROOT(env), "spaces", [])).map((x) => ({ sp: x.sp, name: x.name, at: x.at, ps5: ps.includes(x.sp) })) });
+    }
+    /* a friend connects (or disconnects) their own PlayStation; Sony checks the code before it's kept */
+    if (url.pathname === "/npsso" && req.method === "POST") {
+      if (c.owner) return json(req, { error: "Your own PlayStation code is the NPSSO secret in Cloudflare." }, 400);
+      const b = await body(req), raw = String((b && b.npsso) || "");
+      const ps = await getJ(ROOT(env), "ps5spaces", []);
+      if (!raw) {
+        await Promise.all(["npsso", "auth", "current", "status"].map((k) => delK(c, k)));
+        await putJ(ROOT(env), "ps5spaces", ps.filter((x) => x !== c.sp)); return json(req, { ok: true, connected: false });
+      }
+      const m = raw.match(/"npsso"\s*:\s*"([A-Za-z0-9]{40,})"/) || raw.match(/^\s*([A-Za-z0-9]{40,})\s*$/);
+      if (!m) return json(req, { error: "That doesn't look like the code from Sony's page. Copy the whole page and paste it again." }, 400);
+      const t = { env, p: c.p, npsso: m[1] };
+      await delK(c, "auth");
+      try { await signIn(t, true); await presence(t); }
+      catch (e) { await delK(c, "auth"); return json(req, { error: "Sony didn't accept that code (" + String(e.message) + "). Sign in at playstation.com again and copy a fresh one." }, 400); }
+      await env.PSN.put(c.p + "npsso", m[1]); await delK(c, "status");
+      if (!ps.includes(c.sp)) { ps.push(c.sp); await putJ(ROOT(env), "ps5spaces", ps); }
+      return json(req, { ok: true, connected: true });
+    }
     if (url.pathname === "/sessions") {
       const since = Date.parse(url.searchParams.get("since") || "") || 0;
-      const [list, cur, st, auth, pcNow] = await Promise.all([getJ(env, "sessions", []), getJ(env, "current", null), getJ(env, "status", {}), getJ(env, "auth", {}), getJ(env, "pcnow", null)]);
+      const [list, cur, st, auth, pcNow] = await Promise.all([getJ(c, "sessions", []), getJ(c, "current", null), getJ(c, "status", {}), getJ(c, "auth", {}), getJ(c, "pcnow", null)]);
       return json(req, {
         sessions: list.filter((s) => Date.parse(s.end) > since),
         now: cur ? { title: cur.title, platform: cur.platform, start: new Date(cur.start).toISOString() } : null,
         pcNow: pcNow && Date.now() - pcNow.at < 20 * 60e3 ? { title: pcNow.title, exe: pcNow.exe, platform: "PC", start: pcNow.start } : null,
-        error: st.error || "", signedIn: !!auth.accountId, refreshEnds: auth.refreshEnds ? new Date(auth.refreshEnds).toISOString() : ""
+        error: st.error || "", signedIn: !!auth.accountId, refreshEnds: auth.refreshEnds ? new Date(auth.refreshEnds).toISOString() : "",
+        owner: !!c.owner, ps5: !!c.npsso
       });
     }
     if (url.pathname === "/push" && req.method === "POST") {
       /* finished PC sessions from the Windows tracker; ids make re-sends harmless */
-      let body; try { body = await req.json(); } catch (e) { return json(req, { error: "Bad JSON" }, 400); }
-      const inc = (Array.isArray(body && body.sessions) ? body.sessions : []).filter((s) => s && s.id && s.title && Date.parse(s.start) && Date.parse(s.end) && Number(s.secs) > 0).slice(0, 200)
+      const b = await body(req); if (!b) return json(req, { error: "Bad JSON" }, 400);
+      const inc = (Array.isArray(b.sessions) ? b.sessions : []).filter((s) => s && s.id && s.title && Date.parse(s.start) && Date.parse(s.end) && Number(s.secs) > 0).slice(0, 200)
         .map((s) => ({ id: String(s.id).slice(0, 120), title: String(s.title).slice(0, 200), exe: String(s.exe || "").slice(0, 120), platform: "PC", start: new Date(s.start).toISOString(), end: new Date(s.end).toISOString(), secs: Math.round(Number(s.secs)) }));
       if (!inc.length) return json(req, { ok: true, added: 0 });
-      const list = await getJ(env, "sessions", []), have = new Set(list.map((s) => s.id)), add = inc.filter((s) => !have.has(s.id) && have.add(s.id));
-      if (add.length) { const cut = Date.now() - KEEP_DAYS * 864e5; await putJ(env, "sessions", list.concat(add).filter((s) => Date.parse(s.end) > cut).slice(-MAX_SESSIONS)); }
+      const list = await getJ(c, "sessions", []), have = new Set(list.map((s) => s.id)), add = inc.filter((s) => !have.has(s.id) && have.add(s.id));
+      if (add.length) { const cut = Date.now() - KEEP_DAYS * 864e5; await putJ(c, "sessions", list.concat(add).filter((s) => Date.parse(s.end) > cut).slice(-MAX_SESSIONS)); }
       return json(req, { ok: true, added: add.length });
     }
     if (url.pathname === "/now" && req.method === "POST") {
       /* the PC tracker says what's running (refreshed every ~10 min while you play), or {} when it stops */
-      let body; try { body = await req.json(); } catch (e) { body = {}; }
-      if (body && body.title) await putJ(env, "pcnow", { title: String(body.title).slice(0, 200), exe: String(body.exe || "").slice(0, 120), start: new Date(body.start || Date.now()).toISOString(), at: Date.now() });
-      else await env.PSN.delete("pcnow");
+      const b = (await body(req)) || {};
+      if (b.title) await putJ(c, "pcnow", { title: String(b.title).slice(0, 200), exe: String(b.exe || "").slice(0, 120), start: new Date(b.start || Date.now()).toISOString(), at: Date.now() });
+      else await delK(c, "pcnow");
       return json(req, { ok: true });
     }
     if (url.pathname === "/pcconfig") {
       if (req.method === "POST") {
-        let body; try { body = await req.json(); } catch (e) { return json(req, { error: "Bad JSON" }, 400); }
-        const ignore = [...new Set((Array.isArray(body && body.ignore) ? body.ignore : []).map((x) => String(x).toLowerCase().replace(/\.exe$/, "").trim()).filter(Boolean))].slice(0, 500);
-        await putJ(env, "pcconfig", { ignore }); return json(req, { ok: true, ignore });
+        const b = await body(req); if (!b) return json(req, { error: "Bad JSON" }, 400);
+        const ignore = [...new Set((Array.isArray(b.ignore) ? b.ignore : []).map((x) => String(x).toLowerCase().replace(/\.exe$/, "").trim()).filter(Boolean))].slice(0, 500);
+        await putJ(c, "pcconfig", { ignore }); return json(req, { ok: true, ignore });
       }
-      return json(req, await getJ(env, "pcconfig", { ignore: [] }));
+      return json(req, await getJ(c, "pcconfig", { ignore: [] }));
     }
     if (url.pathname === "/check") {
-      try { const p = await presence(env); return json(req, { ok: true, now: p }); }
+      try { const p = await presence(c); return json(req, { ok: true, now: p }); }
       catch (e) { return json(req, { ok: false, error: String(e.message) }); }
     }
     return json(req, { error: "Not found" }, 404);

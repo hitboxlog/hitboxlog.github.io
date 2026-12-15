@@ -27,9 +27,9 @@
   Setup (once):   powershell -NoProfile -ExecutionPolicy Bypass -File .\hitbox-tracker.ps1 -Setup
   Remove:         powershell -NoProfile -ExecutionPolicy Bypass -File .\hitbox-tracker.ps1 -Uninstall
 #>
-param([switch]$Setup, [switch]$Uninstall)
+param([switch]$Setup, [switch]$Uninstall, [string]$Url = '', [string]$Key = '')
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.12.1'
+$TrackerVersion = '2026.12.15.1'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -68,10 +68,14 @@ if ($Setup) {
   Write-Host ''
   Write-Host 'Hitbox PC tracker setup' -ForegroundColor Yellow
   Write-Host 'Use the same Service address and Key as in Hitbox > Settings > Import > PlayStation 5 and PC.'
-  $url = Read-Host ('Service address' + $(if ($old) { ' [Enter keeps ' + $old.url + ']' } else { '' }))
-  if (-not $url -and $old) { $url = $old.url }
-  $key = Read-Host ('Key' + $(if ($old) { ' [Enter keeps the saved one]' } else { '' }))
-  if (-not $key -and $old) { $key = $old.key }
+  # the setup file from Hitbox passes the address and key, so nothing needs typing
+  if ($Url -and $Key) { $url = $Url; $key = $Key }
+  else {
+    $url = Read-Host ('Service address' + $(if ($old) { ' [Enter keeps ' + $old.url + ']' } else { '' }))
+    if (-not $url -and $old) { $url = $old.url }
+    $key = Read-Host ('Key' + $(if ($old) { ' [Enter keeps the saved one]' } else { '' }))
+    if (-not $key -and $old) { $key = $old.key }
+  }
   $url = ($url.Trim()).TrimEnd('/')
   if ($url -notmatch '^https://') { Write-Host 'The address should start with https://' -ForegroundColor Red; return }
   try {
