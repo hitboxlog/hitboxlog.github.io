@@ -539,7 +539,9 @@ main { position: relative; isolation: isolate; }
 .mact30 { flex: 1 1 100%; margin-top: 4px; }
 .mstrip { display: flex; gap: 2px; } .mstrip i { flex: 1; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .mstrip i.a1 { background: color-mix(in srgb, var(--c) 35%, transparent); } .mstrip i.a2 { background: color-mix(in srgb, var(--c) 65%, transparent); } .mstrip i.a3 { background: var(--c); }
-.mstripl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.srow { cursor: pointer; } .schev { width: 16px; height: 16px; color: var(--muted); flex: none; }
+@media (hover: hover) { .srow:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
+.mstripl { display: flex; justify-content: center; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 .mhl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .mtot { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; color: var(--ink); cursor: pointer; text-align: left; }
 .mtot b { font: 400 34px/1 var(--display); letter-spacing: 0; }
@@ -1946,7 +1948,8 @@ var ttbData = lsGet("hb-ttb", {}), ttbBusy = false;
 /* players' reports can be junk (someone typing 5000 h, or "times" for a game that isn't out): those are ignored */
 function ttbSane(t, released) {
   if (!t || !(t.n || t.h || t.c)) return null;
-  if (released && released > todayKey()) return null;
+  /* a release date in the future (or a year-only "31 Dec" placeholder) only rules out IGDB's guesses; HowLongToBeat's are real players */
+  if (t.src !== "hltb" && released && released > todayKey()) return null;
   if (t.count != null && t.count < 2) return null;
   if ((t.n || t.h || 0) > 400 || (t.c || 0) > 1500) return null;
   return t;
@@ -1957,18 +1960,18 @@ function ttbH(h) { return (h >= 10 ? Math.round(h) : Math.round(h * 2) / 2) + " 
 var ttbRounds = 0;
 function ttbLoad(again) {
   if (ttbBusy || !artUrl) return; var now = Date.now();
-  if (!again) { try { if (now - (Number(localStorage.getItem("hb-ttbchk2")) || 0) < 36e5) return; } catch (e) {} ttbRounds = 0; }
+  if (!again) { try { if (now - (Number(localStorage.getItem("hb-ttbchk3")) || 0) < 36e5) return; } catch (e) {} ttbRounds = 0; }
   /* times saved before HowLongToBeat was added (no source) are fetched again */
   var want = games.filter(function (g) { var t = g.igdbId && ttbData[g.igdbId]; return g.igdbId && (!t || !t.src && (t.n || t.h || t.c) || t.more || now - (t.at || 0) > 14 * 864e5); }).map(function (g) { return g.igdbId; });
   want = want.filter(function (x, i) { return want.indexOf(x) === i; }).slice(0, 400); if (!want.length) return;
-  ttbBusy = true; try { localStorage.setItem("hb-ttbchk2", String(now)); } catch (e) {}
+  ttbBusy = true; try { localStorage.setItem("hb-ttbchk3", String(now)); } catch (e) {}
   art("/ttb", { ids: want.join(",") }).then(function (j) {
     var T = j.times || {}, more = false;
     want.forEach(function (id) { var t = T[id]; ttbData[id] = t ? { h: t.h, n: t.n, c: t.c, count: t.count || 0, src: t.src || "igdb", more: !!t.more, at: now } : { at: now, src: "none" }; if (t && t.more) more = true; });
     lsSet("hb-ttb", ttbData); ttbBusy = false; renderAll();
     /* the service does a batch at a time: ask for the rest shortly */
     if (more && ++ttbRounds < 40) setTimeout(function () { ttbLoad(true); }, 4000);
-  }).catch(function () { ttbBusy = false; try { localStorage.removeItem("hb-ttbchk2"); } catch (e) {} }); /* an old poster service: try again next time */
+  }).catch(function () { ttbBusy = false; try { localStorage.removeItem("hb-ttbchk3"); } catch (e) {} }); /* an old poster service: try again next time */
 }
 /* your hours against how long it usually takes */
 function ttbGameHTML(g) {
@@ -2604,6 +2607,7 @@ document.querySelectorAll("dialog").forEach(function (d) {
   d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
 });
 $("addBtn").addEventListener("click", function () { openSearch({ kind: "add" }); });
+document.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".srow[data-sess]")) { e.preventDefault(); openLog(null, e.target.dataset.sess); } });
 document.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".cv[data-game]")) { e.preventDefault(); openGame(e.target.dataset.game); } });
 
 /* ---------- Quick menu on a poster ---------- */
@@ -2694,7 +2698,7 @@ function actStripHTML(list) {
   var max = Math.max.apply(null, Object.keys(per).map(function (k) { return per[k]; })), cells = "", days = 0;
   for (var i = 29; i >= 0; i--) { var d = addDays(new Date(), -i), k = ymd(d), v = per[k] || 0; if (v) days++;
     cells += '<i class="a' + (v ? Math.max(1, Math.ceil(v / max * 3)) : 0) + '" title="' + esc(d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })) + (v ? " · " + fmtMins(v) : "") + '"></i>'; }
-  return '<div class="mact30"><div class="mstrip" role="img" aria-label="Played on ' + days + ' of the last 30 days">' + cells + '</div><div class="mstripl"><span>30 days ago</span><span>' + days + " day" + (days === 1 ? "" : "s") + " played</span><span>today</span></div></div>";
+  return '<div class="mact30"><div class="mstrip" role="img" aria-label="Played on ' + days + ' of the last 30 days">' + cells + '</div><div class="mstripl"><span>' + days + " day" + (days === 1 ? "" : "s") + " played in the last 30</span><span hidden>today</span></div></div>";
 }
 document.addEventListener("click", function (e) { var l = $("gStList"); if (l && !l.hidden && !e.target.closest(".mstw")) { l.hidden = true; } });
 function gInfoPaint(g) {
@@ -2741,17 +2745,18 @@ function renderGame(id) {
     /* when the progress bar shows your hours, the big line is when you last played instead (no double information) */
     '<div class="mhero s-' + esc(g.status) + '"><div class="mhl">' + (hasBar ? '<span class="mbig">' + esc(s.last ? lastWord(s.last) : "Not played yet") + "</span>" + (s.last ? '<span class="mlbl">last played</span>' : "") :
       '<button id="gTotal" class="mtot" title="Type a different total"><b>' + (s.mins ? fmtMins(s.mins) : "0h") + '</b>' + PENCIL + "</button>") +
-      '<span class="mfacts">' + [s.n ? s.n + " session" + (s.n === 1 ? "" : "s") : "No sessions yet", !hasBar && s.last ? "last played <b>" + esc(lastWord(s.last).toLowerCase()) + "</b>" : "", g.startedAt || s.first ? "since " + esc(lastWord(g.startedAt || s.first).replace(/^(Today|Yesterday|\d+ days ago)$/, function (m) { return m.toLowerCase(); })) : ""].filter(Boolean).join(" · ") + "</span></div>" +
+      (!hasBar && s.last ? '<span class="mfacts">last played <b>' + esc(lastWord(s.last).toLowerCase()) + "</b></span>" : "") + "</div>" +
       '<div class="mstw"><button class="mst" id="gStBtn" aria-haspopup="true" aria-expanded="false"><i></i>' + esc(ST_NAME[g.status] || g.status) + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
       '<div class="mstl" id="gStList" role="menu" hidden>' + STATUSES.map(function (st) { return '<button role="menuitemradio" class="s-' + st + '" data-st="' + st + '" aria-checked="' + (g.status === st) + '"><i></i>' + ST_NAME[st] + "</button>"; }).join("") + "</div></div>" + actStripHTML(list) + "</div>" +
-    '<div class="row-btns mact"><button class="btn pri" id="gLog">Log session</button>' + (g.igdbId ? '<button class="btn gsim" data-dgsimg="' + esc(g.igdbId) + '">Games like this</button>' : "") + "</div>" +
+    '<div class="row-btns mact"><button class="btn pri" id="gLog">Log session</button></div>' +
     (ttbGameHTML(g) ? '<section class="msec"><h3 class="mh">Progress</h3>' + ttbGameHTML(g) + "</section>" : "") +
     '<section class="msec"><h3 class="mh">Dates</h3>' +
-    '<div class="dates"><label class="f"><span>Started</span><span class="dwrap"><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '">' + (g.startedAt ? '<button type="button" class="dclr" id="gStartClr" aria-label="Clear start date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>' + (g.status === "infinite" ? '<p class="muted" style="margin:0;font-size:13px;align-self:end">Infinite: no finish line.</p>' : '<label class="f"><span>' + (g.status === "dropped" ? "Dropped" : "Finished") + '</span><span class="dwrap"><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '">' + (g.finishedAt ? '<button type="button" class="dclr" id="gFinClr" aria-label="Clear finish date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>') + '</div><p id="gDateMsg" class="msg" style="margin:0"></p></section>' +
+    '<div class="dates"><label class="f"><span>Started</span><span class="dwrap"><input id="gStart" type="date" max="' + todayKey() + '" value="' + esc(g.startedAt || "") + '">' + (g.startedAt ? '<button type="button" class="dclr" id="gStartClr" aria-label="Clear start date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>' + (g.status !== "finished" && g.status !== "dropped" ? "" : '<label class="f"><span>' + (g.status === "dropped" ? "Dropped" : "Finished") + '</span><span class="dwrap"><input id="gFin" type="date" max="' + todayKey() + '" value="' + esc(g.finishedAt || "") + '">' + (g.finishedAt ? '<button type="button" class="dclr" id="gFinClr" aria-label="Clear finish date" title="No date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : "") + '</span></label>') + '</div><p id="gDateMsg" class="msg" style="margin:0"></p></section>' +
     '<div class="totedit" id="gTotEd" hidden><span style="font-size:14px">Total time played</span><div class="hm"><input id="gTotH" type="number" min="0" inputmode="numeric" aria-label="Hours"> h <input id="gTotM" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"> m <button class="btn sm pri" id="gTotSave">Save</button>' + (g.extraMins > 0 ? '<button class="btn sm" id="gTotReset">Sessions only</button>' : "") + '</div><small class="muted" id="gTotMsg">Sessions add up to ' + fmtMins(s.mins - (g.extraMins > 0 ? g.extraMins : 0)) + '. Anything above that is kept as time not tied to a day; your sessions stay as they are.</small></div>' +
     (g.extraMins > 0 ? '<p class="muted" style="margin:-6px 0 0;font-size:13px">Includes ' + fmtMins(g.extraMins) + " not tied to a session" + (g.bk && g.bkTag && !g.totalSet ? " (from Backloggd)" : "") + ".</p>" : "") +
     (list.length ? '<section class="msec"><h3 class="mh">Sessions <span>' + list.length + '</span></h3><div class="list msess">' + show.map(function (x) {
-      return '<div class="item"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + "</small>" + (x.note ? '<span class="snote">' + esc(x.note) + "</span>" : "") + '</span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<button class="btn sm" data-sess="' + esc(x.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button>' + "</div>";
+      /* tap the session to edit it */
+      return '<div class="item srow" role="button" tabindex="0" data-sess="' + esc(x.id) + '" aria-label="Edit session ' + esc(dayName(x.date)) + '"><span class="t"><b>' + esc(dayName(x.date)) + "</b><small>" + (x.noTime ? (x.start ? "From " + esc(x.start) + " · length unknown" : "Time not logged") : x.start ? esc(x.start + "–" + endTime(x.start, x.mins)) : "Time not set") + srcTag(x) + "</small>" + (x.note ? '<span class="snote">' + esc(x.note) + "</span>" : "") + '</span><span class="num">' + (x.noTime ? "—" : fmtMins(x.mins)) + "</span>" + '<svg class="schev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>';
     }).join("") + "</div>" + (list.length > show.length ? '<button class="btn sm" id="gAll">Show all ' + list.length + "</button>" : "") + "</section>" : "") +
     '<section class="msec"><h3 class="mh"><label for="gNotes">Notes</label></h3><textarea id="gNotes" class="mnotes" rows="3" placeholder="Thoughts, where you left off, tips…">' + esc(g.notes || "") + "</textarea></section>" +
     '<details class="mmore" id="gMore"' + (gMoreOpen ? " open" : "") + '><summary><span>Platforms, PC names, poster</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="mmorein">' +
