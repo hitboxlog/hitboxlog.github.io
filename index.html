@@ -649,6 +649,10 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dst i svg { width: 16px; height: 16px; display: block; }
 :root[data-theme="dark"] .dst i { color: #1b1812; }
 .dst span { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
+.dmini { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); margin-top: 2px; }
+.dmring { width: 28px; height: 28px; flex: none; } .dmring .dgrbg, .dmfg { fill: none; stroke-width: 3.2; } .dmfg { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 13px 13px; }
+.dmring text { font: 600 10.5px var(--f); fill: var(--ink); text-anchor: middle; }
+.dflame { width: 20px; height: 20px; fill: var(--paused); flex: none; }
 .dstale { opacity: .4; pointer-events: none; transition: opacity .2s; } .dpick[hidden] { display: none; } .dgmorest summary { list-style: none; cursor: pointer; } .dgmorest summary::-webkit-details-marker { display: none; }
 .dgmorest[open] summary { display: none; } .dgmorest > div { display: contents; }
 .dgpills { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
@@ -4011,9 +4015,9 @@ function cardsHTML(list, src) {
       '<button class="dposter" data-dopen="' + x.id + '" aria-label="' + esc(x.name) + ' details"><img src="' + esc(thumb(x.cover)) + '" alt="" loading="lazy" decoding="async"></button>' +
       '<div class="dinfo"><button class="dname" data-dopen="' + x.id + '">' + esc(x.name) + '</button><span class="dwhen">' + esc(dscWhen(x.released)) + "</span>" +
       '<span class="dmeta">' + [x.platforms, (x.genres || []).slice(0, 2).join(", ")].filter(Boolean).map(esc).join(" · ") + "</span>" +
-      '<span class="dtags">' + (x.rating ? '<i class="drate">Rated ' + x.rating + "</i>" : "") + (x.hype ? '<i class="dhype">' + x.hype + " want it</i>" : "") + "</span>" +
+      dMiniHTML(x) +
       (open && x.summary ? '<p class="dsum">' + esc(x.summary) + "</p>" : "") +
-      (mine ? '<button class="dst" data-game="' + esc(mine.id) + '"><i>' + (ST_MARK[mine.status] || "●") + "</i>" + esc(ST_NAME[mine.status] || mine.status) + '<span>Open ›</span></button>' :
+      (mine ? '<button class="dst" data-game="' + esc(mine.id) + '"><i>' + (ST_MARK[mine.status] || "●") + "</i>" + esc(ST_NAME[mine.status] || mine.status) + '<span>See your log ›</span></button>' :
         '<div class="dadd"><button class="btn sm pri" data-dadd="' + i + '" data-src="' + src + '" data-st="wishlist">+ Wishlist</button><button class="btn sm" data-dadd="' + i + '" data-src="' + src + '" data-st="backlog">Up next</button><button class="btn sm" data-dadd="' + i + '" data-src="' + src + '" data-st="playing">Playing</button></div>') +
       "</div></article>";
   }).join("") + "</div>";
@@ -4205,11 +4209,20 @@ function dgAddHTML(o) {
   if (soon) return '<div class="dadd dgadd">' + b("wishlist", 1) + b("backlog") + "</div>";
   return '<div class="dadd dgadd">' + b("playing", 1) + b("backlog") + b("finished") + b("wishlist") + '<details class="dgmorest"><summary class="btn">More</summary><div>' + b("paused") + b("infinite") + b("dropped") + "</div></details></div>";
 }
+function rateWord(r) { return r >= 90 ? ["Masterpiece", "var(--finished)"] : r >= 80 ? ["Great", "var(--finished)"] : r >= 70 ? ["Good", "var(--backlog)"] : r >= 60 ? ["Mixed", "var(--wishlist)"] : ["Weak", "var(--dropped)"]; }
+var FLAME = '<svg class="dflame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.5 0 2.2-1.3 2-3 2.4 1.8 4.2 4.6 4.2 7.4A7 7 0 0 1 12 23a7 7 0 0 1-7-6.6C5 11.5 10 8.5 12 2z"/></svg>';
+/* Discover cards: a small score ring with its word, or the hype for games not rated yet */
+function dMiniHTML(x) {
+  if (x.rating) { var w = rateWord(x.rating), C = 2 * Math.PI * 10;
+    return '<span class="dmini"><svg class="dmring" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" class="dgrbg"/><circle cx="13" cy="13" r="10" class="dmfg" style="stroke:' + w[1] + ";stroke-dasharray:" + (C * x.rating / 100).toFixed(1) + " " + C.toFixed(1) + '"/><text x="13" y="17">' + x.rating + "</text></svg>" + w[0] + "</span>"; }
+  if (x.hype) return '<span class="dmini">' + FLAME + x.hype + " waiting</span>";
+  return "";
+}
 /* the score as a ring and the hype as a flame, with the genres in small capitals under them */
 function dgStatsHTML(o) {
   var tiles = "";
   if (o.rating) {
-    var r = o.rating, w = r >= 90 ? ["Masterpiece", "var(--finished)"] : r >= 80 ? ["Great", "var(--finished)"] : r >= 70 ? ["Good", "var(--backlog)"] : r >= 60 ? ["Mixed", "var(--wishlist)"] : ["Weak", "var(--dropped)"], C = 2 * Math.PI * 19;
+    var r = o.rating, w = rateWord(r), C = 2 * Math.PI * 19;
     tiles += '<div class="dgst"><svg class="dgring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" class="dgrbg"/><circle cx="23" cy="23" r="19" class="dgrfg" style="stroke:' + w[1] + ";stroke-dasharray:" + (C * r / 100).toFixed(1) + " " + C.toFixed(1) + '"/><text x="23" y="28.5" text-anchor="middle">' + r + "</text></svg>" +
       "<div><b>" + w[0] + "</b><small>" + (o.votes ? o.votes + " rating" + (o.votes === 1 ? "" : "s") : "critics and players") + "</small></div></div>";
   }
