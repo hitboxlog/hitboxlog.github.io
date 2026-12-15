@@ -1802,12 +1802,13 @@ function renderDay() {
     var when = s.noTime ? (s.start ? "From " + s.start + " · length unknown" : "Time not logged") : s.start ? s.start + "–" + endTime(s.start, s.mins) : "Time not set";
     var isStart = g.startedAt === s.date && mine[0] === s, pinIc = fin ? (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : isStart ? FLAG_SVG : "";
     stops.push('<div class="stop s-' + (fin ? g.status : so) + '"><div class="rail"><span class="pin">' + pinIc + '</span><span class="trail"></span></div>' +
-      '<div class="ccard" style="--art:' + art(g) + '">' + coverHTML(g, "", !!g.id) +
+      /* tap the session to edit it (the poster still opens the game) */
+      '<div class="ccard srow" role="button" tabindex="0" data-sess="' + esc(s.id) + '" aria-label="Edit this session of ' + esc(g.name) + '" style="--art:' + art(g) + '">' + coverHTML(g, "", !!g.id) +
       '<span class="t"><b>' + esc(g.name) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : '<span class="stname">' + (so === "finished" || so === "dropped" ? (!g.finishedAt || s.date < g.finishedAt ? "Played" : s.date === g.finishedAt ? ST_NAME[so] : "Played after " + (so === "finished" ? "finishing" : "dropping")) : ST_NAME[so]) + "</span>") +
       "<small>" + esc(when) + srcTag(s) + "</small>" + (s.note ? '<span class="snote">' + esc(s.note) + "</span>" : "") + "</span>" +
       '<span class="num">' + (s.noTime ? "—" : fmtMins(s.mins)) + "</span>" +
       '<span class="acts"><button class="rbjump" data-rib="' + esc(g.id) + '" aria-label="Show ' + esc(g.name) + ' on Ribbons" title="Show on Ribbons"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button>' +
-      '<button class="btn sm" data-sess="' + esc(s.id) + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button></span></div></div>');
+      '</span></div></div>');
   });
   var nG = {}; list.forEach(function (x) { nG[x.gameId] = 1; }); nG = Object.keys(nG).length;
   if (stops.length) stops[stops.length - 1] = stops[stops.length - 1].replace('<div class="stop ', '<div class="stop last ');
@@ -2662,6 +2663,7 @@ document.addEventListener("click", function (e) {
   var mo = e.target.closest("[data-more]"); if (mo) { wallOpen[mo.dataset.more] = 1; renderLibrary(); return; }
   var pl = e.target.closest("#libList [data-play]"); if (pl) { setStatus(pl.dataset.play, "playing"); return; }
   var g = e.target.closest("[data-game]"); if (g && !e.target.closest("[data-play]")) { e.preventDefault(); openGame(g.dataset.game); return; }
+  if (e.target.closest(".rbjump, [data-rib]")) return;
   var s = e.target.closest("[data-sess]"); if (s) { openLog(null, s.dataset.sess); }
 });
 document.querySelectorAll("dialog").forEach(function (d) {
