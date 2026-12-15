@@ -642,6 +642,12 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgtags { font: 500 12.5px/1.4 var(--f); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .dgadd .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
 .dgmorest { display: contents; }
+.dcard.dyours { background: color-mix(in srgb, var(--c) 13%, var(--card)); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.dcard.dyours .dname { color: color-mix(in srgb, var(--c) 55%, var(--ink)); }
+.dst { margin-top: auto; align-self: stretch; display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 0 0; font: 600 15px var(--f); color: color-mix(in srgb, var(--c) 75%, var(--ink)); cursor: pointer; text-align: left; }
+.dst i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 12px; flex: none; }
+:root[data-theme="dark"] .dst i { color: #1b1812; }
+.dst span { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
 .dstale { opacity: .4; pointer-events: none; transition: opacity .2s; } .dpick[hidden] { display: none; } .dgmorest summary { list-style: none; cursor: pointer; } .dgmorest summary::-webkit-details-marker { display: none; }
 .dgmorest[open] summary { display: none; } .dgmorest > div { display: contents; }
 .dgpills { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
@@ -3988,16 +3994,18 @@ function paintFind() {
   if (!dscRes.length) { if (dscKey.indexOf("search:") === 0) dscKey = ""; el.innerHTML = dscBusy ? '<p class="muted dload">Finding games…</p>' : '<div class="empty"><span>No games match. Try a wider date range or fewer filters.</span></div>'; return; }
   el.innerHTML = cardsHTML(dscRes, "b") + (dscBusy ? '<p class="muted dload">Loading…</p>' : dscMore ? '<button class="btn dmore" id="dMore">Show more</button>' : "");
 }
+/* your games in Discover: the card takes the status colour, with its mark and name */
+var ST_MARK = { playing: "●", finished: "✓", dropped: "✕", paused: "‖", backlog: "↑", wishlist: "★", infinite: "∞" };
 function cardsHTML(list, src) {
   return '<div class="dgrid">' + list.map(function (x, i) {
     var mine = mineOf(x), open = dscOpen === String(x.id);
-    return '<article class="dcard' + (open ? " open" : "") + '" data-di="' + i + '">' +
+    return '<article class="dcard' + (open ? " open" : "") + (mine ? " dyours s-" + esc(mine.status) : "") + '" data-di="' + i + '">' +
       '<button class="dposter" data-dopen="' + x.id + '" aria-label="' + esc(x.name) + ' details"><img src="' + esc(thumb(x.cover)) + '" alt="" loading="lazy" decoding="async"></button>' +
       '<div class="dinfo"><button class="dname" data-dopen="' + x.id + '">' + esc(x.name) + '</button><span class="dwhen">' + esc(dscWhen(x.released)) + "</span>" +
       '<span class="dmeta">' + [x.platforms, (x.genres || []).slice(0, 2).join(", ")].filter(Boolean).map(esc).join(" · ") + "</span>" +
       '<span class="dtags">' + (x.rating ? '<i class="drate">Rated ' + x.rating + "</i>" : "") + (x.hype ? '<i class="dhype">' + x.hype + " want it</i>" : "") + "</span>" +
       (open && x.summary ? '<p class="dsum">' + esc(x.summary) + "</p>" : "") +
-      (mine ? '<button class="btn sm dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + "</button>" :
+      (mine ? '<button class="dst" data-game="' + esc(mine.id) + '"><i>' + (ST_MARK[mine.status] || "●") + "</i>" + esc(ST_NAME[mine.status] || mine.status) + '<span>Open ›</span></button>' :
         '<div class="dadd"><button class="btn sm pri" data-dadd="' + i + '" data-src="' + src + '" data-st="wishlist">+ Wishlist</button><button class="btn sm" data-dadd="' + i + '" data-src="' + src + '" data-st="backlog">Up next</button><button class="btn sm" data-dadd="' + i + '" data-src="' + src + '" data-st="playing">Playing</button></div>') +
       "</div></article>";
   }).join("") + "</div>";
