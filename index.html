@@ -1059,6 +1059,9 @@ button.stat b { padding-right: 10px; }
     <summary><b>Look and feel</b><small id="wsState">Week starts on Sunday</small></summary>
     <div class="in">
       <label class="f"><span>Week starts on</span><select id="weekStart"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+      <p class="muted" style="margin:6px 0 0;font-size:14px">How long to beat</p>
+      <label class="imp-opt"><input type="checkbox" id="ttbOnMine"><span>Progress bar on each game's Mine side</span></label>
+      <label class="imp-opt"><input type="checkbox" id="ttbOnInfo"><span>Lengths on each game's Info page</span></label>
       <label class="imp-opt" id="tiltRow" hidden><input type="checkbox" id="tiltOn"><span>Posters tilt and shine as you move or scroll</span></label>
     </div>
   </details>
@@ -1567,6 +1570,7 @@ function attachCloud(user) {
     else if (!x.rawgKey && rawgKeyVal) cloud.settings.set({ rawgKey: rawgKeyVal }, { merge: true }).catch(function () {});
     if (x.artUrl && x.artUrl !== artUrl) setArtUrl(x.artUrl, false);
     else if (!x.artUrl && artUrl && artUrl !== ART_DEFAULT) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
+    if (typeof x.ttbMine === "boolean" || typeof x.ttbInfo === "boolean") { if (typeof x.ttbMine === "boolean") settings.ttbMine = x.ttbMine; if (typeof x.ttbInfo === "boolean") settings.ttbInfo = x.ttbInfo; lsSet("hb-settings", settings); }
     if (x.weekStart === 0 || x.weekStart === 1) { settings.weekStart = x.weekStart; lsSet("hb-settings", settings); renderAll(); }
     if (x.psnUrl && (x.psnUrl !== psn.url || x.psnKey !== psn.key)) { psnSet(x.psnUrl, x.psnKey, false); psnPaint(); }
     if (Array.isArray(x.psnGone) && x.psnGone.some(function (id) { return (psn.gone || []).indexOf(id) < 0; })) { psn.gone = (psn.gone || []).concat(x.psnGone.filter(function (id) { return (psn.gone || []).indexOf(id) < 0; })); lsSet("hb-psn", psn); }
@@ -1978,6 +1982,7 @@ function ttbLoad(again) {
 }
 /* your hours against how long it usually takes */
 function ttbGameHTML(g) {
+  if (settings.ttbMine === false) return "";
   var t = ttbOf(g); if (!t) return ""; var avg = ttbMain(t), mine = gs(g.id).mins / 60, more = t.c && t.c > avg ? " · 100%: " + ttbH(t.c) : "";
   if (g.status === "finished") return ttbBarHTML(t, mine, true);
   return ttbBarHTML(t, mine);
@@ -2285,10 +2290,15 @@ function renderSettings() {
   $("rawgState").textContent = "Poster and tracking services";
   if (document.activeElement !== $("artUrl")) $("artUrl").value = artUrl === ART_DEFAULT ? "" : artUrl;
   $("weekStart").value = String(settings.weekStart === 1 ? 1 : 0);
+  $("ttbOnMine").checked = settings.ttbMine !== false; $("ttbOnInfo").checked = settings.ttbInfo !== false;
   $("wsState").textContent = "Week starts on " + (settings.weekStart === 1 ? "Monday" : "Sunday");
   psnPaint(); if (psnState && !psnState.ignLoaded && psn && psn.url) { psnState.ignLoaded = true; pcIgnoreGet(); }
   $("dataState").textContent = games.length + " game" + (games.length === 1 ? "" : "s") + " · " + sessions.length + " session" + (sessions.length === 1 ? "" : "s");
 }
+["ttbOnMine", "ttbOnInfo"].forEach(function (id) { $(id).addEventListener("change", function () {
+  var k = id === "ttbOnMine" ? "ttbMine" : "ttbInfo", o = {}; settings[k] = $(id).checked; lsSet("hb-settings", settings);
+  o[k] = settings[k]; if (cloud) cloud.settings.set(o, { merge: true }).catch(function () {});
+}); });
 $("weekStart").addEventListener("change", function () {
   settings.weekStart = Number($("weekStart").value); lsSet("hb-settings", settings);
   if (cloud) cloud.settings.set({ weekStart: settings.weekStart }, { merge: true }).catch(function () {});
@@ -4554,7 +4564,7 @@ function dgPaint(o, root, embedded) {
     dgAddHTML(o);
   /* 3: about */
   var frh = frGameHTML(o); if (frh) h += sec("Friends", '<div class="frgl">' + frh + "</div>");
-  if (ttbSane(o.ttb, o.released)) { h += sec("How long to beat", ttbInfoHTML(o.ttb)); }
+  if (settings.ttbInfo !== false && ttbSane(o.ttb, o.released)) { h += sec("How long to beat", ttbInfoHTML(o.ttb)); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */
   if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {
