@@ -4542,7 +4542,7 @@ function dgPaint(o, root, embedded) {
     dgAddHTML(o);
   /* 3: about */
   var frh = frGameHTML(o); if (frh) h += sec("Friends", '<div class="frgl">' + frh + "</div>");
-  if (ttbSane(o.ttb, o.released)) { var tmine = mine && mine.status !== "finished" ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine) + '<p class="ttbsrc">' + (o.ttb.src === "hltb" ? "From HowLongToBeat" : "From IGDB") + (o.ttb.count ? " · " + o.ttb.count + " players" : "") + "</p>"); }
+  if (ttbSane(o.ttb, o.released)) { var tmine = mine ? gs(mine.id).mins / 60 : 0; h += sec("How long to beat", ttbBarHTML(o.ttb, tmine, !!mine && mine.status === "finished") + '<p class="ttbsrc">' + (o.ttb.src === "hltb" ? "From HowLongToBeat" : "From IGDB") + (o.ttb.count ? " · " + o.ttb.count + " players" : "") + "</p>"); }
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */
   if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {
