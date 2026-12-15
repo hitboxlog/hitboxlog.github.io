@@ -710,6 +710,10 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgring { width: 46px; height: 46px; flex: none; } .dgrbg, .dgrfg { fill: none; stroke-width: 5; } .dgrbg { stroke: color-mix(in srgb, var(--ink) 14%, transparent); }
 .dgrfg { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 23px 23px; }
 .dgring text { font: 600 15px var(--f); fill: var(--ink); }
+.bigring { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; align-self: flex-end; margin-left: auto; }
+.bigring svg { width: 76px; height: 76px; } .bigring .dgrbg, .brfg { fill: none; stroke-width: 6.5; } .brfg { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 36px 36px; }
+.bigring text { font: 400 22px var(--display); fill: var(--ink); text-anchor: middle; } .bigring b { font: 600 14px var(--f); } .bigring small { font-size: 11.5px; color: var(--muted); }
+#gBody:not(.show-info) .ghero .bigring { display: none; } .ghero .bigring { margin-right: 4px; }
 .dgflame { width: 30px; height: 30px; flex: none; fill: var(--paused); margin: 0 4px; }
 .dgtags { font: 500 12.5px/1.4 var(--f); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .dgadd .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
@@ -4610,9 +4614,14 @@ function dMiniHTML(x) {
   return "";
 }
 /* the score as a ring and the hype as a flame, with the genres in small capitals under them */
-function dgStatsHTML(o) {
+/* the score as a big ring with its word, for the right side of a game's header */
+function bigRingHTML(o) {
+  if (!o.rating) return ""; var r = o.rating, w = rateWord(r), C = 2 * Math.PI * 30;
+  return '<div class="bigring" title="' + esc(w[0] + (o.votes ? " · " + o.votes + " ratings" : "")) + '"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" class="dgrbg"/><circle cx="36" cy="36" r="30" class="brfg" style="stroke:' + w[1] + ";stroke-dasharray:" + (C * r / 100).toFixed(1) + " " + C.toFixed(1) + '"/><text x="36" y="43">' + r + "</text></svg><b>" + w[0] + "</b>" + (o.votes ? "<small>" + o.votes + " ratings</small>" : "") + "</div>";
+}
+function dgStatsHTML(o, ringElsewhere) {
   var tiles = "";
-  if (o.rating) {
+  if (o.rating && !ringElsewhere) {
     var r = o.rating, w = rateWord(r), C = 2 * Math.PI * 19;
     tiles += '<div class="dgst"><svg class="dgring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" class="dgrbg"/><circle cx="23" cy="23" r="19" class="dgrfg" style="stroke:' + w[1] + ";stroke-dasharray:" + (C * r / 100).toFixed(1) + " " + C.toFixed(1) + '"/><text x="23" y="28.5" text-anchor="middle">' + r + "</text></svg>" +
       "<div><b>" + w[0] + "</b><small>" + (o.votes ? o.votes + " rating" + (o.votes === 1 ? "" : "s") : "critics and players") + "</small></div></div>";
@@ -4630,8 +4639,10 @@ function dgPaint(o, root, embedded) {
   root = root || $("dgBody"); if (!embedded) dgCur = o; root._dg = o; var mine = mineOf(o), sec = function (title, body) { return body ? '<section class="dgsec"><h3>' + title + "</h3>" + body + "</section>" : ""; };
   var h = embedded ? "" : dgHead() + '<div class="dgban"' + (o.banner ? ' style="--ban:url(\'' + esc(o.banner) + '\')"' : "") + '></div>' +
     '<div class="dghero"><img class="dgpost" src="' + esc(o.cover) + '" alt=""><div class="dghtxt"><h2 id="dgTitle">' + esc(o.name) + '</h2><span class="dwhen">' + esc(dscWhen(o.released)) + "</span>" +
-    '<span class="dmeta">' + esc(o.platforms || "") + "</span></div></div>";
-  h += dgStatsHTML(o);
+    '<span class="dmeta">' + esc(o.platforms || "") + "</span></div>" + bigRingHTML(o) + "</div>";
+  h += dgStatsHTML(o, true);
+  /* in a game's Info side the header is the sheet's own: the ring goes on its right */
+  if (embedded) { var gh = $("gBody") && $("gBody").querySelector(".ghero"); if (gh) { var old = gh.querySelector(".bigring"); if (old) old.remove(); var rg = bigRingHTML(o); if (rg) { var cl = gh.querySelector(".gclose"); if (cl) cl.insertAdjacentHTML("beforebegin", rg); else gh.insertAdjacentHTML("beforeend", rg); } } }
   /* 2: add, or open it if it's already yours */
   if (!embedded) h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · Open</button>" :
     dgAddHTML(o);
