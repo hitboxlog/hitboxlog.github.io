@@ -126,6 +126,11 @@ main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background
 .monthnav { display: flex; align-items: center; gap: 10px; }
 .monthnav h1 { flex: 0 1 auto; min-width: 0; text-align: center; white-space: nowrap; }
 .monthnav #rbToday, .monthnav #calToday { margin-left: auto; }
+.calsw { margin-left: auto; display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+#calToday:not([hidden]) + .calsw, #rbToday:not([hidden]) + .calsw { margin-left: 8px; }
+.calsw button { border: 0; background: none; padding: 6px 9px; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.calsw button svg { width: 19px; height: 19px; } .calsw button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tabs .frdot { position: absolute; top: 6px; margin-left: 18px; } .tabs button { position: relative; }
 .mnav { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: var(--shadow); }
 .mnav svg { width: 22px; height: 22px; }
 .mnav:hover { background: var(--card2); }
@@ -960,6 +965,7 @@ button.stat b { padding-right: 10px; }
     <h1 id="calTitle"></h1>
     <button id="calNext" class="mnav" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button id="calToday" class="btn sm" hidden>Today</button>
+    <div class="calsw" role="group" aria-label="View"><button data-calsw="cal" aria-label="Calendar" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg></button><button data-calsw="ribbons" aria-label="Ribbons" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button></div>
   </div>
   <div class="calsum" id="calSum"></div>
   <p class="evline" id="calEv" hidden></p>
@@ -975,6 +981,7 @@ button.stat b { padding-right: 10px; }
     <h1 id="rbTitle"></h1>
     <button id="rbNext" class="mnav" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <button id="rbToday" class="btn sm" hidden>This month</button>
+    <div class="calsw" role="group" aria-label="View"><button data-calsw="cal" aria-label="Calendar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg></button><button data-calsw="ribbons" aria-label="Ribbons" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg></button></div>
   </div>
   <p class="hint" id="rbSum"></p>
   <div class="rbwrap"><div class="rb-axis" id="rbAxis" aria-hidden="true"></div><div id="rbList" class="rb-list"></div></div>
@@ -994,16 +1001,19 @@ button.stat b { padding-right: 10px; }
 </section>
 <section id="view-discover" class="view" hidden>
   <div class="monthnav"><h1>Discover</h1></div>
-  <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button><button data-dt="friends">Friends<span class="frdot" id="frDot" hidden></span></button></div></div>
+  <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button></div></div>
   <div id="dscFind">
     <label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" autocomplete="off" enterkeyhint="search"><button type="button" class="dclr" id="dQClr" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
     <div id="dSearch" hidden></div>
     <div id="dBrowse"></div>
   </div>
-  <div id="dscFriends" hidden></div>
   <div id="dscNewsW" hidden><label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nQ" type="search" placeholder="Search news, or any game" autocomplete="off" enterkeyhint="search"></label><div id="nChips" class="nchips"></div><div id="dscNews"></div></div>
 </section>
 
+<section id="view-friends" class="view" hidden>
+  <h1>Friends</h1>
+  <div id="dscFriends"></div>
+</section>
 <section id="view-settings" class="view" hidden>
   <h1>Settings</h1>
   <details class="setsec" id="secAccount" open>
@@ -1124,7 +1134,7 @@ button.stat b { padding-right: 10px; }
 <nav class="tabs" aria-label="Sections">
   <button data-tab="library" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Games</button>
   <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>Calendar</button>
-  <button data-tab="ribbons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M8 12h13M5 17h10"/><path d="M3 7h3M8 12h4M5 17h3" stroke-width="4"/></svg>Ribbons</button>
+  <button data-tab="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 5"/></svg>Friends<span class="frdot" id="frDot" hidden></span></button>
   <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
   <button data-tab="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Discover</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
@@ -1627,17 +1637,22 @@ $("rawgTest").addEventListener("click", function () {
 /* ---------- Views ---------- */
 function setView(v) {
   view = v; document.body.dataset.view = v; try { localStorage.setItem("hb-tab2", v); } catch (e) {}
-  ["cal", "ribbons", "library", "stats", "discover", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
-  document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  ["cal", "ribbons", "library", "stats", "discover", "friends", "settings"].forEach(function (k) { $("view-" + k).hidden = k !== v; });
+  if (v === "cal" || v === "ribbons") { try { localStorage.setItem("hb-calmode", v); } catch (e) {} }
+  /* Ribbons lives under the Calendar tab */
+  var nv = v === "ribbons" ? "cal" : v;
+  document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === nv) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); window.scrollTo(0, 0);
 }
 document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () {
   if (b.dataset.tab === "library" && view === "library" && libFilter !== "all") { libFilter = "all"; $("libQ").value = ""; renderLibrary(); window.scrollTo(0, 0); return; }
-  setView(b.dataset.tab);
+  var t = b.dataset.tab; if (t === "cal") { var m = null; try { m = localStorage.getItem("hb-calmode"); } catch (e) {} if (m === "ribbons") t = "ribbons"; }
+  setView(t);
 }); });
+document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-calsw]"); if (b && view !== b.dataset.calsw) setView(b.dataset.calsw); });
 function renderAll() {
   setTimeout(alertDot, 0); frPublishSoon();
-  if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else if (view === "stats") renderStats(); else if (view === "discover") renderDiscover(); else renderSettings();
+  if (view === "cal") renderCal(); else if (view === "ribbons") renderRibbons(); else if (view === "library") renderLibrary(); else if (view === "stats") renderStats(); else if (view === "discover") renderDiscover(); else if (view === "friends") renderFriends(); else renderSettings();
   /* don't rebuild the game sheet under you while you're typing its notes */
   if (openGameId && $("dlgGame").open && !notesSaving && !(document.activeElement && document.activeElement.id === "gNotes")) renderGame(openGameId);
 }
@@ -3486,15 +3501,15 @@ function frMyName() { var u = fbAuth && fbAuth.currentUser; return ((u && (u.dis
 function frAttach(user) {
   frDetach(); var me = user.uid;
   frRef(me, "friends").get().then(function (d) { var x = d.exists ? d.data() : {}; fr.list = x.list || []; fr.names = x.names || {}; fr.code = x.code || ""; fr.share = x.share !== false; frEnsureCode(); frLoad(true); frPublishSoon(); }).catch(function () {});
-  frUnsub = fbDb.collection("users").doc(me).collection("inbox").onSnapshot(function (q) { fr.inbox = q.docs.map(function (d) { return Object.assign({ uid: d.id }, d.data()); }).filter(function (x) { return fr.list.indexOf(x.uid) < 0 || x.accept; }); frInboxAuto(); frDotPaint(); if (view === "discover" && dsc.tab === "friends") renderFriends(); }, function () {});
+  frUnsub = fbDb.collection("users").doc(me).collection("inbox").onSnapshot(function (q) { fr.inbox = q.docs.map(function (d) { return Object.assign({ uid: d.id }, d.data()); }).filter(function (x) { return fr.list.indexOf(x.uid) < 0 || x.accept; }); frInboxAuto(); frDotPaint(); if (view === "friends") renderFriends(); }, function () {});
 }
 function frDetach() { if (frUnsub) frUnsub(); frUnsub = null; fr = { list: [], names: {}, pub: {}, inbox: [], code: "", share: true, at: 0, busy: false, err: "" }; frDotPaint(); }
 function frSaveMine() { if (!cloud) return Promise.resolve(); return frRef(cloud.uid, "friends").set({ list: fr.list, names: fr.names, code: fr.code, share: fr.share }, { merge: true }); }
 /* your friend code: 6 letters, kept in codes/{code} so others can find you */
 function frEnsureCode() {
   if (!cloud || fr.code) return; var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", c = ""; for (var i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)];
-  fbDb.collection("codes").doc(c).set({ uid: cloud.uid, name: frMyName() }).then(function () { fr.code = c; frSaveMine(); if (view === "discover" && dsc.tab === "friends") renderFriends(); })
-    .catch(function (e) { fr.err = e && e.code === "permission-denied" ? "rules" : ""; if (fr.err !== "rules") setTimeout(frEnsureCode, 500); else if (view === "discover" && dsc.tab === "friends") renderFriends(); });
+  fbDb.collection("codes").doc(c).set({ uid: cloud.uid, name: frMyName() }).then(function () { fr.code = c; frSaveMine(); if (view === "friends") renderFriends(); })
+    .catch(function (e) { fr.err = e && e.code === "permission-denied" ? "rules" : ""; if (fr.err !== "rules") setTimeout(frEnsureCode, 500); else if (view === "friends") renderFriends(); });
 }
 /* the summary friends see: your games (name, status, hours) and recent activity; notes and everything else stay private */
 function frSnapshot() {
@@ -3525,7 +3540,7 @@ function frLoad(force) {
   if (!cloud || fr.busy || (!force && Date.now() - fr.at < 3e5)) return; if (!fr.list.length) { fr.at = Date.now(); return; }
   fr.busy = true;
   Promise.all(fr.list.map(function (uid) { return frRef(uid, "public").get().then(function (d) { fr.pub[uid] = d.exists ? d.data() : { waiting: true }; }, function () { fr.pub[uid] = { waiting: true }; }); }))
-    .then(function () { fr.busy = false; fr.at = Date.now(); fr.list.forEach(function (u) { var p = fr.pub[u]; if (p && p.name && p.name !== fr.names[u]) { fr.names[u] = p.name; frSaveMine(); } }); frDotPaint(); if (view === "discover" && dsc.tab === "friends") renderFriends(); if ($("dlgDG").open && dgCur) dgPaint(dgCur); });
+    .then(function () { fr.busy = false; fr.at = Date.now(); fr.list.forEach(function (u) { var p = fr.pub[u]; if (p && p.name && p.name !== fr.names[u]) { fr.names[u] = p.name; frSaveMine(); } }); frDotPaint(); if (view === "friends") renderFriends(); if ($("dlgDG").open && dgCur) dgPaint(dgCur); });
 }
 /* adding: their code → their uid; you list them and drop a note in their inbox. They accept, and you both see each other */
 function frAdd(code) {
@@ -4058,8 +4073,9 @@ function mineOf(x) { var y = String(x.year || ""); return games.find(function (g
 function renderDiscover() {
   setTimeout(alertsSeen, 1500); /* seeing the Wishlist alerts clears the dot */
   document.querySelectorAll("#dscTabs [data-dt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dt === dsc.tab)); });
-  $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news"; $("dscFriends").hidden = dsc.tab !== "friends";
-  if (dsc.tab === "find") renderFind(); else if (dsc.tab === "friends") renderFriends(); else renderNews();
+  if (dsc.tab !== "find" && dsc.tab !== "news") dsc.tab = "find";
+  $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news";
+  if (dsc.tab === "find") renderFind(); else renderNews();
 }
 function renderFind() {
   var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; };
@@ -4494,7 +4510,7 @@ $("dlgDG").addEventListener("close", function () { dgStack = []; dgFromAdd = fal
 (function start() {
   var t = null; try { t = localStorage.getItem("hb-tab2"); } catch (e) {}
   if (t === "backlog") { libFilter = "backlog"; t = "library"; }
-  setView(["cal", "ribbons", "library", "stats", "discover", "settings"].indexOf(t) >= 0 ? t : "library");
+  setView(["cal", "ribbons", "library", "stats", "discover", "friends", "settings"].indexOf(t) >= 0 ? t : "library");
   setPend(); renderSyncUI(null); startSync();
   setTimeout(artCheck, 4000); /* keep the poster service current */
   setTimeout(ttbLoad, 6000);
