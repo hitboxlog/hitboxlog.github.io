@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2026.12.15.3";
+const WORKER_VERSION = "2026.12.15.4";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -177,14 +177,16 @@ async function ttb(env, ids) {
   rows.forEach(r => { if (r.game_id && (r.normally || r.hastily || r.completely)) out[r.game_id] = { h: h(r.hastily), n: h(r.normally), c: h(r.completely), count: r.count || 0, src: "igdb" }; });
   /* HowLongToBeat for as many as fit in one call (Cloudflare allows 50 outside requests on the free plan); the rest are marked to ask again */
   const ops = { n: 3 }; let down = false;
+  const at = {}; ids.forEach((x, i) => { at[x] = i; }); names.sort((a, b) => (at[a.id] ?? 1e9) - (at[b.id] ?? 1e9)); /* in the order Hitbox asked (your Playing games first) */
   for (const g of names) {
-    if (down || ops.n > 42) { if (!down) out[g.id] = Object.assign({}, out[g.id] || {}, { more: true }); continue; }
+    if (down || ops.n > 42) { out[g.id] = Object.assign({}, out[g.id] || {}, { more: true }); continue; }
     try {
       const yr = g.first_release_date ? new Date(g.first_release_date * 1000).getUTCFullYear() : 0;
       const x = await hltbFind(g.name, yr, ops);
       if (x) out[g.id] = x;
-    } catch (e) { down = true; } /* HowLongToBeat isn't answering: keep IGDB's for now */
+    } catch (e) { down = true; out[g.id] = Object.assign({}, out[g.id] || {}, { more: true }); } /* HowLongToBeat isn't answering (or wants us to slow down): ask again later */
   }
+  if (down) Object.defineProperty(out, "_wait", { value: 60, enumerable: false });
   return out;
 }
 async function gamePage(url, env) {
@@ -316,7 +318,8 @@ async function handle(url, env) {
   if (p === "/ttb") {
     const ids = (url.searchParams.get("ids") || "").split(",").filter(x => /^\d+$/.test(x)).slice(0, 500);
     if (!ids.length) return { times: {} };
-    return { times: await ttb(env, ids) };
+    const times = await ttb(env, ids);
+    return { times, wait: times._wait || 0 };
   }
   if (p === "/discover") return discover(url, env);
   if (p === "/news") return news(url);
