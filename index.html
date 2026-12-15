@@ -2742,6 +2742,7 @@ function renderGame(id) {
   function fd(k) { return k ? parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) : "—"; }
   var gx = '<button class="ib gclose" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>',
     gbo = g.igdbId && dgCache[g.igdbId];
+  var strip = actStripHTML(sessions.filter(function (x) { return x.gameId === id; }));
   var hasBar = !!ttbGameHTML(g) && g.status !== "finished", PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
   body.innerHTML =
     /* matched games get the game's banner art behind the poster (on Mine and Info), with the close button on it */
@@ -2752,11 +2753,12 @@ function renderGame(id) {
     (g.igdbId ? '<div class="gtabs sortbar" role="tablist"><div class="segs"><button data-gtab="mine" aria-pressed="' + (gTab === "mine") + '">Mine</button><button data-gtab="info" aria-pressed="' + (gTab === "info") + '">Info</button></div></div>' : "") +
     /* Mine: your hours big, the status as one coloured chip, then labelled sections; rarely used settings fold away at the bottom */
     /* when the progress bar shows your hours, the big line is when you last played instead (no double information) */
-    '<div class="mhero s-' + esc(g.status) + '"><div class="mhl">' + (hasBar ? '<span class="mbig">' + esc(s.last ? lastWord(s.last) : "Not played yet") + "</span>" + (s.last ? '<span class="mlbl">last played</span>' : "") :
+    '<div class="mhero s-' + esc(g.status) + '"><div class="mhl">' + /* the 30-day strip shows recent play; a small line only when there's no strip (nothing in the last 30 days) */
+      (hasBar ? (strip ? "" : '<span class="mfacts">' + (s.last ? "Last played " + esc(lastWord(s.last).replace(/^(Today|Yesterday)$/, function (m) { return m.toLowerCase(); })) : "Not played yet") + "</span>") :
       '<button id="gTotal" class="mtot" title="Type a different total"><b>' + (s.mins ? fmtMins(s.mins) : "0h") + '</b>' + PENCIL + "</button>") +
       (!hasBar && s.last ? '<span class="mfacts">last played <b>' + esc(lastWord(s.last).toLowerCase()) + "</b></span>" : "") + "</div>" +
       '<div class="mstw"><button class="mst" id="gStBtn" aria-haspopup="true" aria-expanded="false"><i></i>' + esc(ST_NAME[g.status] || g.status) + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
-      '<div class="mstl" id="gStList" role="menu" hidden>' + STATUSES.map(function (st) { return '<button role="menuitemradio" class="s-' + st + '" data-st="' + st + '" aria-checked="' + (g.status === st) + '"><i></i>' + ST_NAME[st] + "</button>"; }).join("") + "</div></div>" + actStripHTML(list) + "</div>" +
+      '<div class="mstl" id="gStList" role="menu" hidden>' + STATUSES.map(function (st) { return '<button role="menuitemradio" class="s-' + st + '" data-st="' + st + '" aria-checked="' + (g.status === st) + '"><i></i>' + ST_NAME[st] + "</button>"; }).join("") + "</div></div>" + strip + "</div>" +
     '<div class="row-btns mact"><button class="btn pri" id="gLog">Log session</button></div>' +
     (ttbGameHTML(g) ? '<section class="msec"><h3 class="mh">Progress</h3>' + ttbGameHTML(g) + "</section>" : "") +
     '<section class="msec"><h3 class="mh">Dates</h3>' +
