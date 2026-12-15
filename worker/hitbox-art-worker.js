@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2026.12.15.2";
+const WORKER_VERSION = "2026.12.15.3";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -345,7 +345,7 @@ export default {
     }
     try {
       const body = await handle(url, env);
-      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/discover" ? 21600 : /^\/(version|selfupdate)$/.test(p) ? 0 : 86400; /* news goes stale fast */
+      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/discover" ? 21600 : /^\/(version|selfupdate|ttb)$/.test(p) ? 0 : p === "/game" ? 21600 : 86400; /* time to beat comes in batches, so never from the browser's cache */ /* news goes stale fast */
       return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });
