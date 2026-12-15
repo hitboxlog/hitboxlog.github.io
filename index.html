@@ -4610,7 +4610,8 @@ function dgAddHTML(o) {
 }
 /* "waiting" (IGDB's hype count) only means something before a game is out; IGDB keeps the old count forever */
 function notOutYet(x) { var r = x.released || ""; if (r) return r > todayKey(); return x.year ? String(x.year) >= String(new Date().getFullYear()) : true; }
-function rateWord(r) { return r >= 90 ? ["Masterpiece", "var(--finished)"] : r >= 80 ? ["Great", "var(--finished)"] : r >= 70 ? ["Good", "var(--backlog)"] : r >= 60 ? ["Mixed", "var(--wishlist)"] : ["Weak", "var(--dropped)"]; }
+/* the words for a score: Masterpiece is kept for the very best (95+) */
+function rateWord(r) { return r >= 95 ? ["Masterpiece", "var(--finished)"] : r >= 85 ? ["Great", "var(--finished)"] : r >= 75 ? ["Good", "var(--backlog)"] : r >= 65 ? ["Mixed", "var(--wishlist)"] : ["Weak", "var(--dropped)"]; }
 var FLAME = '<svg class="dflame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.5 0 2.2-1.3 2-3 2.4 1.8 4.2 4.6 4.2 7.4A7 7 0 0 1 12 23a7 7 0 0 1-7-6.6C5 11.5 10 8.5 12 2z"/></svg>';
 /* Discover cards: a small score ring with its word, or the hype for games not rated yet */
 function dMiniHTML(x) {
