@@ -642,10 +642,11 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgtags { font: 500 12.5px/1.4 var(--f); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .dgadd .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
 .dgmorest { display: contents; }
-.dcard.dyours { background: color-mix(in srgb, var(--c) 13%, var(--card)); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
-.dcard.dyours .dname { color: color-mix(in srgb, var(--c) 55%, var(--ink)); }
-.dst { margin-top: auto; align-self: stretch; display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 0 0; font: 600 15px var(--f); color: color-mix(in srgb, var(--c) 75%, var(--ink)); cursor: pointer; text-align: left; }
-.dst i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 12px; flex: none; }
+.dcard.dyours { background: color-mix(in srgb, var(--c) 24%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--c) 80%, transparent); }
+.dcard.dyours .dname { color: color-mix(in srgb, var(--c) 75%, var(--ink)); }
+.dst { margin-top: auto; align-self: stretch; display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 0 0; font: 600 15px var(--f); color: color-mix(in srgb, var(--c) 90%, var(--ink)); cursor: pointer; text-align: left; }
+.dst i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; flex: none; }
+.dst i svg { width: 16px; height: 16px; display: block; }
 :root[data-theme="dark"] .dst i { color: #1b1812; }
 .dst span { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
 .dstale { opacity: .4; pointer-events: none; transition: opacity .2s; } .dpick[hidden] { display: none; } .dgmorest summary { list-style: none; cursor: pointer; } .dgmorest summary::-webkit-details-marker { display: none; }
@@ -3995,7 +3996,14 @@ function paintFind() {
   el.innerHTML = cardsHTML(dscRes, "b") + (dscBusy ? '<p class="muted dload">Loading…</p>' : dscMore ? '<button class="btn dmore" id="dMore">Show more</button>' : "");
 }
 /* your games in Discover: the card takes the status colour, with its mark and name */
-var ST_MARK = { playing: "●", finished: "✓", dropped: "✕", paused: "‖", backlog: "↑", wishlist: "★", infinite: "∞" };
+/* drawn marks (text symbols sit unevenly in a circle on some phones) */
+var ST_MARK = (function () {
+  var P = { playing: '<path d="M9 7l8 5-8 5z" fill="currentColor"/>', finished: '<path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    dropped: '<path d="M8 8l8 8M16 8l-8 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>', paused: '<path d="M9.5 7.5v9M14.5 7.5v9" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
+    backlog: '<path d="M12 17V7.5M7.5 11.5L12 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>', wishlist: '<path d="M12 6.2l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="currentColor"/>',
+    infinite: '<path d="M12 12c-1.6-2.2-2.9-3.2-4.3-3.2a3.2 3.2 0 0 0 0 6.4c1.4 0 2.7-1 4.3-3.2zm0 0c1.6 2.2 2.9 3.2 4.3 3.2a3.2 3.2 0 0 0 0-6.4c-1.4 0-2.7 1-4.3 3.2z" fill="none" stroke="currentColor" stroke-width="2.2"/>' };
+  var o = {}; Object.keys(P).forEach(function (k) { o[k] = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[k] + "</svg>"; }); return o;
+})();
 function cardsHTML(list, src) {
   return '<div class="dgrid">' + list.map(function (x, i) {
     var mine = mineOf(x), open = dscOpen === String(x.id);
