@@ -645,6 +645,7 @@ main { position: relative; isolation: isolate; }
 .gsrow:first-of-type { border-top: 0; } .gsrow.done { color: var(--muted); cursor: default; } .gsrow.done span:nth-child(2) { text-decoration: line-through; }
 .gsbox { width: 20px; height: 20px; flex: none; border-radius: 6px; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; color: #fff; }
 .gsrow.done .gsbox { background: var(--finished); border-color: var(--finished); } .gsgo { margin-left: auto; color: var(--muted); font-size: 18px; }
+.stbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 14px 0 22px; } .stbtns .btn { justify-content: center; text-align: center; padding-top: 10px; padding-bottom: 10px; }
 /* Wrapped stories */
 dialog.wrapd { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0d080f; color: #f6e8da; overflow: hidden; }
 dialog.wrapd::backdrop { background: #0d080f; }
@@ -2460,7 +2461,7 @@ function renderStats() {
   var h = '<div class="stgrid">' + card(fmtHours(tot), "played") + card(dk.length, "days played") + card(S.length, "sessions") + card(top.length, "games played") +
     card(fin.length, "finished", drop ? "and " + drop + " dropped" : "") + card(started, "started") + card(best + (best === 1 ? " day" : " days"), "longest streak", best > 1 ? "ended " + esc(shortDay(bestEnd)) : "") +
     card(longest ? fmtMins(longest.mins) : "—", "longest session", longest && lg ? esc(lg.name) + " · " + esc(shortDay(longest.date)) : "") + "</div>";
-  h += '<div class="row-btns" style="margin-top:-2px">' + (stMode === "year" ? '<button class="btn sm pri" id="stWrap">▶ ' + esc(R.title) + " Wrapped</button>" : "") + '<button class="btn sm" id="stShare">Share ' + (all ? "all time" : "this " + R.word) + "</button></div>";
+  h += '<div class="stbtns">' + (stMode === "year" ? '<button class="btn sm pri" id="stWrap">▶ ' + esc(R.title) + " Wrapped</button>" : "") + '<button class="btn sm" id="stShare">Share ' + (all ? "all time" : "this " + R.word) + "</button></div>";
   /* records for the period: biggest day, most games in one day, fastest finish, longest finish */
   var gd = {}; S.forEach(function (x) { (gd[x.date] = gd[x.date] || {})[x.gameId] = 1; });
   var bigK = dk.reduce(function (m, k) { return !m || days[k] > days[m] ? k : m; }, ""), manyK = Object.keys(gd).reduce(function (m, k) { return !m || Object.keys(gd[k]).length > Object.keys(gd[m]).length ? k : m; }, "");
