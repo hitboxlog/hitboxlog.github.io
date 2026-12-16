@@ -4549,7 +4549,7 @@ function trlMark(list) {
 function trlIsNew(seen, v) { var t = seen.at[v.vid]; return !!t && Date.now() - t < 7 * 864e5 && seen.played.indexOf(v.vid) < 0; }
 function trlPlayed(vid) { var seen = trlSeen(); if (!seen) return; vid = Number(vid); if (seen.played.indexOf(vid) < 0) { seen.played.push(vid); seen.played = seen.played.slice(-400); try { localStorage.setItem("hb-trlseen", JSON.stringify(seen)); } catch (e) {} } }
 function trlMine(g) { return games.find(function (x) { return x.igdbId && String(x.igdbId) === String(g.id); }); }
-function trlOut(d) { if (!d) return "No release date yet"; var x = parseYmd(d); return "Out " + x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+function trlOut(d) { if (!d) return "No release date yet"; if (/-12-31$/.test(d)) return "Out " + d.slice(0, 4) + " · no exact date yet"; /* IGDB marks year-only dates as 31 Dec */ if (/-12-31$/.test(d)) return "Out in " + d.slice(0, 4); var x = parseYmd(d); return "Out " + x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
 function trlVidHTML(g, v, isNew) {
   return '<button class="dgvid tbig" data-yt="' + esc(v.id) + '" data-tvid="' + v.vid + '" aria-label="Play ' + esc(g.name + " " + v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' + (isNew ? '<span class="tnew">New</span>' : "") + "</button>";
 }
