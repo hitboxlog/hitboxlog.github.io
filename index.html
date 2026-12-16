@@ -792,6 +792,7 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 /* filters wrap onto more lines instead of scrolling sideways (user's request) */
 .dpills, .nchips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 .dpills button { max-width: 100%; } .tsep { display: none; }
+.acrm { width: 100%; margin-top: 12px; }
 .tmore { display: block; margin: 0 auto 20px; }
 .dgvid em { position: absolute; left: 10px; bottom: 8px; color: #fff; font-style: normal; font-size: 13px; text-shadow: 0 1px 3px #000; }
 .dgshots button { flex: 0 0 min(260px, 70%); aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 8px; overflow: hidden; scroll-snap-align: start; background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -1282,6 +1283,7 @@ button.stat b { padding-right: 10px; }
   <div class="shead"><span id="acCover"></span><h2 id="acTitle"></h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="row-btns"><button class="btn pri" id="acLog">Log session</button><button class="btn" id="acInfo">Details</button><button class="btn" id="acPoster">Choose poster</button></div>
   <div class="seg" id="acSt" role="group" aria-label="Status"></div>
+  <button class="btn danger acrm" id="acRm">Remove game</button>
 </div></dialog>
 <dialog id="dlgPoster" aria-labelledby="pkTitle"><div class="sheet">
   <div class="shead"><h2 id="pkTitle">Choose poster</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -2737,8 +2739,15 @@ function openMenu(id) {
   var g = gameById(id); if (!g) return; acId = id;
   $("acTitle").textContent = g.name; $("acCover").innerHTML = coverHTML(g);
   $("acSt").innerHTML = STATUSES.map(function (st) { return '<button class="s-' + st + '" data-st="' + st + '" aria-pressed="' + (g.status === st) + '">' + ST_NAME[st] + "</button>"; }).join("");
+  acRmArm = false; $("acRm").textContent = "Remove game";
   if (!$("dlgAct").open) $("dlgAct").showModal();
 }
+var acRmArm = false;
+$("acRm").addEventListener("click", function () {
+  if (!acId) return;
+  if (!acRmArm) { acRmArm = true; var n = sessions.filter(function (x) { return x.gameId === acId; }).length; this.textContent = "Tap again to remove" + (n ? " it and its " + n + (n === 1 ? " session" : " sessions") : ""); return; }
+  var id = acId; $("dlgAct").close(); removeGame(id);
+});
 $("acSt").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (!b || !acId) return; setStatus(acId, b.dataset.st); $("dlgAct").close(); });
 $("acLog").addEventListener("click", function () { var id = acId; $("dlgAct").close(); openLog(id); });
 $("acInfo").addEventListener("click", function () { var id = acId; $("dlgAct").close(); openGame(id); });
@@ -2787,6 +2796,15 @@ $("drSave").addEventListener("click", function () {
 });
 
 /* ---------- Game sheet ---------- */
+/* delete a game and all its sessions, and make sure the PS5/PC service can't bring those sessions back */
+function removeGame(id) {
+  var g = gameById(id); if (!g) return;
+  var list = sessions.filter(function (x) { return x.gameId === id; });
+  var autoIds = list.filter(function (x) { return /^(ps5|pc|playcounter)$/.test(x.src || ""); }).reduce(function (a, x) { return a.concat([x.id], x.pc || []); }, []);
+  if (autoIds.length) psnForget(autoIds);
+  delMany("sessions", list.map(function (x) { return x.id; })); delMany("games", [id]);
+  toast("Removed " + g.name);
+}
 function openGame(id) { openGameId = id; renderGame(id); if (!$("dlgGame").open) $("dlgGame").showModal(); }
 $("dlgGame").addEventListener("close", function () { openGameId = null; });
 var rmArmed = null;
@@ -2912,11 +2930,7 @@ function renderGame(id) {
   if ($("gAll")) $("gAll").addEventListener("click", function () { body.dataset.all = id; renderGame(id); });
   $("gRemove").addEventListener("click", function () {
     if (rmArmed !== id) { rmArmed = id; renderGame(id); setTimeout(function () { if (rmArmed === id) { rmArmed = null; if (openGameId === id) renderGame(id); } }, 4000); return; }
-    rmArmed = null; var name = g.name;
-    var autoIds = list.filter(function (x) { return /^(ps5|pc|playcounter)$/.test(x.src || ""); }).reduce(function (a, x) { return a.concat([x.id], x.pc || []); }, []);
-    if (autoIds.length) psnForget(autoIds); /* so the PS5/PC service can't bring these sessions back */
-    delMany("sessions", list.map(function (x) { return x.id; })); delMany("games", [id]);
-    $("dlgGame").close(); toast("Removed " + name);
+    rmArmed = null; $("dlgGame").close(); removeGame(id);
   });
 }
 
@@ -4779,7 +4793,7 @@ function dgPaint(o, root, embedded) {
   /* in a game's Info side the header is the sheet's own: the ring goes on its right */
   if (embedded) { var gh = $("gBody") && $("gBody").querySelector(".ghero"); if (gh) { var old = gh.querySelector(".bigring"); if (old) old.remove(); var rg = bigRingHTML(o); if (rg) { var cl = gh.querySelector(".gclose"); if (cl) cl.insertAdjacentHTML("beforebegin", rg); else gh.insertAdjacentHTML("beforeend", rg); } } }
   /* 2: add, or open it if it's already yours */
-  if (!embedded) h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · Open</button>" :
+  if (!embedded) h += mine ? '<button class="btn dmine" data-game="' + esc(mine.id) + '">In your games · ' + esc(ST_NAME[mine.status] || mine.status) + " · See your log ›</button>" :
     dgAddHTML(o);
   /* 3: about */
   var frh = frGameHTML(o); if (frh) h += sec("Friends", '<div class="frgl">' + frh + "</div>");
@@ -4833,7 +4847,7 @@ document.addEventListener("click", function (e) {
     /* a game added as Finished is often one you beat long ago, so ask when */
     if (st === "finished") { var c = Object.assign({}, ng); delete c.finishedAt; put("games", c); askEnd(ng.id, "finished", "none"); return; }
     toast("Added " + ng.name + " to " + ST_NAME[st]); return; }
-  if ((b = e.target.closest("#dlgDG [data-game]"))) { $("dlgDG").close(); openGame(b.dataset.game); return; }
+  if ((b = e.target.closest("#dlgDG [data-game]"))) { $("dlgDG").close(); gTab = "mine"; gTabFor = b.dataset.game; openGame(b.dataset.game); return; } /* you've just seen the info, so open your log */
   if ((b = e.target.closest("#dlgDG [data-yt], #gInfo [data-yt]"))) { b.outerHTML = '<div class="dgvid playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; return; }
   /* screenshot viewer, in whichever page it was opened from */
   if ((b = e.target.closest("[data-shot]"))) { var rt = b.closest("#dgBody, #gInfo"), od = rt && rt._dg, v = rt && rt.querySelector(".dgshot"); if (!od || !v) return; var i = Number(b.dataset.shot); v.querySelector("img").src = od.screenshots[i].full; v.dataset.i = i; v.hidden = false; return; }
