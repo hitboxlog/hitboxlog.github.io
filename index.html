@@ -788,6 +788,7 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .tvids { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; overscroll-behavior-x: contain; } .tvids::-webkit-scrollbar { display: none; }
 .tvids button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 4px 11px; font: 13px var(--f); white-space: nowrap; cursor: pointer; }
 .tvids button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
+.tsep { flex: none; width: 1px; margin: 4px 2px; background: var(--line); }
 .tmore { display: block; margin: 0 auto 20px; }
 .dgvid em { position: absolute; left: 10px; bottom: 8px; color: #fff; font-style: normal; font-size: 13px; text-shadow: 0 1px 3px #000; }
 .dgshots button { flex: 0 0 min(260px, 70%); aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 8px; overflow: hidden; scroll-snap-align: start; background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -4584,7 +4585,7 @@ document.addEventListener("click", function (e) {
   var f = e.target.closest && e.target.closest("[data-ngame]"); if (f) { dgOpen(f.dataset.ngame); return; }
 });
 /* Trailers: the most anticipated unreleased games, newest videos first. Refreshed every 3 hours; a video is "New" for a week after it first shows up, until you play it */
-var trlData = null, trlBusy = false, trlChip = "all", trlShow = 12;
+var trlData = null, trlBusy = false, trlChip = "all", trlShow = 12, trlSort = "new"; try { trlSort = localStorage.getItem("hb-trlsort") || "new"; } catch (e) {}
 function trlSeen() { try { return JSON.parse(localStorage.getItem("hb-trlseen") || "null"); } catch (e) { return null; } }
 function trlMark(list) {
   var seen = trlSeen(), first = !seen, now = Date.now(), ch = false; seen = seen || { at: {}, played: [] };
@@ -4613,11 +4614,14 @@ function renderTrailers() {
   var mine = list.filter(trlMine);
   if (trlChip === "mine" && !mine.length) trlChip = "all";
   var nNew = list.filter(function (g) { return trlIsNew(seen, g.videos[0]); }).length;
-  var tc = function (v, label) { return '<button data-tchip="' + v + '" aria-pressed="' + (trlChip === v) + '">' + label + "</button>"; };
-  $("tChips").innerHTML = tc("all", "All") + (nNew ? tc("new", "New <small>" + nNew + "</small>") : "") + (mine.length ? tc("mine", "My games <small>" + mine.length + "</small>") : "") + tc("soon", "Coming soonest");
   if (trlChip === "new" && !nNew) trlChip = "all";
+  if (trlSort !== "pop" && trlSort !== "soon") trlSort = "new";
+  var ts = function (v, label) { return '<button data-tsort="' + v + '" aria-pressed="' + (trlSort === v) + '">' + label + "</button>"; };
+  var tc = function (v, label) { return '<button class="tfilt" data-tchip="' + v + '" aria-pressed="' + (trlChip === v) + '">' + label + "</button>"; };
+  $("tChips").innerHTML = ts("new", "Newest") + ts("pop", "Popular") + ts("soon", "Soonest") + (nNew || mine.length ? '<span class="tsep" aria-hidden="true"></span>' : "") + (nNew ? tc("new", "New <small>" + nNew + "</small>") : "") + (mine.length ? tc("mine", "My games <small>" + mine.length + "</small>") : "");
   var show = trlChip === "mine" ? mine : trlChip === "new" ? list.filter(function (g) { return trlIsNew(seen, g.videos[0]); }) : list.slice();
-  if (trlChip === "soon") show.sort(function (a, b) { return (a.released || "9999") < (b.released || "9999") ? -1 : (a.released || "9999") > (b.released || "9999") ? 1 : 0; });
+  if (trlSort === "pop") show.sort(function (a, b) { return (b.hype || 0) - (a.hype || 0); });
+  if (trlSort === "soon") show.sort(function (a, b) { var x = a.released || "9999", y = b.released || "9999"; return x < y ? -1 : x > y ? 1 : (b.hype || 0) - (a.hype || 0); });
   if (!show.length) { el.innerHTML = '<div class="empty"><span>No trailers right now.</span></div>'; return; }
   el.innerHTML = show.slice(0, trlShow).map(function (g) {
     var v = g.videos[0], m = trlMine(g), st = m ? m.status : "";
@@ -4629,7 +4633,9 @@ function renderTrailers() {
 }
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-tchip]");
-  if (b) { trlChip = b.dataset.tchip; trlShow = 12; renderTrailers(); window.scrollTo(0, 0); return; }
+  if (b) { trlChip = trlChip === b.dataset.tchip ? "all" : b.dataset.tchip; trlShow = 12; renderTrailers(); return; }
+  var so = e.target.closest && e.target.closest("[data-tsort]");
+  if (so) { trlSort = so.dataset.tsort; try { localStorage.setItem("hb-trlsort", trlSort); } catch (er) {} trlShow = 12; renderTrailers(); return; }
   if (e.target.closest && e.target.closest("#tMore")) { trlShow += 12; renderTrailers(); return; }
   if (e.target.closest && e.target.closest("#tRetry")) { trlData = null; renderTrailers(); return; }
   var p = e.target.closest && e.target.closest("[data-tpick]");
