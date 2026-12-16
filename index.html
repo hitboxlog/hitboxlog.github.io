@@ -490,6 +490,13 @@ main { position: relative; isolation: isolate; }
 .dsel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dsel select { width: 100%; min-width: 0; font: 15px var(--f); padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
 .dpick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dpills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; margin: 0 -2px; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); } .dpills::-webkit-scrollbar { display: none; }
+.dpills button { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 6px 10px 6px 13px; font: 14px var(--f); white-space: nowrap; cursor: pointer; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.dpills button svg { width: 15px; height: 15px; flex: none; transition: transform .2s; } .dpills button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.dpills button.on { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
+.dpills button[aria-expanded="true"]:not(.on) { border-color: var(--ink); }
+.dpanel { margin: -4px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); } .dpanel[hidden] { display: none; }
+.dpanel .chips { margin: 0; } .dpanel .dpick { margin-top: 10px; width: 100%; } .dpanel .dpdone { margin-left: auto; border: 0; background: none; color: var(--acc); font: 600 14px var(--f); cursor: pointer; }
 .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 .dcard { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .dposter { padding: 0; border: 0; background: none; border-radius: 6px; overflow: hidden; aspect-ratio: 2 / 3; align-self: start; cursor: pointer; }
@@ -4297,6 +4304,39 @@ function renderDiscover() {
   $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news"; $("dscTrlW").hidden = dsc.tab !== "trl";
   if (dsc.tab === "find") renderFind(); else if (dsc.tab === "trl") renderTrailers(); else renderNews();
 }
+/* Find filters: one row of pills; each opens a small panel under the row. Pills that narrow the list turn accent */
+var dfOpen = "", DRATE = [["", "Any rating"], ["70", "Rated 70+"], ["80", "Rated 80+"], ["90", "Rated 90+"]], DSORT = [["date", "Release date"], ["hype", "Most anticipated"], ["rating", "Top rated"]];
+function dLab(list, v) { var o = list.find(function (x) { return x[0] === v; }); return o ? o[1] : list[0][1]; }
+function dWhenLab() {
+  if (dsc.range !== "pick") return dLab(DRANGE, dsc.range);
+  var f = function (d) { return d ? parseYmd(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "…"; };
+  return dsc.from || dsc.to ? f(dsc.from) + " – " + f(dsc.to) : "Pick dates";
+}
+function dPillsHTML() {
+  var arr = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var pill = function (k, label, on) { return '<button data-df="' + k + '" class="' + (on ? "on" : "") + '" aria-expanded="' + (dfOpen === k) + '">' + label + arr + "</button>"; };
+  var plats = dsc.plat.map(function (p) { return dLab(DPLAT, p); });
+  return pill("when", esc(dWhenLab()), true) + pill("plat", plats.length ? esc(plats.join(", ")) : "Platform", plats.length) +
+    pill("genre", dsc.genre ? esc(dLab(DGEN, dsc.genre)) : "Genre", !!dsc.genre) + pill("theme", dsc.theme ? esc(dLab(DTHEME, dsc.theme)) : "Theme", !!dsc.theme) +
+    pill("rate", dsc.min ? esc(dLab(DRATE, dsc.min)) : "Rating", !!dsc.min) + pill("sort", "Sort: " + esc(dLab(DSORT, dsc.sort)), false);
+}
+function dPanelHTML() {
+  var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + esc(v) + '" aria-pressed="' + on + '">' + esc(label) + "</button>"; };
+  var k = dfOpen, h = "";
+  if (k === "when") h = DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") +
+    '<div class="dpick"' + (dsc.range === "pick" ? "" : " hidden") + '><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>';
+  else if (k === "plat") h = DPLAT.map(function (p) { return chip("data-dp", p[0], p[1], dsc.plat.indexOf(p[0]) >= 0); }).join("") + (dsc.plat.length ? chip("data-dpx", "1", "Any platform", false) : "") + '<button class="dpdone" data-df="">Done</button>';
+  else if (k === "genre") h = DGEN.map(function (o) { return chip("data-dg", o[0], o[1], dsc.genre === o[0]); }).join("");
+  else if (k === "theme") h = DTHEME.map(function (o) { return chip("data-dth", o[0], o[1], dsc.theme === o[0]); }).join("");
+  else if (k === "rate") h = DRATE.map(function (o) { return chip("data-dmin", o[0], o[1], dsc.min === o[0]); }).join("");
+  else if (k === "sort") h = DSORT.map(function (o) { return chip("data-ds", o[0], o[1], dsc.sort === o[0]); }).join("");
+  return '<div class="chips">' + h + "</div>";
+}
+function dFiltPaint() {
+  var P = $("dPills"), Q = $("dPanel"); if (!P || !Q) return;
+  var x = P.scrollLeft; P.innerHTML = dPillsHTML(); P.scrollLeft = x;
+  Q.hidden = !dfOpen; Q.innerHTML = dfOpen ? dPanelHTML() : "";
+}
 function renderFind() {
   var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; };
   var sel = function (id, list, v) { return '<select id="' + id + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; };
@@ -4304,11 +4344,7 @@ function renderFind() {
   var searching = !!dscQ.trim(); $("dSearch").hidden = !searching; $("dBrowse").hidden = searching; $("dQClr").hidden = !searching;
   if (searching) { paintSearch(); return; }
   top += alertsHTML() + '<div id="dWeek"></div>';
-  var h = top + '<div class="dfilt"><div class="chips" role="group" aria-label="Release date">' + DRANGE.map(function (r) { return chip("data-dr", r[0], r[1], dsc.range === r[0]); }).join("") + "</div>" +
-    '<div class="dpick"' + (dsc.range === "pick" ? "" : " hidden") + '><label class="f"><span>From</span><input id="dFrom" type="date" value="' + esc(dsc.from) + '"></label><label class="f"><span>To</span><input id="dTo" type="date" value="' + esc(dsc.to) + '"></label></div>' +
-    '<div class="chips" role="group" aria-label="Platform">' + DPLAT.map(function (p) { return chip("data-dp", p[0], p[1], dsc.plat.indexOf(p[0]) >= 0); }).join("") + "</div>" +
-    '<div class="dsel">' + sel("dGenre", DGEN, dsc.genre) + sel("dTheme", DTHEME, dsc.theme) + sel("dMin", [["", "Any rating"], ["70", "Rated 70+"], ["80", "Rated 80+"], ["90", "Rated 90+"]], dsc.min) + "</div>" +
-    '<div class="sortbar" role="group" aria-label="Sort"><span class="muted">Sort by</span><div class="segs">' + [["date", "Release date"], ["hype", "Most anticipated"], ["rating", "Top rated"]].map(function (s) { return '<button data-ds="' + s[0] + '" aria-pressed="' + (dsc.sort === s[0]) + '">' + s[1] + "</button>"; }).join("") + "</div></div></div>";
+  var h = top + '<div class="dfilt"><div class="dpills" id="dPills">' + dPillsHTML() + '</div><div class="dpanel" id="dPanel"' + (dfOpen ? "" : " hidden") + ">" + dPanelHTML() + "</div></div>";
   h += '<div id="dRes"></div>';
   $("dBrowse").innerHTML = h;
   dscLoad(false); weekLoad();
@@ -4390,10 +4426,7 @@ function favHTML() {
 /* changing a filter only updates the buttons and the results; the page around them stays put */
 function filtUpdate() {
   var B = $("dBrowse"); if (!B || !B.querySelector(".dfilt")) { renderFind(); return; }
-  B.querySelectorAll("[data-dr]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.dr === dsc.range)); });
-  B.querySelectorAll("[data-dp]").forEach(function (x) { x.setAttribute("aria-pressed", String(dsc.plat.indexOf(x.dataset.dp) >= 0)); });
-  B.querySelectorAll("[data-ds]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.ds === dsc.sort)); });
-  var pk = B.querySelector(".dpick"); if (pk) pk.hidden = dsc.range !== "pick";
+  dFiltPaint();
   dscLoad(false);
 }
 var dscPrev = [];
@@ -4444,9 +4477,15 @@ document.addEventListener("click", function (e) {
   if (!e.target.closest || !e.target.closest("#view-discover")) return;
   var b;
   if ((b = e.target.closest("[data-dt]"))) { dsc.tab = b.dataset.dt; dscSave(); renderDiscover(); return; }
-  if ((b = e.target.closest("[data-dr]"))) { dsc.range = b.dataset.dr; dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-df]"))) { dfOpen = dfOpen === b.dataset.df ? "" : b.dataset.df; dFiltPaint(); var op = dfOpen && document.querySelector('#dPills [data-df="' + dfOpen + '"]'); if (op && op.scrollIntoView) op.scrollIntoView({ block: "nearest", inline: "nearest" }); return; }
+  if ((b = e.target.closest("[data-dr]"))) { dsc.range = b.dataset.dr; if (dsc.range !== "pick") dfOpen = ""; dscSave(); filtUpdate(); return; }
   if ((b = e.target.closest("[data-dp]"))) { var p = b.dataset.dp, i = dsc.plat.indexOf(p); if (i >= 0) dsc.plat.splice(i, 1); else dsc.plat.push(p); dscSave(); filtUpdate(); return; }
-  if ((b = e.target.closest("[data-ds]"))) { dsc.sort = b.dataset.ds; dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-dpx]"))) { dsc.plat = []; dfOpen = ""; dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-dg]"))) { dsc.genre = b.dataset.dg; dfOpen = ""; dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-dth]"))) { dsc.theme = b.dataset.dth; dfOpen = ""; dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-dmin]"))) { dsc.min = b.dataset.dmin; dfOpen = ""; dscSave(); filtUpdate(); return; }
+  if ((b = e.target.closest("[data-ds]"))) { dsc.sort = b.dataset.ds; dfOpen = ""; dscSave(); filtUpdate(); return; }
+  if (dfOpen && !e.target.closest(".dfilt")) { dfOpen = ""; dFiltPaint(); }
   if ((b = e.target.closest("#dMore"))) { dscLoad(true); return; }
   if ((b = e.target.closest("[data-dopen]"))) { if (b.dataset.dopen) dgOpen(b.dataset.dopen, false); else if (b.dataset.game2) openGame(b.dataset.game2); return; }
   if ((b = e.target.closest("[data-dadd]"))) {
@@ -4461,6 +4500,7 @@ document.addEventListener("change", function (e) {
   if (t.id === "dGenre") dsc.genre = t.value; else if (t.id === "dTheme") dsc.theme = t.value; else if (t.id === "dMin") dsc.min = t.value;
   else if (t.id === "dFrom") dsc.from = t.value; else if (t.id === "dTo") dsc.to = t.value; else return;
   dscSave(); dscLoad(false);
+  if (t.id === "dFrom" || t.id === "dTo") { var P = $("dPills"); if (P) { var x = P.scrollLeft; P.innerHTML = dPillsHTML(); P.scrollLeft = x; } }
 });
 /* news: headlines from the big sites, plus official Steam news for your games; each story is matched to the games it mentions */
 function newsWords(s) { return " " + String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[™®©]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " "; }
