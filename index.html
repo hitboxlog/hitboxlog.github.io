@@ -789,6 +789,9 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .tvids button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 4px 11px; font: 13px var(--f); white-space: nowrap; cursor: pointer; }
 .tvids button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
 .tsep { flex: none; width: 1px; margin: 4px 2px; background: var(--line); }
+/* filters wrap onto more lines instead of scrolling sideways (user's request) */
+.dpills, .nchips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.dpills button { max-width: 100%; } .tsep { display: none; }
 .tmore { display: block; margin: 0 auto 20px; }
 .dgvid em { position: absolute; left: 10px; bottom: 8px; color: #fff; font-style: normal; font-size: 13px; text-shadow: 0 1px 3px #000; }
 .dgshots button { flex: 0 0 min(260px, 70%); aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 8px; overflow: hidden; scroll-snap-align: start; background: color-mix(in srgb, var(--ink) 8%, transparent); }
