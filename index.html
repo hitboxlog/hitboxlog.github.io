@@ -765,6 +765,17 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgvid iframe { width: 100%; height: 100%; border: 0; display: block; }
 .dgplay { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; }
 .dgplay svg { width: 26px; height: 26px; margin-left: 3px; }
+.tcard { margin: 0 0 22px; }
+.tcard .tbig { display: block; width: 100%; flex: none; aspect-ratio: 16 / 9; border-radius: 12px; cursor: pointer; }
+.tnew { position: absolute; left: 10px; top: 10px; background: var(--playing); color: var(--bg); font: 600 12px var(--f); padding: 3px 9px; border-radius: 99px; letter-spacing: .02em; }
+.tmeta { padding: 8px 2px 0; } .tmeta p { margin: 2px 0 0; font-size: 13px; }
+.tname { border: 0; background: none; padding: 0; color: var(--ink); font: 600 16px var(--f); text-align: left; cursor: pointer; }
+.tst { font-size: 12px; font-weight: 600; color: var(--c); border: 1px solid var(--c); border-radius: 99px; padding: 1px 8px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; }
+.tvn { color: var(--muted); }
+.tvids { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 8px; overscroll-behavior-x: contain; } .tvids::-webkit-scrollbar { display: none; }
+.tvids button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 4px 11px; font: 13px var(--f); white-space: nowrap; cursor: pointer; }
+.tvids button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tmore { display: block; margin: 0 auto 20px; }
 .dgvid em { position: absolute; left: 10px; bottom: 8px; color: #fff; font-style: normal; font-size: 13px; text-shadow: 0 1px 3px #000; }
 .dgshots button { flex: 0 0 min(260px, 70%); aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 8px; overflow: hidden; scroll-snap-align: start; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .dgshots img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1049,13 +1060,14 @@ button.stat b { padding-right: 10px; }
 </section>
 <section id="view-discover" class="view" hidden>
   <div class="monthnav"><h1>Discover</h1><button class="helpb" data-help="discover" aria-label="How this tab works">?</button></div>
-  <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button></div></div>
+  <div id="dscTabs" class="sortbar" role="group" aria-label="Discover"><div class="segs"><button data-dt="find">Find games</button><button data-dt="news">News</button><button data-dt="trl">Trailers</button></div></div>
   <div id="dscFind">
     <label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dQ" type="search" placeholder="Search any game by name" autocomplete="off" enterkeyhint="search"><button type="button" class="dclr" id="dQClr" hidden aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button></label>
     <div id="dSearch" hidden></div>
     <div id="dBrowse"></div>
   </div>
   <div id="dscNewsW" hidden><label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nQ" type="search" placeholder="Search news, or any game" autocomplete="off" enterkeyhint="search"></label><div id="nChips" class="nchips"></div><div id="dscNews"></div></div>
+  <div id="dscTrlW" hidden><div id="tChips" class="nchips"></div><div id="dscTrl"></div></div>
 </section>
 
 <section id="view-friends" class="view" hidden>
@@ -1315,7 +1327,7 @@ var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; }
 /* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
 var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
 /* the poster service version this app needs; if the service is older and can update itself, Hitbox asks it to (bump with WORKER_VERSION) */
-var ART_WANT = "2026.12.15.4", artVer = { v: "", self: false, upd: "" };
+var ART_WANT = "2026.12.16.1", artVer = { v: "", self: false, upd: "" };
 function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function artCheck() {
   if (!artUrl) return;
@@ -3802,7 +3814,7 @@ var HELP = {
   ribbons: ["Ribbons", ["Each game as a ribbon from the day you started to the day you finished (✓) or dropped (✕), month by month.", "Tap a ribbon to open the game. The icons at the top right switch back to the Calendar."]],
   friends: ["Friends", ["Add friends with their code (tap <b>+</b>); your own code is there too. You see each other once both have accepted.", "The feed shows what they played, started and finished. React with an emoji or 💬 to comment.", "Friends see your games, hours and sessions, never your notes. You can stop sharing at the bottom of this tab."]],
   stats: ["Stats", ["Your play in numbers for a week, month, year or all time: hours, games, records and when you usually play.", "In <b>Year</b>, ▶ Wrapped plays your year as stories. <b>Share</b> makes a picture to send."]],
-  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
+  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for the most anticipated games that aren't out yet. It refreshes by itself, and fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
   settings: ["Settings", ["<b>Account</b>: sign in with Google so your log is saved and syncs between devices.", "<b>Automatic tracking</b>: let Hitbox log your PC and PS5 games by itself.", "<b>Your data</b>: backups, spreadsheets, and imports from Backloggd or PlayCounter. <b>Advanced</b> is only for whoever runs Hitbox."]]
 };
 function helpOpen(k) {
@@ -4274,9 +4286,9 @@ function mineOf(x) { var y = String(x.year || ""); return games.find(function (g
 function renderDiscover() {
   setTimeout(alertsSeen, 1500); /* seeing the Wishlist alerts clears the dot */
   document.querySelectorAll("#dscTabs [data-dt]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dt === dsc.tab)); });
-  if (dsc.tab !== "find" && dsc.tab !== "news") dsc.tab = "find";
-  $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news";
-  if (dsc.tab === "find") renderFind(); else renderNews();
+  if (dsc.tab !== "find" && dsc.tab !== "news" && dsc.tab !== "trl") dsc.tab = "find";
+  $("dscFind").hidden = dsc.tab !== "find"; $("dscNewsW").hidden = dsc.tab !== "news"; $("dscTrlW").hidden = dsc.tab !== "trl";
+  if (dsc.tab === "find") renderFind(); else if (dsc.tab === "trl") renderTrailers(); else renderNews();
 }
 function renderFind() {
   var chip = function (attr, v, label, on) { return '<button ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; };
@@ -4523,6 +4535,66 @@ document.addEventListener("click", function (e) {
     var g = gameById(newsChip); if (g && artUrl) { var gl = { id: g.igdbId, name: g.name, cover: g.cover, steam: g.steamId ? String(g.steamId) : "" }; newsExtra = { key: "c:" + g.id, g: gl, items: [] }; if (gl.steam) newsFind("c:" + g.id, "", gl); }
     renderNews(); return; }
   var f = e.target.closest && e.target.closest("[data-ngame]"); if (f) { dgOpen(f.dataset.ngame); return; }
+});
+/* Trailers: the most anticipated unreleased games, newest videos first. Refreshed every 3 hours; a video is "New" for a week after it first shows up, until you play it */
+var trlData = null, trlBusy = false, trlChip = "all", trlShow = 12;
+function trlSeen() { try { return JSON.parse(localStorage.getItem("hb-trlseen") || "null"); } catch (e) { return null; } }
+function trlMark(list) {
+  var seen = trlSeen(), first = !seen, now = Date.now(), ch = false; seen = seen || { at: {}, played: [] };
+  list.forEach(function (g) { g.videos.forEach(function (v) { if (seen.at[v.vid] == null) { seen.at[v.vid] = first ? 0 : now; ch = true; } }); });
+  if (ch || first) try { localStorage.setItem("hb-trlseen", JSON.stringify(seen)); } catch (e) {}
+  return seen;
+}
+function trlIsNew(seen, v) { var t = seen.at[v.vid]; return !!t && Date.now() - t < 7 * 864e5 && seen.played.indexOf(v.vid) < 0; }
+function trlPlayed(vid) { var seen = trlSeen(); if (!seen) return; vid = Number(vid); if (seen.played.indexOf(vid) < 0) { seen.played.push(vid); seen.played = seen.played.slice(-400); try { localStorage.setItem("hb-trlseen", JSON.stringify(seen)); } catch (e) {} } }
+function trlMine(g) { return games.find(function (x) { return x.igdbId && String(x.igdbId) === String(g.id); }); }
+function trlOut(d) { if (!d) return "No release date yet"; var x = parseYmd(d); return "Out " + x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+function trlVidHTML(g, v, isNew) {
+  return '<button class="dgvid tbig" data-yt="' + esc(v.id) + '" data-tvid="' + v.vid + '" aria-label="Play ' + esc(g.name + " " + v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' + (isNew ? '<span class="tnew">New</span>' : "") + "</button>";
+}
+function renderTrailers() {
+  var el = $("dscTrl");
+  if (!trlData) { var c = null; try { c = JSON.parse(localStorage.getItem("hb-trl") || "null"); } catch (e) {} if (c && c.results) trlData = c; }
+  if (!artUrl) { el.innerHTML = '<div class="empty"><span>Trailers come from the poster service. Set it up in Settings first.</span></div>'; $("tChips").innerHTML = ""; return; }
+  if ((!trlData || Date.now() - trlData.at > 3 * 36e5) && !trlBusy) {
+    trlBusy = true;
+    art("/trailers", { t: Math.floor(Date.now() / 36e5) }).then(function (j) { trlBusy = false; trlData = { at: Date.now(), results: j.results || [] }; try { localStorage.setItem("hb-trl", JSON.stringify(trlData)); } catch (e) {} if (view === "discover" && dsc.tab === "trl") renderTrailers(); })
+      .catch(function (e) { trlBusy = false; if (trlData) return; el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with trailers in it. Open Settings and let it update, or paste the new hitbox-art-worker.js into Cloudflare." : "Couldn't load trailers right now.") + '</span><button class="btn sm" id="tRetry">Try again</button></div>'; });
+  }
+  if (!trlData) { el.innerHTML = '<p class="muted dload">Loading trailers…</p>'; return; }
+  var list = trlData.results.filter(function (g) { return g.videos && g.videos.length && (!g.released || g.released > todayKey()); }).sort(function (a, b) { return b.videos[0].vid - a.videos[0].vid; }), seen = trlMark(list);
+  var mine = list.filter(trlMine);
+  if (trlChip === "mine" && !mine.length) trlChip = "all";
+  var nNew = list.filter(function (g) { return trlIsNew(seen, g.videos[0]); }).length;
+  var tc = function (v, label) { return '<button data-tchip="' + v + '" aria-pressed="' + (trlChip === v) + '">' + label + "</button>"; };
+  $("tChips").innerHTML = tc("all", "All") + (nNew ? tc("new", "New <small>" + nNew + "</small>") : "") + (mine.length ? tc("mine", "My games <small>" + mine.length + "</small>") : "") + tc("soon", "Coming soonest");
+  if (trlChip === "new" && !nNew) trlChip = "all";
+  var show = trlChip === "mine" ? mine : trlChip === "new" ? list.filter(function (g) { return trlIsNew(seen, g.videos[0]); }) : list.slice();
+  if (trlChip === "soon") show.sort(function (a, b) { return (a.released || "9999") < (b.released || "9999") ? -1 : (a.released || "9999") > (b.released || "9999") ? 1 : 0; });
+  if (!show.length) { el.innerHTML = '<div class="empty"><span>No trailers right now.</span></div>'; return; }
+  el.innerHTML = show.slice(0, trlShow).map(function (g) {
+    var v = g.videos[0], m = trlMine(g), st = m ? m.status : "";
+    return '<article class="tcard" data-tg="' + g.id + '">' + trlVidHTML(g, v, trlIsNew(seen, v)) +
+      '<div class="tmeta"><button class="tname" data-dopen="' + g.id + '">' + esc(g.name) + (m ? ' <span class="tst" style="--c:var(--' + esc(st) + ')">' + esc(ST_NAME[st] || "") + "</span>" : "") + '</button>' +
+      '<p class="muted">' + esc(trlOut(g.released)) + (g.platforms ? " · " + esc(g.platforms) : "") + "</p>" +
+      (g.videos.length > 1 ? '<div class="tvids">' + g.videos.map(function (x, i) { return '<button data-tpick="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(x.name) + (trlIsNew(seen, x) ? " ·&nbsp;new" : "") + "</button>"; }).join("") + "</div>" : '<p class="tvn">' + esc(v.name) + "</p>") + "</div></article>";
+  }).join("") + (show.length > trlShow ? '<button class="btn sm tmore" id="tMore">Show more</button>' : "");
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-tchip]");
+  if (b) { trlChip = b.dataset.tchip; trlShow = 12; renderTrailers(); window.scrollTo(0, 0); return; }
+  if (e.target.closest && e.target.closest("#tMore")) { trlShow += 12; renderTrailers(); return; }
+  if (e.target.closest && e.target.closest("#tRetry")) { trlData = null; renderTrailers(); return; }
+  var p = e.target.closest && e.target.closest("[data-tpick]");
+  if (p) {
+    var card = p.closest(".tcard"), g = trlData && trlData.results.find(function (x) { return String(x.id) === card.dataset.tg; }); if (!g) return;
+    var v = g.videos[Number(p.dataset.tpick)], old = card.querySelector(".tbig, .dgvid.playing");
+    card.querySelectorAll("[data-tpick]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === p)); });
+    old.outerHTML = '<div class="dgvid tbig playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
+    trlPlayed(v.vid); return;
+  }
+  var t = e.target.closest && e.target.closest("#dscTrl [data-yt]");
+  if (t) { trlPlayed(t.dataset.tvid); t.outerHTML = '<div class="dgvid tbig playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(t.dataset.yt) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; }
 });
 function renderNews() {
   var el = $("dscNews");
