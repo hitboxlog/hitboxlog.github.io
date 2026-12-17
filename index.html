@@ -1900,7 +1900,7 @@ function statusOn(g, date) {
   if (!g || !g.status) return "played";
   if (g.status === "infinite") return "infinite";
   if ((g.status === "finished" || g.status === "dropped") && g.finishedAt === date) return g.status;
-  if (g.startedAt === date) return "started"; /* the day you started a game is always blue */
+  if (startOf(g) === date) return "started"; /* the day you started a game is always blue */
   /* other days take the game's status now: a game you finished is green on every day you played it, a dropped one grey, and so on */
   return /^(playing|paused|finished|dropped)$/.test(g.status) ? g.status : "played";
 }
@@ -1909,7 +1909,7 @@ var FLAG_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 11V1.5M3
 function eventsIn(pre) {
   var ev = {};
   games.forEach(function (g) {
-    if (g.startedAt && g.startedAt.indexOf(pre) === 0) (ev[g.startedAt] = ev[g.startedAt] || { s: [], f: [], d: [] }).s.push(g);
+    if (startOf(g) && startOf(g).indexOf(pre) === 0) (ev[startOf(g)] = ev[startOf(g)] || { s: [], f: [], d: [] }).s.push(g);
     if (g.finishedAt && g.status !== "infinite" && g.finishedAt.indexOf(pre) === 0) (ev[g.finishedAt] = ev[g.finishedAt] || { s: [], f: [], d: [] })[g.status === "dropped" ? "d" : "f"].push(g);
   });
   return ev;
@@ -1940,7 +1940,7 @@ function renderCal() {
     var gm = gamesByDay[k] || {}, gids = Object.keys(gm).sort(function (a, b) { return gm[b] - gm[a]; }), shown = gids.length > 3 ? 2 : gids.length;
     gids.slice(0, shown).forEach(function (gid) {
       var gg = gameById(gid) || { name: "?" }, cls = "s-" + statusOn(gg, k);
-      var evt = gg.finishedAt === k && (gg.status === "finished" || gg.status === "dropped") ? (gg.startedAt === k ? " · Started and " + ST_NAME[gg.status].toLowerCase() : " · " + ST_NAME[gg.status]) : gg.startedAt === k ? " · Started" : "";
+      var evt = gg.finishedAt === k && (gg.status === "finished" || gg.status === "dropped") ? (startOf(gg) === k ? " · Started and " + ST_NAME[gg.status].toLowerCase() : " · " + ST_NAME[gg.status]) : startOf(gg) === k ? " · Started" : "";
       dots += '<span class="cs ' + cls + '" title="' + esc(gg.name + (gm[gid] ? " · " + fmtMins(gm[gid]) : "") + evt) + '">' + (gg.cover ? '<img src="' + esc(thumb(gg.cover)) + '" alt="" loading="lazy"' + posStyle(gg) + ">" : '<span class="ci" style="background:hsl(' + hueOf(gg.name) + ' 28% 40%)">' + esc(initials(gg.name)) + "</span>") + "</span>";
     });
     if (gids.length > shown) dots += '<span class="cmore">+' + (gids.length - shown) + "</span>";
@@ -1961,7 +1961,7 @@ function renderDay() {
   var tot = list.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
   $("dayTot").textContent = tot ? fmtMins(tot) : "";
   var evs = [];
-  games.forEach(function (g) { if (g.startedAt === selDay && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite" && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 1 }); });
+  games.forEach(function (g) { if (startOf(g) === selDay && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 0 }); if (g.finishedAt === selDay && g.status !== "infinite" && !list.some(function (s) { return s.gameId === g.id; })) evs.push({ g: g, f: 1 }); });
   if (!list.length && !evs.length) { $("dayList").innerHTML = '<div class="empty"><span>' + (selDay > todayKey() ? "That's still to come." : "Unexplored. Nothing played.") + "</span></div>"; return; }
   /* the day as a route: each session is a waypoint (pin in its status colour) with a card backed by the game's own poster */
   function art(g) { return g.cover ? 'url(&quot;' + esc(thumb(g.cover)) + '&quot;)' : "linear-gradient(135deg, hsl(" + hueOf(g.name) + " 40% 38%), hsl(" + ((hueOf(g.name) + 50) % 360) + " 40% 24%))"; }
@@ -1975,9 +1975,9 @@ function renderDay() {
   list.forEach(function (s) {
     var g = gameById(s.gameId) || { name: "Removed game" }, mine = list.filter(function (x) { return x.gameId === g.id; });
     var so = statusOn(g, s.date), fin = g.finishedAt === s.date && (g.status === "finished" || g.status === "dropped") && mine[mine.length - 1] === s;
-    var tags = (g.startedAt === s.date && mine[0] === s ? tag("ev-s", FLAG_SVG, "Started") : "") + (fin ? tag(g.status === "dropped" ? "ev-d" : "ev-f", g.status === "dropped" ? CROSS_SVG : CHECK_SVG, ST_NAME[g.status]) : "");
+    var tags = (startOf(g) === s.date && mine[0] === s ? tag("ev-s", FLAG_SVG, "Started") : "") + (fin ? tag(g.status === "dropped" ? "ev-d" : "ev-f", g.status === "dropped" ? CROSS_SVG : CHECK_SVG, ST_NAME[g.status]) : "");
     var when = s.noTime ? (s.start ? "From " + s.start + " · length unknown" : "Time not logged") : s.start ? s.start + "–" + endTime(s.start, s.mins) : "Time not set";
-    var isStart = g.startedAt === s.date && mine[0] === s, pinIc = fin ? (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : isStart ? FLAG_SVG : "";
+    var isStart = startOf(g) === s.date && mine[0] === s, pinIc = fin ? (g.status === "dropped" ? CROSS_SVG : CHECK_SVG) : isStart ? FLAG_SVG : "";
     stops.push('<div class="stop s-' + (fin ? g.status : so) + '"><div class="rail"><span class="pin">' + pinIc + '</span><span class="trail"></span></div>' +
       /* tap the session to edit it (the poster still opens the game) */
       '<div class="ccard srow" role="button" tabindex="0" data-sess="' + esc(s.id) + '" aria-label="Edit this session of ' + esc(g.name) + '" style="--art:' + art(g) + '">' + coverHTML(g, "", !!g.id) +
@@ -2032,9 +2032,9 @@ function renderRibbons() {
     r.mins += s.mins || 0; r.firstD = Math.min(r.firstD, d); r.lastD = Math.max(r.lastD, d);
   });
   games.forEach(function (g) {
-    var inS = g.startedAt && g.startedAt.indexOf(pre) === 0, inF = g.finishedAt && g.status !== "infinite" && g.finishedAt.indexOf(pre) === 0;
+    var inS = startOf(g) && startOf(g).indexOf(pre) === 0, inF = g.finishedAt && g.status !== "infinite" && g.finishedAt.indexOf(pre) === 0;
     if (!inS && !inF && !rows[g.id]) return; var r = row(g);
-    if (inS) { var sd = Number(g.startedAt.slice(8)); r.sD = sd; r.firstD = Math.min(r.firstD, sd); r.lastD = Math.max(r.lastD, sd); }
+    if (inS) { var sd = Number(startOf(g).slice(8)); r.sD = sd; r.firstD = Math.min(r.firstD, sd); r.lastD = Math.max(r.lastD, sd); }
     if (inF) { var fd = Number(g.finishedAt.slice(8)); r.fD = fd; r.firstD = Math.min(r.firstD, fd); r.lastD = Math.max(r.lastD, fd); }
   });
   var isCur = t.indexOf(pre) === 0;
@@ -2042,7 +2042,7 @@ function renderRibbons() {
   if (isCur) games.forEach(function (g) { if (g.status === "playing" && !rows[g.id]) { var r = row(g); r.firstD = 1; r.lastD = 1; } });
   var all = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return a.firstD - b.firstD || b.mins - a.mins; });
   var QUIET = 14, COOL = 7;
-  function lastPlay(g) { return gs(g.id).last || g.startedAt || ""; }
+  function lastPlay(g) { return gs(g.id).last || startOf(g) || ""; }
   function quietDays(g) { var L = lastPlay(g), k = g.keptAt && g.keptAt > L ? g.keptAt : L; return L ? Math.round((parseYmd(t) - parseYmd(k)) / 864e5) : 0; }
   var list = all.filter(function (r) { return r.g.status !== "infinite"; }), inf = all.filter(function (r) { return r.g.status === "infinite" && Object.keys(r.days).length; });
   var maxM = list.reduce(function (m, r) { return Object.keys(r.days).reduce(function (mm, d) { return Math.max(mm, r.days[d].m); }, m); }, 60);
@@ -2060,7 +2060,7 @@ function renderRibbons() {
     var g = r.g, cls = ["playing", "infinite", "finished", "dropped", "paused"].indexOf(g.status) >= 0 ? g.status : "played";
     /* the line runs through the month while the game was on the go: from before the month if it started earlier, to today if you're still playing */
     var a = r.firstD, b = r.lastD, fl = false, fr = false;
-    if (g.startedAt && g.startedAt < first && !(g.finishedAt && g.finishedAt < first)) { a = 1; fl = true; }
+    if (startOf(g) && startOf(g) < first && !(g.finishedAt && g.finishedAt < first)) { a = 1; fl = true; }
     if ((g.status === "playing" || g.status === "infinite") && (!g.finishedAt || g.finishedAt > last)) { if (t > last) { b = days; fr = true; } else if (t.indexOf(pre) === 0) b = Math.max(b, Number(t.slice(8))); }
     /* a week after the last time you played, the line cools to dots */
     var coolD = b + 1;
@@ -2106,7 +2106,7 @@ function pulseHTML(inf, days, pre, maxM) {
     var tot = ss.reduce(function (a, s) { return a + (s.mins || 0); }, 0);
     tip.innerHTML = "<b>" + esc(g.name) + "</b><span>" + esc(parseYmd(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })) + "</span>" +
       (g.finishedAt === day && g.status !== "infinite" ? '<span class="rt-mk">' + (g.status === "dropped" ? CROSS_SVG + "Dropped" : CHECK_SVG + "Finished") + "</span>" : "") +
-      (g.startedAt === day ? '<span class="rt-mk">' + FLAG_SVG + "Started</span>" : "") +
+      (startOf(g) === day ? '<span class="rt-mk">' + FLAG_SVG + "Started</span>" : "") +
       (ss.length ? '<span class="rt-tot">' + (tot ? fmtMins(tot) + " played" : "Time not logged") + "</span>" : "") +
       ss.map(function (s) { return "<small>" + (s.noTime ? (s.start ? "From " + esc(s.start) + " · length unknown" : "Time not logged") : s.start ? esc(s.start + "–" + endTime(s.start, s.mins)) + " · " + fmtMins(s.mins) : "No start time · " + fmtMins(s.mins)) + "</small>"; }).join("");
     tip.hidden = false; place(x, y);
@@ -2625,7 +2625,7 @@ function renderStats() {
   dk.forEach(function (d) { var t = parseYmd(d); run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1; if (run > best) { best = run; bestEnd = d; } prev = t; });
   var fin = games.filter(function (g) { return g.status === "finished" && inR(g.finishedAt); }).sort(function (a, b) { return a.finishedAt.localeCompare(b.finishedAt); });
   var drop = games.filter(function (g) { return g.status === "dropped" && inR(g.finishedAt); }).length;
-  var started = games.filter(function (g) { return inR(g.startedAt); }).length;
+  var started = games.filter(function (g) { return inR(startOf(g)); }).length;
   var top = Object.keys(per).sort(function (a, b) { return per[b] - per[a]; });
   var ws = settings.weekStart === 1 ? 1 : 0, bw = wk.indexOf(Math.max.apply(null, wk));
   var lg = longest && gameById(longest.gameId);
@@ -2910,6 +2910,8 @@ $("acInfo").addEventListener("click", function () { var id = acId; $("dlgAct").c
 $("acPoster").addEventListener("click", function () { var id = acId; $("dlgAct").close(); openPoster(id); });
 
 /* ---------- Status changes ---------- */
+/* games back in Up next or the Wishlist haven't started: the calendar and ribbons ignore an old start date */
+function startOf(g) { return g && g.status !== "backlog" && g.status !== "wishlist" ? g.startedAt || "" : ""; }
 function setStatus(id, st) {
   var g = gameById(id); if (!g || g.status === st) return;
   var c = Object.assign({}, g); c.status = st;
@@ -2922,6 +2924,8 @@ function setStatus(id, st) {
   /* undoing a finish made today (a mis-tap, or a change of mind) takes today's finish date away again */
   if (!done && wasDone && c.finishedAt === todayKey()) delete c.finishedAt;
   /* a game you've already played started on its first session, not today */
+  /* back to Up next or the Wishlist: not started after all (starting again later uses the first session's date) */
+  if (st === "backlog" || st === "wishlist") delete c.startedAt;
   if (st === "playing" && !c.startedAt) c.startedAt = gs(id).first || todayKey();
   put("games", c); toast(g.name + " → " + ST_NAME[st]);
   if (st === "finished") packAfterEnd = id;
@@ -3875,7 +3879,7 @@ function frSnapshot() {
   sessions.filter(function (x) { return x.date >= since && x.mins > 0; }).sort(function (a, b) { return (b.date + (b.start || "")).localeCompare(a.date + (a.start || "")); }).slice(0, 40)
     .forEach(function (x) { var g = gameById(x.gameId); if (g) feed.push({ id: "s" + hash32(String(x.id), 5).toString(36), k: "s", g: g.id, d: x.date, t: x.start || "", m: x.mins }); });
   games.forEach(function (g) {
-    if (g.startedAt && g.startedAt >= since) feed.push({ id: "b" + hash32(g.id + g.startedAt, 5).toString(36), k: "start", g: g.id, d: g.startedAt });
+    if (startOf(g) && g.startedAt >= since) feed.push({ id: "b" + hash32(g.id + g.startedAt, 5).toString(36), k: "start", g: g.id, d: g.startedAt });
     if (g.finishedAt && g.finishedAt >= since && (g.status === "finished" || g.status === "dropped")) feed.push({ id: "f" + hash32(g.id + g.finishedAt, 5).toString(36), k: g.status === "finished" ? "fin" : "drop", g: g.id, d: g.finishedAt });
   });
   feed.sort(function (a, b) { return (b.d + (b.t || "")).localeCompare(a.d + (a.t || "")); }); feed = feed.slice(0, 60);
