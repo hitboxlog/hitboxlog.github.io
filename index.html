@@ -905,6 +905,22 @@ html.pkopen { overflow: hidden; }
 .cards.sealed .tile.ready .tilebtn { animation: foil 4s ease-in-out infinite alternate, pkShake 2.4s ease-in-out infinite; }
 .cards.sealed .tile.ready { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--wishlist) 75%, transparent)) drop-shadow(0 5px 9px rgba(74,44,29,.22)); }
 @keyframes pkShake { 0%, 80%, 100% { rotate: 0deg; } 84% { rotate: -2.5deg; } 88% { rotate: 2.5deg; } 92% { rotate: -1.5deg; } 96% { rotate: 1deg; } }
+/* user: no moving lines on the cards, just a holo gradient around the edge */
+.cards .tilebtn, .cards.sealed .tile.ready .tilebtn { animation: none; border: 2px solid transparent; background: linear-gradient(var(--card-in), var(--card-in)) padding-box, var(--foil) border-box; background-size: auto, 100% 100%; }
+.cards { --card-in: #fbf3e7; } :root[data-theme="dark"] .cards { --card-in: #33232f; }
+.cards .tilebtn { border-width: 3px; background: linear-gradient(var(--card-in), var(--card-in)) padding-box, linear-gradient(115deg, #ff9ad5 0%, #ffe08a 22%, #8af0d0 42%, #8ab4ff 62%, #e59aff 82%, #ff9ad5 100%) border-box; }
+.cards.sealed .tilebtn { background: linear-gradient(var(--card-in), var(--card-in)) padding-box, linear-gradient(115deg, #9aa6b0 0%, #eef1f4 22%, #a9c8d8 42%, #d9c8e6 62%, #eef1f4 80%, #9aa6b0 100%) border-box; }
+.cards.sealed .tile.ready .tilebtn { background: linear-gradient(var(--card-in), var(--card-in)) padding-box, linear-gradient(115deg, #d9a441 0%, #fff0b8 30%, #e9c46a 55%, #fff7d6 75%, #d9a441 100%) border-box; }
+.cards .tilebtn:hover { background-position: 0 0, 0 0; }
+.cards.sealed .tilebtn { border-width: 2px 2px; }
+.pk-top, .pk-body { animation: none; background-size: auto, 100% 100%; }
+.pk-top, .pk-body { background: linear-gradient(115deg, #cdd3d8 0%, #f3f5f7 20%, #c9dfe9 36%, #ece0f2 52%, #f6f1df 68%, #d2dbe2 84%, #cdd3d8 100%); }
+.pkov.m-release .pk-top, .pkov.m-release .pk-body { background: linear-gradient(115deg, #e9c46a 0%, #fff0b8 22%, #f2d27a 40%, #fff7d6 58%, #d9a441 80%, #e9c46a 100%); }
+.hc, .hc.r-rare { animation: none; border: 3px solid transparent; background: linear-gradient(#fbf3e7, #fbf3e7) padding-box, linear-gradient(115deg, #ff9ad5 0%, #ffe08a 20%, #8af0d0 38%, #8ab4ff 55%, #e59aff 75%, #ff9ad5 100%) border-box; }
+.hc.r-rare { background: linear-gradient(#fbf3e7, #fbf3e7) padding-box, linear-gradient(115deg, #b9c1c8 0%, #f3f5f7 25%, #c9dfe9 45%, #ece0f2 65%, #b9c1c8 100%) border-box; }
+.hc.r-mega { background: linear-gradient(#fbf3e7, #fbf3e7) padding-box, linear-gradient(115deg, #b8862f 0%, #ffe7a3 25%, #d9a441 45%, #fff3c9 65%, #b8862f 100%) border-box; }
+.hc.r-common { background: linear-gradient(#fbf3e7, #fbf3e7) padding-box, #c9ab8a border-box; }
+@media (prefers-reduced-motion: no-preference) { .cards.sealed .tile.ready .tilebtn { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .pk, .pk-rays, .hc, .hc-sp, .cards.sealed .tile.ready .tilebtn { animation: none !important; } .pkov.open .pk { display: none; } .pkov.open .pk-card { animation: none; } }
 .tsep { flex: none; width: 1px; margin: 4px 2px; background: var(--line); }
 /* filters wrap onto more lines instead of scrolling sideways (user's request) */
