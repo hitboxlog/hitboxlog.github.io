@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall, [string]$Url = '', [string]$Key = '')
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.15.1'
+$TrackerVersion = '2026.12.18.1'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -246,6 +246,15 @@ public static class HbWin {
     return used;
   }
 }
+
+/* A small always-on-top card that never takes focus from the game (used for the water break). */
+public class HbToast : Form {
+  public HbToast() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; }
+  protected override bool ShowWithoutActivation { get { return true; } }
+  protected override CreateParams CreateParams {
+    get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080; return p; }
+  }
+}
 '@
 
 New-Item -ItemType Directory -Force -Path $Home2 | Out-Null
@@ -408,6 +417,32 @@ function Notify([string]$title, [string]$text) {
   if (-not $script:notify -or -not $tray) { return }
   try { $tray.ShowBalloonTip(5000, $title, $text, [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
 }
+# The water break has to reach you inside a game: Windows holds normal notifications while a game runs,
+# so it plays a sound and shows its own card on top of the game (it never steals focus), plus the usual notification.
+function Water-Pop([string]$title, [string]$text) {
+  try {
+    $wav = Join-Path $env:WINDIR 'Media\Windows Notify Calendar.wav'
+    if (Test-Path $wav) { (New-Object System.Media.SoundPlayer $wav).Play() } else { [System.Media.SystemSounds]::Asterisk.Play() }
+  } catch {}
+  try {
+    $scr = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position).Bounds
+    $f = New-Object HbToast
+    $f.BackColor = [System.Drawing.Color]::FromArgb(43, 29, 41); $f.Size = New-Object System.Drawing.Size(380, 92)
+    $f.Location = New-Object System.Drawing.Point(($scr.X + [int](($scr.Width - 380) / 2)), ($scr.Y + 28))
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath; $r = 18
+    $path.AddArc(0, 0, $r, $r, 180, 90); $path.AddArc(380 - $r, 0, $r, $r, 270, 90); $path.AddArc(380 - $r, 92 - $r, $r, $r, 0, 90); $path.AddArc(0, 92 - $r, $r, $r, 90, 90); $path.CloseFigure()
+    $f.Region = New-Object System.Drawing.Region($path)
+    $bar = New-Object System.Windows.Forms.Panel; $bar.BackColor = [System.Drawing.Color]::FromArgb(138, 180, 255); $bar.SetBounds(0, 0, 6, 92); $f.Controls.Add($bar)
+    $t1 = New-Object System.Windows.Forms.Label; $t1.Text = $title; $t1.ForeColor = [System.Drawing.Color]::FromArgb(248, 232, 218)
+    $t1.Font = New-Object System.Drawing.Font('Segoe UI', 13, [System.Drawing.FontStyle]::Bold); $t1.SetBounds(22, 12, 350, 30); $f.Controls.Add($t1)
+    $t2 = New-Object System.Windows.Forms.Label; $t2.Text = $text; $t2.ForeColor = [System.Drawing.Color]::FromArgb(216, 191, 176)
+    $t2.Font = New-Object System.Drawing.Font('Segoe UI', 10); $t2.SetBounds(22, 44, 350, 40); $f.Controls.Add($t2)
+    $close = { try { $f.Close(); $f.Dispose() } catch {} }.GetNewClosure()
+    foreach ($c in @($f, $t1, $t2, $bar)) { $c.add_Click($close) }
+    $tm = New-Object System.Windows.Forms.Timer; $tm.Interval = 15000; $tm.add_Tick({ $tm.Stop(); & $close }.GetNewClosure()); $tm.Start()
+    $f.Show()
+  } catch {}
+}
 function Fmt([double]$secs) { $m = [int][Math]::Floor($secs / 60); if ($m -ge 60) { return ([int][Math]::Floor($m / 60)).ToString() + 'h ' + ($m % 60) + 'm' } return $m.ToString() + 'm' }
 
 # ---- one look every 5 seconds
@@ -420,7 +455,9 @@ function Water-Tick([double]$step, [bool]$playing, [DateTime]$now) {
   if ($script:water -gt 0 -and $script:sinceWater -ge $script:water * 60) {
     $script:sinceWater = 0.0
     $span = $(if ($script:water -eq 60) { 'an hour' } elseif ($script:water -eq 90) { 'an hour and a half' } else { [string]$script:water + ' minutes' })
-    Notify ([char]::ConvertFromUtf32(0x1F4A7) + ' Water break') ('You have been playing for ' + $span + '. Time to drink some water.')
+    $wt = [char]::ConvertFromUtf32(0x1F4A7) + ' Water break'; $wx = 'You have been playing for ' + $span + '. Time to drink some water.'
+    Water-Pop $wt $wx
+    Notify $wt $wx
   }
 }
 function Save-Cfg([string]$name, $value) {
