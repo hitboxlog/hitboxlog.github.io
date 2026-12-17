@@ -523,7 +523,10 @@ body[data-view="library"]::after { background: var(--holo-lines), url("paper-lig
 .cards.sealed .tilebtn { box-shadow: none; padding: 12px 6px 13px; border-radius: 3px;
   -webkit-mask: linear-gradient(#000 0 0) center / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / 8px 5px repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) bottom / 8px 5px repeat-x;
   mask: linear-gradient(#000 0 0) center / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / 8px 5px repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) bottom / 8px 5px repeat-x; }
-.cards.sealed .tilebtn > b { font-size: 13px; } .cards.sealed .tilebtn > small { color: var(--ink); font-weight: 600; }
+.cards.sealed .tilebtn > b { font-size: 13px; }
+/* every pack the same size: names take up to two lines, the rest sits at the bottom */
+.wall.cards { align-items: stretch; } .wall.cards .tile { display: flex; } .wall.cards .tilebtn { height: 100%; }
+.wall.cards .tilebtn > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.3em; line-height: 1.15; } .cards.sealed .tilebtn > small { color: var(--ink); font-weight: 600; }
 .cards.sealed .pxbar i.on, :root[data-theme="dark"] .cards.sealed .pxbar i.on { background: var(--wishlist); }
 .cards.sealed .tilebtn::after { content: ""; position: absolute; left: 6px; right: 6px; top: 6px; height: 1px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 3px, transparent 3px 6px); } /* tear here */
 @media (max-width: 520px) { .wall.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; } .cards.sealed { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; } }
@@ -2325,10 +2328,9 @@ function pxBarHTML(f, tip) {
   for (var i = 0; i < 10; i++) h += "<i" + (i < n ? ' class="on"' : "") + "></i>";
   return '<span class="pxbar"' + (tip ? ' title="' + esc(tip) + '"' : "") + ' aria-hidden="true">' + h + "</span>";
 }
-/* Playing cards: how far into the usual length you are (time to beat), when known */
-function playCardOpts(g) {
-  var t = settings.ttbMine === false ? null : ttbOf(g), u = ttbMain(t), m = gs(g.id).mins / 60;
-  return u ? { card: 1, bar: m / u, barTip: fmtMins(gs(g.id).mins) + " of about " + ttbH(u) } : { card: 1 };
+/* Playing cards */
+function playCardOpts() {
+  return { card: 1 }; /* user removed the progress bar from Playing cards */
 }
 /* Coming out cards: the bar fills as the release gets close (half a year out = 1 block) */
 function soonCardOpts(x) {
