@@ -20,7 +20,7 @@
 </script>
 <style>
 :root {
-  --bg: #f2e2cc; --card: #f9eddc; --card2: #ead2b3; --ink: #4a2c1d; --muted: #8a6450; --line: rgba(74,44,29,.2);
+  --page-ink: #4a2c1d; --bg: #f2e2cc; --card: #f9eddc; --card2: #ead2b3; --ink: #4a2c1d; --muted: #8a6450; --line: rgba(74,44,29,.2);
   --acc: #b8572f; --acc-ink: #fbf1e3; --acc-soft: rgba(184,87,47,.13); --pin: #9c3f1e;
   --fog: #ecdac0; --h1: #e8c9a0; --h2: #d9a072; --h3: #c0764a; --h4: #8a4f35;
   --playing: #8c2238; --started: #2f6db5; --infinite: #7a4fb0; --paused: #d9661f; --backlog: #16857c; --wishlist: #c39a17; --finished: #3d8f3e; --dropped: #6f6a64;
@@ -32,7 +32,7 @@
   --r: 8px; --tabh: 62px;
 }
 :root[data-theme="dark"] {
-  --bg: #2b1d29; --card: #362533; --card2: #432f3e; --ink: #f2dcc8; --muted: #b89a8e; --line: rgba(242,220,200,.13);
+  --page-ink: #f2dcc8; --bg: #2b1d29; --card: #362533; --card2: #432f3e; --ink: #f2dcc8; --muted: #b89a8e; --line: rgba(242,220,200,.13);
   --acc: #f0a27a; --acc-ink: #2b1d29; --acc-soft: rgba(240,162,122,.14); --pin: #f0805e;
   --fog: #261a25; --h1: #4a2c38; --h2: #6e3d44; --h3: #a9614f; --h4: #f0a27a;
   --playing: #e0889c; --started: #7eaaf0; --infinite: #b997ee; --paused: #f89a5a; --backlog: #5ccdc1; --wishlist: #ecd067; --finished: #88d281; --dropped: #aaa39c; --tw: rgba(255,255,255,.07); --tk: rgba(0,0,0,.22); --poster-edge: rgba(0,0,0,.7); --desk: linear-gradient(180deg, #2a1730 0%, #1d1220 55%, #140c16 100%);
@@ -54,6 +54,12 @@ html, body { margin: 0; background: var(--desk); color: var(--ink); font: 400 16
 /* a parchment sheet with paper grain, lying on a wooden desk */
 :root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .18 0 0 0 0 .13 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 body { background: var(--desk); background-attachment: fixed; min-height: 100vh; }
+/* every tab but Games: grainy paper with a sunset gradient over the whole screen (user's pick, like Cinecopia). Games keeps the sheet on the desk with the poster glow.
+   The paper lives on a fixed layer, so scrolling never repaints it */
+body:not([data-view="library"]) { background: transparent; }
+body:not([data-view="library"])::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transform: translateZ(0);
+  background: url("paper-light.png") 0 0 / 384px 384px, radial-gradient(120% 420px at 50% -80px, rgba(255,214,150,.5), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--h2) 60%, var(--bg)) 0%, color-mix(in srgb, var(--h2) 34%, var(--bg)) 18%, color-mix(in srgb, var(--h1) 20%, var(--bg)) 36%, var(--bg) 52%, color-mix(in srgb, var(--h3) 12%, var(--bg)) 70%, color-mix(in srgb, var(--h3) 28%, var(--bg)) 86%, color-mix(in srgb, var(--acc) 30%, var(--bg)) 100%), var(--bg); }
+:root[data-theme="dark"] body:not([data-view="library"])::after { background: url("paper-dark.png") 0 0 / 384px 384px, radial-gradient(120% 420px at 50% -80px, rgba(240,128,94,.22), transparent 70%), linear-gradient(180deg, color-mix(in srgb, #8c2238 34%, var(--bg)) 0%, color-mix(in srgb, #8c2238 20%, var(--bg)) 20%, color-mix(in srgb, #8c2238 8%, var(--bg)) 40%, var(--bg) 56%, color-mix(in srgb, var(--h3) 10%, var(--bg)) 76%, color-mix(in srgb, var(--h3) 22%, var(--bg)) 100%), var(--bg); }
 body { padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 16px); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -76,6 +82,7 @@ h2 { font: 400 17px/1.2 var(--display); margin: 0; letter-spacing: .02em; }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: rgba(58,26,16,.5); color: #fbeee0; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .top .ib:hover { background: rgba(255,255,255,.1); }
 .top { --ink: #fbeee0; }
+body:not([data-view="library"]) .top { --ink: var(--page-ink); background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--ink); }
 .brand { display: flex; align-items: center; gap: 9px; font: 400 21px var(--display); margin-right: auto; }
 .logo { width: 22px; height: 22px; position: relative; }
 .logo::before { content: ""; position: absolute; inset: 0;
@@ -93,6 +100,7 @@ h2 { font: 400 17px/1.2 var(--display); margin: 0; letter-spacing: .02em; }
 .sdot[data-s="pend"] { background: var(--paused); opacity: 1; }
 
 main { max-width: 580px; margin: 6px auto 0; padding: 14px 16px 26px; background: var(--grain), var(--bg); background-size: 160px 160px; border-radius: 6px; min-height: calc(100vh - 150px); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 12px 34px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3); }
+body:not([data-view="library"]) main { background: none; box-shadow: none; }
 @media (max-width: 620px) { main { margin: 4px 6px 0; } }
 .view { display: flex; flex-direction: column; gap: 14px; }
 .banner { max-width: 580px; margin: 4px auto 8px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--acc-soft); border-radius: var(--r); font-size: 14px; }
@@ -1012,7 +1020,7 @@ button.stat b { padding-right: 10px; }
 @media (prefers-reduced-motion: no-preference) { .cd, .pcard, .item { transition: background-color .15s; } }
 </style>
 </head>
-<body>
+<body data-view="library">
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true"></span>Hitbox</div>
   <span id="syncDot" class="sdot" role="img" aria-label="Saved on this device only" title="Saved on this device only"></span>
