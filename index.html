@@ -835,6 +835,77 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .tvids { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; overscroll-behavior-x: contain; } .tvids::-webkit-scrollbar { display: none; }
 .tvids button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 4px 11px; font: 13px var(--f); white-space: nowrap; cursor: pointer; }
 .tvids button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
+/* ---------- Holo packs ---------- */
+html.pkopen { overflow: hidden; }
+.pkov { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgba(90,49,80,.96), rgba(20,12,22,.98) 70%); color: #f8e8da; animation: pkFade .3s ease both; touch-action: none; }
+.pkov.bye { animation: pkFade .25s ease reverse both; }
+@keyframes pkFade { from { opacity: 0; } to { opacity: 1; } }
+.pk-x { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; color: #f8e8da; background: rgba(255,255,255,.1); }
+.pk-rays { position: absolute; left: 50%; top: 44%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255,230,160,.13) 0 7deg, transparent 7deg 20deg); transition: opacity .6s .35s; animation: pkSpin 18s linear infinite; }
+.pkov.open .pk-rays { opacity: 1; }
+.pkov.r-mega .pk-rays { background: repeating-conic-gradient(rgba(255,214,110,.2) 0 7deg, transparent 7deg 20deg); }
+.pkov.r-common .pk-rays { background: repeating-conic-gradient(rgba(255,255,255,.06) 0 7deg, transparent 7deg 20deg); }
+@keyframes pkSpin { to { transform: rotate(360deg); } }
+.pk-stage { position: relative; width: min(236px, 60vw); aspect-ratio: 5 / 9; perspective: 900px; }
+.pk { position: absolute; inset: 0; cursor: pointer; filter: drop-shadow(0 18px 30px rgba(0,0,0,.5)); animation: pkIn .55s cubic-bezier(.2,.9,.3,1.25) both, pkWiggle 1.6s 1s ease-in-out infinite; outline: none; }
+.pk:focus-visible { filter: drop-shadow(0 0 0 2px var(--acc)) drop-shadow(0 18px 30px rgba(0,0,0,.5)); }
+@keyframes pkIn { from { transform: translateY(50px) scale(.7); opacity: 0; } }
+@keyframes pkWiggle { 0%, 70%, 100% { rotate: 0deg; } 78% { rotate: -3deg; } 86% { rotate: 3deg; } 93% { rotate: -1.5deg; } }
+.pk-top, .pk-body { position: absolute; left: 0; right: 0; background: var(--holo-card), linear-gradient(115deg, #cdd3d8 0%, #f3f5f7 20%, #c9dfe9 36%, #ece0f2 52%, #f6f1df 68%, #d2dbe2 84%, #cdd3d8 100%); background-size: auto, 260% 260%; animation: foil 6s ease-in-out infinite alternate; }
+.pkov.m-release .pk-top, .pkov.m-release .pk-body { background: var(--holo-card), linear-gradient(115deg, #e9c46a 0%, #fff0b8 22%, #f2d27a 40%, #fff7d6 58%, #d9a441 80%, #e9c46a 100%); background-size: auto, 260% 260%; }
+.pk-top { top: 0; height: 14%; border-radius: 4px 4px 0 0;
+  -webkit-mask: linear-gradient(#000 0 0) bottom / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / 10px 6px repeat-x;
+  mask: linear-gradient(#000 0 0) bottom / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) top / 10px 6px repeat-x; transform-origin: 0 100%; }
+.pk-top::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 5px, transparent 5px 9px); }
+.pk-body { top: 14%; bottom: 0; border-radius: 0 0 4px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; color: #2b1d29;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 6px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 6px repeat-x; }
+.pk-logo { font: 400 22px var(--display); letter-spacing: .04em; color: #b8572f; text-shadow: 1px 1px 0 #4a2c1d; }
+.pk-kind { font: 600 12px var(--f); letter-spacing: .2em; text-transform: uppercase; }
+.pk-body b { font: 600 18px/1.15 var(--f); }
+.pkov.open .pk { animation: none; pointer-events: none; }
+.pkov.open .pk-top { animation: pkRip .55s cubic-bezier(.3,.6,.4,1) forwards; }
+.pkov.open .pk-body { animation: pkDrop .7s .35s cubic-bezier(.5,0,.8,.4) forwards; }
+@keyframes pkRip { 0% { transform: none; } 30% { transform: translateX(6px) rotate(-4deg); } 100% { transform: translate(90px, -160px) rotate(38deg); opacity: 0; } }
+@keyframes pkDrop { to { transform: translateY(70vh); opacity: 0; } }
+.pk-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; opacity: 0; pointer-events: none; }
+.pkov.open .pk-card { opacity: 1; pointer-events: auto; animation: pkCard 1.2s .3s cubic-bezier(.2,.85,.3,1.15) both; }
+@keyframes pkCard { 0% { transform: translateY(40%) rotateY(540deg) scale(.55); opacity: 0; } 25% { opacity: 1; } 75% { transform: translateY(-3%) rotateY(0deg) scale(1.04); } 100% { transform: none; } }
+.pk-tag { font: 600 13px var(--f); letter-spacing: .16em; text-transform: uppercase; padding: 4px 14px; border-radius: 99px; background: rgba(255,255,255,.12); opacity: 0; transform: scale(.6); transition: opacity .3s, transform .4s cubic-bezier(.2,.9,.3,1.6); }
+.pkov.done .pk-tag { opacity: 1; transform: none; }
+.pkov.r-mega .pk-tag { background: linear-gradient(115deg, #b8862f, #ffe7a3, #d9a441); color: #3a2400; box-shadow: 0 0 22px rgba(255,214,110,.5); }
+.pkov.r-holo .pk-tag { background: linear-gradient(115deg, #ff9ad5, #ffe08a, #8af0d0, #8ab4ff, #e59aff); color: #2b1d29; }
+.pkov.r-rare .pk-tag { background: linear-gradient(115deg, #cdd3d8, #f3f5f7, #c9dfe9); color: #2b1d29; }
+.pk-hint { margin: 0; font-size: 14px; color: #d8bfb0; transition: opacity .3s; } .pkov.open .pk-hint { opacity: 0; }
+.pk-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; pointer-events: none; min-height: 40px; }
+.pkov.done .pk-acts { opacity: 1; transform: none; pointer-events: auto; }
+.pk-acts .btn:not(.pri) { background: rgba(255,255,255,.1); color: #f8e8da; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+/* the card itself */
+.hc { --rx: 0deg; --ry: 0deg; --sx: 30%; position: relative; width: 100%; padding: 9px 9px 12px; border-radius: 14px; display: flex; flex-direction: column; gap: 5px; color: #2b1d29; overflow: hidden;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .15s; box-shadow: 0 20px 40px rgba(0,0,0,.5);
+  background: var(--holo-card), linear-gradient(115deg, #e6c69c 0%, #fbeee0 18%, #bfe3dc 32%, #f4d3ee 46%, #fde6b8 60%, #e9c9f1 74%, #e6c69c 100%); background-size: auto, 260% 260%; animation: foil 7s ease-in-out infinite alternate; }
+.hc.r-common { background: #ead2b3; animation: none; }
+.hc.r-rare { background: linear-gradient(115deg, #cdd3d8 0%, #f3f5f7 20%, #c9dfe9 36%, #ece0f2 52%, #f6f1df 68%, #d2dbe2 84%, #cdd3d8 100%) 0 0 / 260% 260%; animation: foil 7s ease-in-out infinite alternate; }
+.hc.r-mega { background: var(--holo-card), linear-gradient(115deg, #b8862f 0%, #ffe7a3 22%, #d9a441 40%, #fff3c9 58%, #c9953a 80%, #b8862f 100%); background-size: auto, 260% 260%; box-shadow: 0 0 40px rgba(255,214,110,.45), 0 20px 40px rgba(0,0,0,.5); }
+.pkov.r-rare .hc.r-rare { animation-name: foil1; } @keyframes foil1 { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
+.hc-art { position: relative; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: #3a2532; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.hc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hc-ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 40px var(--display); color: #f4ead3; }
+.hc-art .scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px), radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.35)); mix-blend-mode: multiply; }
+.hc > b { font: 600 17px/1.15 var(--f); margin-top: 3px; }
+.hc > small { font: 500 11.5px var(--f); letter-spacing: .07em; text-transform: uppercase; opacity: .8; }
+.hc-sheen { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; mix-blend-mode: soft-light;
+  background: linear-gradient(115deg, transparent calc(var(--sx) - 25%), rgba(255,255,255,.75) var(--sx), transparent calc(var(--sx) + 25%)); }
+.hc-sp { position: absolute; width: 14px; height: 14px; background: #fff7d6; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: pkTw 1.8s ease-in-out infinite; filter: drop-shadow(0 0 4px #ffd879); }
+.hc-sp.s1 { top: 6%; left: 8%; } .hc-sp.s2 { top: 30%; right: 6%; animation-delay: .5s; width: 10px; height: 10px; } .hc-sp.s3 { bottom: 22%; left: 5%; animation-delay: 1s; } .hc-sp.s4 { bottom: 6%; right: 12%; animation-delay: 1.4s; width: 9px; height: 9px; }
+@keyframes pkTw { 0%, 100% { transform: scale(.3); opacity: .2; } 50% { transform: scale(1); opacity: 1; } }
+/* a released game's pack on Home glows and shakes until you open it */
+.cards.sealed .tile.ready .tilebtn { animation: foil 4s ease-in-out infinite alternate, pkShake 2.4s ease-in-out infinite; }
+.cards.sealed .tile.ready { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--wishlist) 75%, transparent)) drop-shadow(0 5px 9px rgba(74,44,29,.22)); }
+@keyframes pkShake { 0%, 80%, 100% { rotate: 0deg; } 84% { rotate: -2.5deg; } 88% { rotate: 2.5deg; } 92% { rotate: -1.5deg; } 96% { rotate: 1deg; } }
+@media (prefers-reduced-motion: reduce) { .pk, .pk-rays, .hc, .hc-sp, .cards.sealed .tile.ready .tilebtn { animation: none !important; } .pkov.open .pk { display: none; } .pkov.open .pk-card { animation: none; } }
 .tsep { flex: none; width: 1px; margin: 4px 2px; background: var(--line); }
 /* filters wrap onto more lines instead of scrolling sideways (user's request) */
 .dpills, .nchips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
@@ -2236,11 +2307,11 @@ function playCardOpts(g) {
 /* Coming out cards: the bar fills as the release gets close (half a year out = 1 block) */
 function soonCardOpts(x) {
   var d = /^\d{4}$/.test(x.show) ? 400 : Math.round((parseYmd(x.r) - parseYmd(todayKey())) / 864e5);
-  return { card: 1, sub: soonWhen(x.show), bar: d <= 0 ? 1 : Math.max(.1, 1 - d / 200), barTip: soonWhen(x.show) };
+  return { card: 1, sub: d <= 0 ? (d === 0 ? "Out today · open" : "Out now · open") : soonWhen(x.show), bar: d <= 0 ? 1 : Math.max(.1, 1 - d / 200), barTip: soonWhen(x.show), ready: d <= 0 };
 }
 function tileHTML(g, o) {
   o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
-  return '<div class="tile s-' + esc(g.status) + '" data-id="' + esc(g.id) + '"><button class="tilebtn" data-game="' + esc(g.id) + '">' + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
+  return '<div class="tile s-' + esc(g.status) + (o.ready ? " ready" : "") + '" data-id="' + esc(g.id) + '"><button class="tilebtn" ' + (o.ready ? 'data-pack="' : 'data-game="') + esc(g.id) + '"' + (o.ready ? ' aria-label="' + esc(g.name) + ' is out. Open the pack"' : "") + ">" + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
     (g.cover ? '<span class="art">' + imgHTML(g) : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
     (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + (platsOf(g).length ? '<span class="plat">' + esc(platsOf(g).join(" · ")) + "</span>" : "") + (o.card ? '<i class="scan" aria-hidden="true"></i>' : "") + "</span><b>" + esc(g.name) + "</b>" + (o.bar != null ? pxBarHTML(o.bar, o.barTip) : "") + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
     /* no menu button on the poster: long-press (phone) or right-click (PC) opens the menu */
@@ -2767,6 +2838,7 @@ document.addEventListener("click", function (e) {
   var go = e.target.closest("[data-go]"); if (go) { setView(go.dataset.go); return; }
   var mo = e.target.closest("[data-more]"); if (mo) { wallOpen[mo.dataset.more] = 1; renderLibrary(); return; }
   var pl = e.target.closest("#libList [data-play]"); if (pl) { setStatus(pl.dataset.play, "playing"); return; }
+  var pk = e.target.closest("[data-pack]"); if (pk) { e.preventDefault(); packOpen(pk.dataset.pack, "release"); return; }
   var g = e.target.closest("[data-game]"); if (g && !e.target.closest("[data-play]")) { e.preventDefault(); openGame(g.dataset.game); return; }
   if (e.target.closest(".rbjump, [data-rib]")) return;
   var s = e.target.closest("[data-sess]"); if (s) { openLog(null, s.dataset.sess); }
@@ -2831,7 +2903,55 @@ function setStatus(id, st) {
   /* a game you've already played started on its first session, not today */
   if (st === "playing" && !c.startedAt) c.startedAt = gs(id).first || todayKey();
   put("games", c); toast(g.name + " → " + ST_NAME[st]);
+  if (st === "finished") packAfterEnd = id;
   if (st === "dropped" || st === "finished") askEnd(id, st);
+}
+var packAfterEnd = "";
+$("dlgDrop").addEventListener("close", function () { var id = packAfterEnd; packAfterEnd = ""; if (id && gameById(id) && gameById(id).status === "finished") setTimeout(function () { packOpen(id, "finish"); }, 150); });
+
+/* ---------- Holo packs: finishing a game rips open a pack with its card; a released Coming out game is a sealed pack you tear open ---------- */
+/* rarity comes from the time you played (no ratings) */
+function packRarity(mins) { var h = mins / 60; return h >= 50 ? ["mega", "Mega rare"] : h >= 20 ? ["holo", "Holo"] : h >= 5 ? ["rare", "Rare"] : ["common", "Common"]; }
+function holoCardHTML(g, r, meta) {
+  var art = g.cover ? '<img src="' + esc(g.cover) + '" alt="">' : '<span class="hc-ini" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name)) + "</span>";
+  var spark = r[0] === "mega" ? '<i class="hc-sp s1"></i><i class="hc-sp s2"></i><i class="hc-sp s3"></i><i class="hc-sp s4"></i>' : "";
+  return '<div class="hc r-' + r[0] + '"><div class="hc-art">' + art + '<i class="scan"></i></div><b>' + esc(g.name) + "</b><small>" + esc(meta) + '</small><i class="hc-sheen"></i>' + spark + "</div>";
+}
+function packOpen(id, mode) {
+  var g = gameById(id); if (!g || $("pkOv")) return;
+  var mins = gs(id).mins, fin = mode === "finish";
+  var r = fin ? packRarity(mins) : ["holo", "New release"];
+  var fd = g.finishedAt ? parseYmd(g.finishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  var meta = fin ? (mins ? fmtMins(mins) : "") + (mins && fd ? " · " : "") + (fd ? "finished " + fd : mins ? "" : "Finished") : (g.released ? "Out " + parseYmd(g.released).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Out now") + (platsOf(g).length ? " · " + platsOf(g).join(" · ") : "");
+  var ov = document.createElement("div"); ov.id = "pkOv"; ov.className = "pkov " + (fin ? "m-finish" : "m-release") + " r-" + r[0];
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", (fin ? "You finished " : "Out now: ") + g.name);
+  ov.innerHTML = '<button class="ib pk-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+    '<div class="pk-rays" aria-hidden="true"></div><div class="pk-stage">' +
+    '<div class="pk" tabindex="0" role="button" aria-label="Open the pack"><div class="pk-top"></div><div class="pk-body"><span class="pk-logo">HITBOX</span><span class="pk-kind">' + (fin ? "Finished" : "Out today") + "</span><b>" + esc(g.name) + "</b></div></div>" +
+    '<div class="pk-card">' + holoCardHTML(g, r, meta) + '<span class="pk-tag">' + (r[0] === "mega" ? "★ " : "") + esc(r[1]) + "</span></div></div>" +
+    '<p class="pk-hint">' + (matchMedia("(hover: none)").matches ? "Swipe across the top to open" : "Click the pack to open") + "</p>" +
+    '<div class="pk-acts">' + (fin ? '<button class="btn pri" data-pk="close">Nice</button>' : '<button class="btn pri" data-pk="backlog">Up next</button><button class="btn" data-pk="playing">Start playing</button><button class="btn" data-pk="close">Not now</button>') + "</div>";
+  document.body.appendChild(ov); document.documentElement.classList.add("pkopen");
+  var pack = ov.querySelector(".pk"), card = ov.querySelector(".hc"), opened = false, x0 = null;
+  function rip() { if (opened) return; opened = true; ov.classList.add("open"); setTimeout(function () { ov.classList.add("done"); var b = ov.querySelector(".pk-acts .btn"); if (b) b.focus(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1500); }
+  function close() { ov.classList.add("bye"); document.documentElement.classList.remove("pkopen"); setTimeout(function () { ov.remove(); }, 250); }
+  pack.addEventListener("pointerdown", function (e) { x0 = e.clientX; });
+  pack.addEventListener("pointermove", function (e) { if (x0 != null && Math.abs(e.clientX - x0) > pack.offsetWidth * .4) { x0 = null; rip(); } });
+  pack.addEventListener("pointerup", function () { if (x0 != null) { x0 = null; rip(); } }); /* a plain tap opens it too */
+  pack.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rip(); } });
+  /* the card follows your finger or mouse, and the shine moves across it */
+  ov.addEventListener("pointermove", function (e) {
+    if (!opened) return; var b = card.getBoundingClientRect(); if (!b.width) return;
+    var px = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), py = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height));
+    card.style.setProperty("--rx", ((.5 - py) * 16).toFixed(1) + "deg"); card.style.setProperty("--ry", ((px - .5) * 18).toFixed(1) + "deg"); card.style.setProperty("--sx", (px * 100).toFixed(0) + "%");
+  });
+  ov.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pk], .pk-x"); if (!b) { if (opened && ov.classList.contains("done") && !e.target.closest(".pk-card")) close(); return; }
+    var a = b.dataset.pk; if (a === "backlog" || a === "playing") setStatus(id, a); close();
+  });
+  ov.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  setTimeout(function () { pack.focus(); }, 50);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) rip();
 }
 /* finishing or dropping a game asks when (finish defaults to today; a drop can stay undated) and offers a note */
 var drKind = "dropped", drWhen = "none";
