@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall, [string]$Url = '', [string]$Key = '')
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.18.1'
+$TrackerVersion = '2026.12.18.2'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -667,6 +667,8 @@ $miAdd = New-Object System.Windows.Forms.ToolStripMenuItem('Track a game it miss
 [void]$miSet.DropDownItems.Add($miAdd)
 [void]$miAdd.DropDownItems.Add('(open the game first)')
 $miLog = $miSet.DropDownItems.Add('Open tracker folder')
+[void]$miSet.DropDownItems.Add('-')
+$miVer = $miSet.DropDownItems.Add('Version ' + $TrackerVersion); $miVer.Enabled = $false
 [void]$menu.Items.Add('-')
 $miQuit = $menu.Items.Add('Quit Hitbox tracker')
 $tray.ContextMenuStrip = $menu
@@ -745,6 +747,7 @@ function Show-Panel {
   if ($script:queue.Count) { [void](Add-PanelLine $flow ([string]$script:queue.Count + ' session(s) waiting to be sent') 9 $false $mut) }
   if ($script:water -gt 0) { $left = [Math]::Max(60, $script:water * 60 - $script:sinceWater); [void](Add-PanelLine $flow ([char]::ConvertFromUtf32(0x1F4A7) + ' Water break in ' + (Fmt $left) + ' of play') 9 $false $mut) }
   if ($script:paused) { [void](Add-PanelLine $flow 'Tracking is paused' 9 $true $acc) }
+  [void](Add-PanelLine $flow ('Tracker version ' + $TrackerVersion) 8.5 $false $mut)
   $link = Add-PanelLine $flow 'Open Hitbox' 9.5 $true $acc
   $link.Cursor = [System.Windows.Forms.Cursors]::Hand
   $link.add_Click({ Start-Process 'https://hitboxlog.github.io' })
