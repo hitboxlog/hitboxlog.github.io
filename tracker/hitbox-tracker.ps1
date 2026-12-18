@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall, [string]$Url = '', [string]$Key = '')
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.18.4'
+$TrackerVersion = '2026.12.18.5'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -249,11 +249,25 @@ public static class HbWin {
 
 /* A small always-on-top card that never takes focus from the game (used for the water break). */
 public class HbToast : Form {
-  public HbToast() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; }
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+  [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+  /* never set the TopMost property: its setter activates the window, which pulled the game out of focus.
+     The window is created topmost and no-activate instead, and clicks on it don't take focus either. */
+  public HbToast() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; }
   protected override bool ShowWithoutActivation { get { return true; } }
   protected override CreateParams CreateParams {
     get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x00000008 | 0x00000080; return p; }
   }
+  protected override void WndProc(ref Message m) {
+    if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; } /* WM_MOUSEACTIVATE -> MA_NOACTIVATE */
+    base.WndProc(ref m);
+  }
+  public void ShowQuiet() {
+    Show();
+    SetWindowPos(Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); /* HWND_TOPMOST, no move, no size, no activate */
+  }
+  /* 3 = a game in exclusive fullscreen: nothing can be drawn over it without throwing you out */
+  public static bool ExclusiveGame() { int s; try { if (SHQueryUserNotificationState(out s) == 0) return s == 3; } catch { } return false; }
 }
 '@
 
@@ -418,11 +432,29 @@ function Notify([string]$title, [string]$text) {
   try { $tray.ShowBalloonTip(5000, $title, $text, [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
 }
 # The water break has to reach you inside a game: Windows holds notifications while a game runs, so it plays a sound
-# (nothing pops up over the game: an on-top card pulled some games out of fullscreen), plus the usual notification for later.
+# and, over windowed or borderless games, shows a small card that never takes focus (skipped for exclusive fullscreen).
 function Water-Pop([string]$title, [string]$text) {
   try {
     $wav = Join-Path $env:WINDIR 'Media\Windows Notify Calendar.wav'
     if (Test-Path $wav) { (New-Object System.Media.SoundPlayer $wav).Play() } else { [System.Media.SystemSounds]::Asterisk.Play() }
+  } catch {}
+  if (-not $script:waterCard -or [HbToast]::ExclusiveGame()) { return }
+  try {
+    $scr = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position).Bounds
+    $f = New-Object HbToast
+    $f.BackColor = [System.Drawing.Color]::FromArgb(43, 29, 41); $f.Size = New-Object System.Drawing.Size(380, 92)
+    $f.Location = New-Object System.Drawing.Point(($scr.X + [int](($scr.Width - 380) / 2)), ($scr.Y + 28))
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath; $r = 18
+    $path.AddArc(0, 0, $r, $r, 180, 90); $path.AddArc(380 - $r, 0, $r, $r, 270, 90); $path.AddArc(380 - $r, 92 - $r, $r, $r, 0, 90); $path.AddArc(0, 92 - $r, $r, $r, 90, 90); $path.CloseFigure()
+    $f.Region = New-Object System.Drawing.Region($path)
+    $bar = New-Object System.Windows.Forms.Panel; $bar.BackColor = [System.Drawing.Color]::FromArgb(138, 180, 255); $bar.SetBounds(0, 0, 6, 92); $f.Controls.Add($bar)
+    $t1 = New-Object System.Windows.Forms.Label; $t1.Text = $title; $t1.ForeColor = [System.Drawing.Color]::FromArgb(248, 232, 218)
+    $t1.Font = New-Object System.Drawing.Font('Segoe UI', 13, [System.Drawing.FontStyle]::Bold); $t1.SetBounds(22, 12, 350, 30); $f.Controls.Add($t1)
+    $t2 = New-Object System.Windows.Forms.Label; $t2.Text = $text; $t2.ForeColor = [System.Drawing.Color]::FromArgb(216, 191, 176)
+    $t2.Font = New-Object System.Drawing.Font('Segoe UI', 10); $t2.SetBounds(22, 44, 350, 40); $f.Controls.Add($t2)
+    $tm = New-Object System.Windows.Forms.Timer; $tm.Interval = 12000
+    $tm.add_Tick({ $tm.Stop(); try { $f.Close(); $f.Dispose() } catch {} }.GetNewClosure()); $tm.Start()
+    $f.ShowQuiet()
   } catch {}
 }
 function Fmt([double]$secs) { $m = [int][Math]::Floor($secs / 60); if ($m -ge 60) { return ([int][Math]::Floor($m / 60)).ToString() + 'h ' + ($m % 60) + 'm' } return $m.ToString() + 'm' }
@@ -431,6 +463,7 @@ function Fmt([double]$secs) { $m = [int][Math]::Floor($secs / 60); if ($m -ge 60
 # ---- water reminder: every N minutes of actual play (resets after a 15-minute break)
 $script:water = $(if ($cfg.PSObject.Properties.Name -contains 'waterMinutes') { [int]$cfg.waterMinutes } else { 60 })
 $script:sinceWater = 0.0; $script:lastPlayAt = [DateTime]::MinValue; $script:playedThisTick = $false
+$script:waterCard = $(if ($cfg.PSObject.Properties.Name -contains 'waterCard') { [bool]$cfg.waterCard } else { $true })
 function Water-Tick([double]$step, [bool]$playing, [DateTime]$now) {
   if ($playing) { $script:sinceWater += $step; $script:lastPlayAt = $now }
   elseif (($now - $script:lastPlayAt).TotalSeconds -ge $script:breakLimit) { $script:sinceWater = 0.0 }
@@ -660,6 +693,11 @@ $miWaterOwn.add_Click({
   if ([int]::TryParse($a.Trim(), [ref]$n) -and ($n -eq 0 -or ($n -ge 5 -and $n -le 600))) { Water-Set $n }
 })
 [void]$miWater.DropDownItems.Add($miWaterOwn)
+[void]$miWater.DropDownItems.Add('-')
+$miWaterCard = New-Object System.Windows.Forms.ToolStripMenuItem('Show a card over the game')
+$miWaterCard.Checked = $script:waterCard
+$miWaterCard.add_Click({ $script:waterCard = -not $script:waterCard; $miWaterCard.Checked = $script:waterCard; Save-Cfg 'waterCard' $script:waterCard })
+[void]$miWater.DropDownItems.Add($miWaterCard)
 Water-Set $script:water
 [void]$miSet.DropDownItems.Add('-')
 $miAdd = New-Object System.Windows.Forms.ToolStripMenuItem('Track a game it missed')
