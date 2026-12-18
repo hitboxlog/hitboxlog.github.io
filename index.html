@@ -109,7 +109,7 @@ body:not([data-view="library"])::after { background: var(--holo-lines), url("pap
 :root[data-theme="dark"] body:not([data-view="library"])::after { background: var(--holo-lines), url("paper-dark.png") 0 0 / 384px 384px, radial-gradient(120% 420px at 50% -80px, rgba(240,128,94,.22), transparent 70%), linear-gradient(180deg, color-mix(in srgb, #8c2238 52%, var(--bg)) 0%, color-mix(in srgb, #8c2238 44%, var(--bg)) 9%, color-mix(in srgb, #8c2238 35%, var(--bg)) 18%, color-mix(in srgb, #8c2238 26%, var(--bg)) 27%, color-mix(in srgb, #8c2238 18%, var(--bg)) 36%, color-mix(in srgb, #8c2238 10%, var(--bg)) 45%, color-mix(in srgb, #8c2238 4%, var(--bg)) 53%, color-mix(in srgb, var(--h3) 5%, var(--bg)) 60%, color-mix(in srgb, var(--h3) 11%, var(--bg)) 68%, color-mix(in srgb, var(--h3) 18%, var(--bg)) 76%, color-mix(in srgb, var(--h3) 25%, var(--bg)) 84%, color-mix(in srgb, var(--h3) 32%, var(--bg)) 92%, color-mix(in srgb, var(--h3) 38%, var(--bg)) 100%), var(--bg); }
 /* every tab: the page has a thick holographic edge (user's pick), so Games and the rest look the same */
 main { border-radius: 16px; }
-body:not([data-view="library"]) main::before { display: none; }
+main::before { display: none !important; } /* user removed the holo edge from Games too */
 main::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; padding: 4px;
   background: linear-gradient(160deg, #ff9ad5 0%, #ffe08a 18%, #8af0d0 36%, #8ab4ff 54%, #e59aff 72%, #ffb38a 88%, #ff9ad5 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
