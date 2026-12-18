@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall, [string]$Url = '', [string]$Key = '')
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.18.2'
+$TrackerVersion = '2026.12.18.3'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -454,7 +454,7 @@ function Water-Tick([double]$step, [bool]$playing, [DateTime]$now) {
   elseif (($now - $script:lastPlayAt).TotalSeconds -ge $script:breakLimit) { $script:sinceWater = 0.0 }
   if ($script:water -gt 0 -and $script:sinceWater -ge $script:water * 60) {
     $script:sinceWater = 0.0
-    $span = $(if ($script:water -eq 60) { 'an hour' } elseif ($script:water -eq 90) { 'an hour and a half' } else { [string]$script:water + ' minutes' })
+    $span = $(if ($script:water -eq 60) { 'an hour' } elseif ($script:water -eq 90) { 'an hour and a half' } elseif ($script:water -lt 60) { [string]$script:water + ' minutes' } else { Fmt ($script:water * 60) })
     $wt = [char]::ConvertFromUtf32(0x1F4A7) + ' Water break'; $wx = 'You have been playing for ' + $span + '. Time to drink some water.'
     Water-Pop $wt $wx
     Notify $wt $wx
@@ -655,13 +655,30 @@ $miNotify.CheckOnClick = $true; $miNotify.Checked = $script:notify
 [void]$miSet.DropDownItems.Add($miNotify)
 $miWater = New-Object System.Windows.Forms.ToolStripMenuItem('Water reminder')
 [void]$miSet.DropDownItems.Add($miWater)
-foreach ($w in @(0, 30, 45, 60, 90)) {
-  $wl = $(if ($w -eq 0) { 'Off' } elseif ($w -eq 60) { 'Every hour' } elseif ($w -eq 90) { 'Every 1h 30m' } else { 'Every ' + [string]$w + ' minutes' })
-  $wi = New-Object System.Windows.Forms.ToolStripMenuItem($wl)
-  $wi.Tag = $w; $wi.Checked = ($w -eq $script:water)
-  $wi.add_Click({ param($sender) $script:water = [int]$sender.Tag; Save-Cfg 'waterMinutes' $script:water; foreach ($x in $miWater.DropDownItems) { $x.Checked = ([int]$x.Tag -eq $script:water) }; $script:sinceWater = 0.0 })
+function Water-Label([int]$w) { if ($w -le 0) { return 'Off' } if ($w % 60 -eq 0) { $h = $w / 60; return $(if ($h -eq 1) { 'Every hour' } else { 'Every ' + $h + ' hours' }) } if ($w -gt 60) { return 'Every ' + [Math]::Floor($w / 60) + 'h ' + ($w % 60) + 'm' } return 'Every ' + $w + ' minutes' }
+function Water-Set([int]$w) {
+  $script:water = $w; Save-Cfg 'waterMinutes' $w; $script:sinceWater = 0.0
+  $hit = $false
+  foreach ($x in $miWater.DropDownItems) { if ($x.Tag -is [int]) { $x.Checked = ($x.Tag -eq $w); if ($x.Checked) { $hit = $true } } }
+  $miWaterOwn.Checked = -not $hit
+  $miWaterOwn.Text = $(if ($hit) { 'Choose your own...' } else { (Water-Label $w) + ' (your own)' })
+}
+foreach ($w in @(0, 15, 20, 30, 45, 60, 90, 120)) {
+  $wi = New-Object System.Windows.Forms.ToolStripMenuItem((Water-Label $w))
+  $wi.Tag = [int]$w
+  $wi.add_Click({ param($sender) Water-Set ([int]$sender.Tag) })
   [void]$miWater.DropDownItems.Add($wi)
 }
+[void]$miWater.DropDownItems.Add('-')
+$miWaterOwn = New-Object System.Windows.Forms.ToolStripMenuItem('Choose your own...')
+$miWaterOwn.add_Click({
+  Add-Type -AssemblyName Microsoft.VisualBasic
+  $a = [Microsoft.VisualBasic.Interaction]::InputBox('Remind me to drink water every how many minutes of play? (5 to 600, 0 turns it off)', 'Water reminder', [string]$script:water)
+  $n = 0
+  if ([int]::TryParse($a.Trim(), [ref]$n) -and ($n -eq 0 -or ($n -ge 5 -and $n -le 600))) { Water-Set $n }
+})
+[void]$miWater.DropDownItems.Add($miWaterOwn)
+Water-Set $script:water
 [void]$miSet.DropDownItems.Add('-')
 $miAdd = New-Object System.Windows.Forms.ToolStripMenuItem('Track a game it missed')
 [void]$miSet.DropDownItems.Add($miAdd)
