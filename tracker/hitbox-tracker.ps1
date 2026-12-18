@@ -29,7 +29,7 @@
 #>
 param([switch]$Setup, [switch]$Uninstall, [string]$Url = '', [string]$Key = '')
 # Bump this whenever the tracker changes: installed trackers update themselves when hitboxlog.github.io has a newer one
-$TrackerVersion = '2026.12.18.3'
+$TrackerVersion = '2026.12.18.4'
 $UpdateUrl = 'https://hitboxlog.github.io/tracker/hitbox-tracker.ps1'
 $VersionUrl = 'https://hitboxlog.github.io/tracker/version.txt'
 
@@ -417,30 +417,12 @@ function Notify([string]$title, [string]$text) {
   if (-not $script:notify -or -not $tray) { return }
   try { $tray.ShowBalloonTip(5000, $title, $text, [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
 }
-# The water break has to reach you inside a game: Windows holds normal notifications while a game runs,
-# so it plays a sound and shows its own card on top of the game (it never steals focus), plus the usual notification.
+# The water break has to reach you inside a game: Windows holds notifications while a game runs, so it plays a sound
+# (nothing pops up over the game: an on-top card pulled some games out of fullscreen), plus the usual notification for later.
 function Water-Pop([string]$title, [string]$text) {
   try {
     $wav = Join-Path $env:WINDIR 'Media\Windows Notify Calendar.wav'
     if (Test-Path $wav) { (New-Object System.Media.SoundPlayer $wav).Play() } else { [System.Media.SystemSounds]::Asterisk.Play() }
-  } catch {}
-  try {
-    $scr = [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position).Bounds
-    $f = New-Object HbToast
-    $f.BackColor = [System.Drawing.Color]::FromArgb(43, 29, 41); $f.Size = New-Object System.Drawing.Size(380, 92)
-    $f.Location = New-Object System.Drawing.Point(($scr.X + [int](($scr.Width - 380) / 2)), ($scr.Y + 28))
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath; $r = 18
-    $path.AddArc(0, 0, $r, $r, 180, 90); $path.AddArc(380 - $r, 0, $r, $r, 270, 90); $path.AddArc(380 - $r, 92 - $r, $r, $r, 0, 90); $path.AddArc(0, 92 - $r, $r, $r, 90, 90); $path.CloseFigure()
-    $f.Region = New-Object System.Drawing.Region($path)
-    $bar = New-Object System.Windows.Forms.Panel; $bar.BackColor = [System.Drawing.Color]::FromArgb(138, 180, 255); $bar.SetBounds(0, 0, 6, 92); $f.Controls.Add($bar)
-    $t1 = New-Object System.Windows.Forms.Label; $t1.Text = $title; $t1.ForeColor = [System.Drawing.Color]::FromArgb(248, 232, 218)
-    $t1.Font = New-Object System.Drawing.Font('Segoe UI', 13, [System.Drawing.FontStyle]::Bold); $t1.SetBounds(22, 12, 350, 30); $f.Controls.Add($t1)
-    $t2 = New-Object System.Windows.Forms.Label; $t2.Text = $text; $t2.ForeColor = [System.Drawing.Color]::FromArgb(216, 191, 176)
-    $t2.Font = New-Object System.Drawing.Font('Segoe UI', 10); $t2.SetBounds(22, 44, 350, 40); $f.Controls.Add($t2)
-    $close = { try { $f.Close(); $f.Dispose() } catch {} }.GetNewClosure()
-    foreach ($c in @($f, $t1, $t2, $bar)) { $c.add_Click($close) }
-    $tm = New-Object System.Windows.Forms.Timer; $tm.Interval = 15000; $tm.add_Tick({ $tm.Stop(); & $close }.GetNewClosure()); $tm.Start()
-    $f.Show()
   } catch {}
 }
 function Fmt([double]$secs) { $m = [int][Math]::Floor($secs / 60); if ($m -ge 60) { return ([int][Math]::Floor($m / 60)).ToString() + 'h ' + ($m % 60) + 'm' } return $m.ToString() + 'm' }
