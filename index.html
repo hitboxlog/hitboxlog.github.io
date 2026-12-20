@@ -2243,8 +2243,10 @@ function ttbBarHTML(t, mine, done) {
 function ttbQueueHTML(bl) {
   var known = bl.filter(ttbOf); if (!known.length) return "";
   var left = 0; known.forEach(function (g) { left += Math.max(0, ttbMain(ttbOf(g)) - gs(g.id).mins / 60); });
-  var since = ymd(new Date(Date.now() - 56 * 864e5)), m = 0; sessions.forEach(function (x) { if (x.date >= since) m += x.mins || 0; });
-  var perWk = m / 60 / 8, pace = "";
+  /* your pace: play over the last 8 weeks, counting only weeks with something logged (a week you didn't log isn't a week you didn't play) */
+  var since = ymd(new Date(Date.now() - 56 * 864e5)), m = 0, wk = {}, today0 = parseYmd(todayKey());
+  sessions.forEach(function (x) { if (x.date >= since && x.mins) { m += x.mins; wk[Math.floor((today0 - parseYmd(x.date)) / (7 * 864e5))] = 1; } });
+  var perWk = m / 60 / Math.max(1, Object.keys(wk).length), pace = "";
   if (perWk >= .5) { var wks = left / perWk; pace = "At your pace (" + ttbH(perWk) + " a week), that's about " + (wks < 8 ? Math.max(1, Math.round(wks)) + " week" + (Math.round(wks) > 1 ? "s" : "") : wks < 104 ? Math.round(wks / 4.35) + " months" : (Math.round(wks / 52 * 2) / 2) + " years") + "."; }
   var quick = known.filter(function (g) { return ttbMain(ttbOf(g)) < 10; }).length, longG = known.slice().sort(function (a, b) { return ttbMain(ttbOf(b)) - ttbMain(ttbOf(a)); })[0];
   return '<div class="ttbq"><b>' + ttbH(left) + ' to go</b><span class="muted">' + esc(pace || "Play a little and Hitbox will work out your pace.") + (known.length < bl.length ? " " + (bl.length - known.length) + " game" + (bl.length - known.length === 1 ? " has" : "s have") + " no time yet." : "") + '</span><div class="ttbchips">' +
