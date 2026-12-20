@@ -2340,7 +2340,7 @@ function soonCardOpts(x) {
   return { card: 1, sub: d <= 0 ? (d === 0 ? "Out today · open" : "Out now · open") : soonWhen(x.show), bar: d <= 0 ? 1 : Math.max(.1, 1 - d / 200), barTip: soonWhen(x.show), ready: d <= 0 };
 }
 function tileHTML(g, o) {
-  o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : (s.mins ? fmtHours(s.mins) + (g.status === "playing" ? " · " + relDay(s.last).replace("played ", "") : "") : g.year || "");
+  o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : g.status === "playing" ? (s.mins ? fmtHours(s.mins) + " · " + relDay(s.last).replace("last played", "played") : "Not played yet") : (s.mins ? fmtHours(s.mins) : g.year || ""); /* Playing never shows the release year next to "played …", it read like the release date */
   return '<div class="tile s-' + esc(g.status) + (o.ready ? " ready" : "") + '" data-id="' + esc(g.id) + '"><button class="tilebtn" ' + (o.ready ? 'data-pack="' : 'data-game="') + esc(g.id) + '"' + (o.ready ? ' aria-label="' + esc(g.name) + ' is out. Open the pack"' : "") + ">" + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
     (g.cover ? '<span class="art">' + imgHTML(g) : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
     (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + (platsOf(g).length ? '<span class="plat">' + esc(platsOf(g).join(" · ")) + "</span>" : "") + (o.card ? '<i class="scan" aria-hidden="true"></i>' : "") + "</span><b>" + esc(g.name) + "</b>" + (o.bar != null ? pxBarHTML(o.bar, o.barTip) : "") + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
