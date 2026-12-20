@@ -2256,7 +2256,7 @@ var blKeep = "";
 function backlogHTML(q) {
   var bl = backlogList().filter(platOk); if (q) bl = bl.filter(function (g) { return normName(g.name).indexOf(q) >= 0 || (g.aliases || []).some(function (a) { return normName(a).indexOf(q) >= 0; }); });
   if (!bl.length) return q ? '<div class="empty"><span>No games match.</span></div>' : '<div class="empty"><span>Your Up next queue is empty. Add games you want to play and they line up here.</span><button class="btn sm pri" data-act="add">Add a game</button></div>';
-  return (q ? "" : ttbQueueHTML(bl)) + '<p class="hint qhint">' + (q ? "Clear the search to reorder." : "Drag a poster by its handle to reorder. Number 1 is up next.") + '</p><div id="blList" class="wall big">' + bl.map(function (g, i) { var t = ttbOf(g); return tileHTML(g, { pin: i + 1, grip: !q, sub: [g.year, t ? "~" + ttbH(ttbMain(t)) : ""].filter(Boolean).join(" · ") }); }).join("") + "</div>";
+  return (q ? "" : ttbQueueHTML(bl)) + '<p class="hint qhint">' + (q ? "Clear the search to reorder." : "Drag a poster by its handle to reorder. Number 1 is up next.") + '</p><div id="blList" class="wall big">' + bl.map(function (g, i) { var t = ttbOf(g); return tileHTML(g, { pin: i + 1, grip: !q, sub: t ? "~" + ttbH(ttbMain(t)) : "" }); }).join("") + "</div>";
 }
 function saveBacklogOrder(ids) {
   var changed = [];
@@ -2339,8 +2339,19 @@ function soonCardOpts(x) {
   var d = /^\d{4}$/.test(x.show) ? 400 : Math.round((parseYmd(x.r) - parseYmd(todayKey())) / 864e5);
   return { card: 1, sub: d <= 0 ? (d === 0 ? "Out today · open" : "Out now · open") : soonWhen(x.show), bar: d <= 0 ? 1 : Math.max(.1, 1 - d / 200), barTip: soonWhen(x.show), ready: d <= 0 };
 }
+/* the line under a poster: what matters for that status. The release date only where it matters (Wishlist), never as filler */
+function tileSub(g, s) {
+  var st = g.status, hrs = s.mins ? fmtHours(s.mins) : "";
+  if (st === "playing") return s.mins ? hrs + " · " + relDay(s.last).replace("last played", "played") : "Not played yet";
+  if (st === "finished") return g.finishedAt ? "Finished " + monYr(g.finishedAt) : hrs;
+  if (st === "dropped") return g.finishedAt ? "Dropped " + monYr(g.finishedAt) : hrs;
+  if (st === "paused" || st === "infinite") return s.mins ? hrs + " · " + relDay(s.last).replace("last played", "played") : "";
+  if (st === "wishlist") return g.released ? (g.released <= todayKey() ? "Out now" : dscWhen(g.released)) : "";
+  if (st === "backlog") { var t = ttbOf(g); return t ? "~" + ttbH(ttbMain(t)) : hrs; }
+  return hrs;
+}
 function tileHTML(g, o) {
-  o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : g.status === "playing" ? (s.mins ? fmtHours(s.mins) + " · " + relDay(s.last).replace("last played", "played") : "Not played yet") : (s.mins ? fmtHours(s.mins) : g.year || ""); /* Playing never shows the release year next to "played …", it read like the release date */
+  o = o || {}; var s = gs(g.id), sub = o.sub != null ? o.sub : tileSub(g, s);
   return '<div class="tile s-' + esc(g.status) + (o.ready ? " ready" : "") + '" data-id="' + esc(g.id) + '"><button class="tilebtn" ' + (o.ready ? 'data-pack="' : 'data-game="') + esc(g.id) + '"' + (o.ready ? ' aria-label="' + esc(g.name) + ' is out. Open the pack"' : "") + ">" + (o.pin ? '<span class="pinn">' + o.pin + "</span>" : "") +
     (g.cover ? '<span class="art">' + imgHTML(g) : '<span class="art" style="background:hsl(' + hueOf(g.name) + ' 28% 40%)">' + esc(initials(g.name))) +
     (o.badge ? '<span class="st s-' + g.status + '">' + ST_NAME[g.status] + "</span>" : "") + (platsOf(g).length ? '<span class="plat">' + esc(platsOf(g).join(" · ")) + "</span>" : "") + (o.card ? '<i class="scan" aria-hidden="true"></i>' : "") + "</span><b>" + esc(g.name) + "</b>" + (o.bar != null ? pxBarHTML(o.bar, o.barTip) : "") + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
@@ -2432,7 +2443,7 @@ function shelfSub(f, g, k) {
   /* Wishlist: the release date (with a countdown when it's close) always comes first */
   if (f === "wishlist") {
     var rl = g.released ? dscWhen(g.released) : g.year ? String(g.year) : "Release date unknown";
-    if (g.released && g.released < todayKey()) rl = "Out " + relTxt(g);
+    if (g.released && g.released <= todayKey()) rl = "Out now";
     return [rl, k === "added" && g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : k === "time" && gs(g.id).mins ? fmtMins(gs(g.id).mins) : ""].filter(Boolean).join(" · ");
   }
   if (k === "time") bits.push(gs(g.id).mins ? fmtMins(gs(g.id).mins) : "No time logged");
@@ -2442,8 +2453,9 @@ function shelfSub(f, g, k) {
   else if (k === "fin") bits.push(g.finishedAt ? "Finished " + monYr(g.finishedAt) : "");
   else if (k === "drop") bits.push(g.finishedAt ? "Dropped " + monYr(g.finishedAt) : "Drop date unknown");
   else if (k === "added") bits.push(g.addedAt ? "Added " + monYr(ymd(new Date(g.addedAt))) : "");
-  if (k !== "rel" && (g.released || g.year)) bits.push(relTxt(g));
-  return bits.filter(Boolean).join(" · ");
+  /* no release date as filler (only when sorted by it); when the sort has nothing to say, fall back to the status line */
+  var out = bits.filter(Boolean).join(" · ");
+  return out || tileSub(g, gs(g.id));
 }
 function shelfHTML(f, q) {
   var k = sortOf(f), opts = SORTS[f] || [];
