@@ -3250,8 +3250,39 @@ function addGame(x, status) {
   if (g.status === "backlog") g.order = backlogList().reduce(function (m, b) { return Math.max(m, b.order || 0); }, 0) + 1000;
   if (g.status === "playing") g.startedAt = todayKey();
   if (g.status === "finished") g.finishedAt = todayKey();
-  put("games", g); return g;
+  put("games", g);
+  if (!g.cover || !g.igdbId) setTimeout(function () { autoMatch([g.id]); }, 600); /* added by name (PS5, PC, typed): find it on IGDB */
+  return g;
 }
+/* Games added by name only (from the PS5 or PC, or typed by hand) get their IGDB match, poster, year and release date by themselves.
+   A poster you picked yourself is never replaced. Runs for new games, and once at start for games added in the last 30 days. */
+function cleanSvcName(n) { return String(n || "").replace(/[\u2122\u00ae\u00a9]/g, "").replace(/\s*[\(\[]?\b(PS4|PS5|PlayStation\s?\d)\b(\s*(&|and|\/)\s*(PS4|PS5))?(\s*(Edition|Version))?[\)\]]?\s*$/i, "").trim(); }
+var autoMatchQ = [], autoMatchBusy = false;
+function autoMatch(ids) {
+  if (!artUrl) return;
+  ids.forEach(function (id) { if (autoMatchQ.indexOf(id) < 0) autoMatchQ.push(id); });
+  if (autoMatchBusy) return; autoMatchBusy = true;
+  (function next() {
+    var id = autoMatchQ.shift(); if (!id) { autoMatchBusy = false; return; }
+    var g = gameById(id); if (!g || (g.igdbId && g.cover)) { next(); return; }
+    var ask = g.igdbId ? art("/games", { ids: String(g.igdbId) }).then(function (r) { return (r.results || [])[0] || null; })
+      : art("/search", { q: cleanSvcName(g.name) }).then(function (r) { return pickMatch(cleanSvcName(g.name), r.results || []); });
+    ask.then(function (m) {
+      var cur = gameById(id); if (!cur) return; var c = Object.assign({}, cur); c.igdbTried = 1;
+      if (m) {
+        if (!c.igdbId) c.igdbId = m.id;
+        if (m.cover && !c.coverPicked && !c.cover) { c.cover = m.cover; delete c.coverPos; }
+        if (m.year && !c.year) c.year = m.year; if (m.released && !c.released) c.released = m.released;
+        if (m.steam && !c.steamId) c.steamId = String(m.steam);
+      }
+      put("games", c);
+    }, function () {}).then(function () { setTimeout(next, 300); });
+  })();
+}
+setTimeout(function () {
+  var since = Date.now() - 30 * 864e5;
+  autoMatch(games.filter(function (g) { return (g.addedAt || 0) >= since && (!g.igdbId || !g.cover) && !g.igdbTried; }).map(function (g) { return g.id; }));
+}, 9000);
 
 /* ---------- Log / edit a session ---------- */
 var lgEditing = null;
