@@ -644,7 +644,7 @@ body[data-view="library"]::after { background: var(--holo-lines), url("paper-lig
 .trkstep { display: flex; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .trkstep > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
 .trkn { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #fff; font: 600 14px var(--f); }
 .trkok { color: var(--finished); font-weight: 600; } .trkbad { color: var(--dropped); }
-.trkstep textarea { width: 100%; font: 13px ui-monospace, monospace; }
+.trkcard textarea { width: 100%; font: 13px ui-monospace, monospace; }
 .trkrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); } .trkrow > span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .trkrow small { color: var(--muted); }
 .trkreq { background: color-mix(in srgb, var(--acc) 8%, transparent); margin: 0 -8px; padding: 8px; border-radius: 8px; border-top: 0; }
 
@@ -1083,6 +1083,7 @@ label.f > span, div.f > span { font-weight: 500; }
 .clash { border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
 .svcbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
 .svcbar span { flex: 1; min-width: 200px; }
+#bkBar span { min-width: 130px; }
 .nowbar { display: flex; flex-direction: column; gap: 6px; }
 .nowitem { display: flex; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--playing) 35%, var(--line)); background: color-mix(in srgb, var(--playing) 8%, var(--card)); border-radius: 8px; padding: 8px 12px; text-align: left; color: var(--ink); cursor: pointer; }
 .nowitem .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--playing); box-shadow: 0 0 0 0 color-mix(in srgb, var(--playing) 60%, transparent); }
@@ -1190,6 +1191,7 @@ button.stat b { padding-right: 10px; }
   <div class="searchrow"><input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games"><select id="libPlat" aria-label="Platform"></select></div>
   <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
   <div id="svcBar" class="svcbar" hidden></div>
+  <div id="bkBar" class="svcbar" hidden><span id="bkBarMsg"></span><button class="btn sm pri" data-bk="down">Download</button><button class="btn sm" data-bk="later">Later</button></div>
   <div id="nowBar" class="nowbar" hidden></div>
   <div id="libList"></div>
 </section>
@@ -1293,7 +1295,9 @@ button.stat b { padding-right: 10px; }
     <div class="in">
       <div class="sub">
         <h3>Backup and export</h3>
+        <p id="bkLast" class="muted" style="margin:0 0 8px;font-size:14px"></p>
         <div class="row-btns"><button id="bkDown" class="btn">Download backup</button><label class="btn" for="bkFile">Restore a backup</label><input id="bkFile" type="file" accept=".json,application/json" class="sr"></div>
+        <label class="f" style="margin-top:12px"><span>Remind me to back up</span><select id="bkEvery"><option value="7">After 1 week</option><option value="14">After 2 weeks</option><option value="30">After 1 month</option><option value="90">After 3 months</option><option value="0">Never</option></select></label>
       <p class="muted" style="margin:12px 0 6px;font-size:14px">Export as a spreadsheet (opens in Excel or Google Sheets)</p>
       <div class="row-btns"><button id="csvGames" class="btn">Games (CSV)</button><button id="csvSess" class="btn">Sessions (CSV)</button></div>
       <p id="bkMsg" class="msg"></p>
@@ -1812,6 +1816,7 @@ function attachCloud(user) {
     if (x.artUrl && x.artUrl !== artUrl) setArtUrl(x.artUrl, false);
     else if (!x.artUrl && artUrl && artUrl !== ART_DEFAULT) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
     if (typeof x.ttbMine === "boolean" || typeof x.ttbInfo === "boolean") { if (typeof x.ttbMine === "boolean") settings.ttbMine = x.ttbMine; if (typeof x.ttbInfo === "boolean") settings.ttbInfo = x.ttbInfo; lsSet("hb-settings", settings); }
+    bkMerge(x);
     if (x.weekStart === 0 || x.weekStart === 1) { settings.weekStart = x.weekStart; lsSet("hb-settings", settings); renderAll(); }
     if (x.psnUrl && (x.psnUrl !== psn.url || x.psnKey !== psn.key)) { psnSet(x.psnUrl, x.psnKey, false); psnPaint(); }
     if (Array.isArray(x.psnGone) && x.psnGone.some(function (id) { return (psn.gone || []).indexOf(id) < 0; })) { psn.gone = (psn.gone || []).concat(x.psnGone.filter(function (id) { return (psn.gone || []).indexOf(id) < 0; })); lsSet("hb-psn", psn); }
@@ -2528,7 +2533,7 @@ function renderLibrary() {
   $("libChips").innerHTML = '<button class="s-home" data-f="all" aria-pressed="' + (libFilter === "all") + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>' + FILTERS.map(function (s) {
     return '<button class="s-' + s + (counts[s] ? "" : " zero") + '" data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
   }).join("");
-  svcBarPaint(); nowPaint();
+  svcBarPaint(); bkPaint(); nowPaint();
   if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
   if (libFilter === "all" && !q) {
     var playing = G.filter(function (g) { return g.status === "playing"; }).sort(byLast);
@@ -2575,6 +2580,7 @@ function renderSettings() {
   $("wsState").textContent = "Week starts on " + (settings.weekStart === 1 ? "Monday" : "Sunday");
   advPaint(); psnPaint(); if (psnState && !psnState.ignLoaded && psn && psn.url) { psnState.ignLoaded = true; pcIgnoreGet(); }
   $("dataState").textContent = games.length + " game" + (games.length === 1 ? "" : "s") + " · " + sessions.length + " session" + (sessions.length === 1 ? "" : "s");
+  bkPaint();
 }
 /* the state on each folded row in Advanced */
 function advPaint() {
@@ -3713,7 +3719,7 @@ function psnGet(path) {
 }
 /* the PS5 and PC service version this app needs; an older one that can update itself is asked to, with your key
    (bump with WORKER_VERSION in worker/hitbox-psn-worker.js) */
-var PSN_WANT = "2026.12.25.2", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
+var PSN_WANT = "2026.12.25.3", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
 function psnVerCheck() {
   if (!psn.url || !psn.key || psn.role !== "owner" || Date.now() - psnVer.at < 6e5) return;
   psnVer.at = Date.now();
@@ -3730,7 +3736,7 @@ function psnVerCheck() {
   }).catch(function (e) { if (/answered 404/.test(e.message)) { psnVer.v = "old"; psnVer.self = false; paintPsnVer(); } }); /* versions before self-update have no /version */
 }
 function paintPsnVer() {
-  var el = $("psnVer"); if (!el) return; advPaint();
+  var el = $("psnVer"); if (!el) return; trkPaint(); advPaint();
   el.textContent = !psnVer.v || psn.role !== "owner" ? "" : psnVer.upd === "updating" ? "Updating your tracking service…" :
     psnVer.upd === "updated" ? "Tracking service updated itself to the latest version." + (psnVer.warn ? " But " + psnVer.warn + "." : "") :
     !verLess(psnVer.v === "old" ? "0" : psnVer.v, PSN_WANT) ? "Tracking service is up to date" + (psnVer.self ? " and updates itself." : ".") :
@@ -3744,11 +3750,25 @@ function psnGoneSync() {
   psnGoneAt = Date.now();
   return cloud.settings.get().then(function (d) { var x = d.exists ? d.data() : {}; if (Array.isArray(x.psnGone)) psnNoteRemoved([{ pc: x.psnGone }]); }).catch(function () {});
 }
+/* the Sony sign-in behind PS5 tracking lasts about two months: when it ends, and whether it already has */
+var SONY_WARN = 10;
+function sonyBad() { return /npsso|token|refused|not connected/i.test(psnState.err || ""); }
+function sonyDays() { return psnState.ps5 && psnState.ends ? Math.max(0, Math.ceil((psnState.ends - Date.now()) / 864e5)) : null; }
+function sonySoon() { var d = sonyDays(); return !sonyBad() && d !== null && d <= SONY_WARN; }
+function sonyDate() { return new Date(psnState.ends).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+/* your own service takes the code from Hitbox since 2026.12.25.3; before that it was a secret in Cloudflare */
+function sonyPaste() { return psn.role === "friend" || !psnVer.v || !verLess(psnVer.v === "old" ? "0" : psnVer.v, "2026.12.25.3"); }
+function sonyTake(j) {
+  var ends = Date.parse(j.refreshEnds || "") || 0, err = j.error || "";
+  /* right after renewing, the service can still answer from before it for a minute or two */
+  if (Date.now() - (psnState.renewed || 0) < 18e4) { ends = Math.max(ends, psnState.ends || 0); if (/npsso|token|refused|not connected/i.test(err)) err = ""; }
+  psnState.ends = ends; psnState.err = err; if ("ps5" in j) psnState.ps5 = !!j.ps5;
+}
 function psnPull(manual) {
   if (!psn.url || !psn.key || psnState.busy) return Promise.resolve();
   psnState.busy = true; if (manual) $("psnMsg").textContent = "Checking your PS5 service…";
   return psnGoneSync().then(function () { return psnGet("/sessions?since=" + encodeURIComponent(new Date(Date.now() - 100 * 864e5).toISOString())).then(function (j) {
-    psnState.busy = false; psnState.at = Date.now(); psnState.wait = false; trkRole(j); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; psnState.err = j.error || ""; nowSave(); nowPaint();
+    psnState.busy = false; psnState.at = Date.now(); psnState.wait = false; trkRole(j); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; sonyTake(j); nowSave(); nowPaint();
     var rows = psnRows(j.sessions), groups = pcGroups(rows), map = {}, pend = []; psnState.rows = rows;
     Object.keys(groups).forEach(function (k) { var m = pcMatchGame(groups[k].rows[0]); if (m) map[k] = m.id; else { map[k] = "skip"; if ((psn.skip || []).indexOf(k) < 0) pend = pend.concat(groups[k].rows); } });
     var keepData = pcData; pcData = { p: { rows: rows }, groups: groups, keys: Object.keys(groups) };
@@ -3778,7 +3798,7 @@ setInterval(function () { if (!document.hidden) nowPaint(); }, 60e3);
 function nowSave() { try { localStorage.setItem("hb-now", JSON.stringify({ at: Date.now(), now: psnState.now || null, pcNow: psnState.pcNow || null })); } catch (e) {} }
 function nowQuick() {
   if (!psn || !psn.url || !psn.key) return;
-  psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) { psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; if (j.error) psnState.err = j.error; nowSave(); nowPaint(); svcBarPaint(); }).catch(function () {});
+  psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) { psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; sonyTake(j); nowSave(); nowPaint(); svcBarPaint(); }).catch(function () {});
 }
 (function () {
   try { var c = JSON.parse(localStorage.getItem("hb-now") || "null"); if (c && Date.now() - c.at < 5 * 60e3) { psnState.now = c.now; psnState.pcNow = c.pcNow; } } catch (e) {}
@@ -3799,8 +3819,12 @@ function svcBarPaint() {
   var bar = $("svcBar"); if (!bar || !psn || !psnState) return;
   var msg = "", act = "";
   if (psn.url && psnState.err) {
-    msg = /npsso|NPSSO|token|refused|not connected/.test(psnState.err) ? "PS5 tracking has stopped: the Sony sign-in needs renewing" + (psn.role === "friend" ? " (Settings → Import → Connect PlayStation)" : "") + ". Play from now on isn't being recorded." : "Your PS5/PC service has a problem: " + psnState.err;
-    act = '<button class="btn sm pri" data-svc="fix">How to fix</button>';
+    msg = sonyBad() ? "PS5 tracking has stopped: the Sony sign-in needs renewing. Play from now on isn't being recorded." : "Your PS5/PC service has a problem: " + psnState.err;
+    act = '<button class="btn sm pri" data-svc="fix">' + (sonyBad() ? "Renew now" : "How to fix") + "</button>";
+  } else if (psn.url && sonySoon() && !(psn.renewLater > todayKey())) {
+    var left = sonyDays();
+    msg = "The Sony sign-in for PS5 tracking runs out " + (left < 1 ? "today" : left === 1 ? "in 1 day" : "in " + left + " days") + " (" + sonyDate() + "). Renew it before then so no play is missed.";
+    act = '<div class="row-btns"><button class="btn sm pri" data-svc="fix">Renew now</button><button class="btn sm" data-svc="later">Later</button></div>';
   } else if (psn.url && psnState.pending && psnState.pending.length) {
     var grp = pcGroups(psnState.pending), names = Object.keys(grp).map(function (k) { return grp[k].name; }), mins = psnState.pending.reduce(function (a, r) { return a + r.mins; }, 0);
     msg = "You played " + (names.length === 1 ? names[0] : names.length + " games Hitbox doesn't know yet (" + names.slice(0, 3).join(", ") + (names.length > 3 ? "…" : "") + ")") + " (" + fmtMins(mins) + "). " + (names.length === 1 ? "It isn't in your games yet, so its sessions are waiting." : "Their sessions are waiting.");
@@ -3819,6 +3843,8 @@ $("svcBar").addEventListener("click", function (e) {
   var b = e.target.closest("[data-svc]"); if (!b) return;
   if (b.dataset.svc === "quiet") { psn.quietOk = todayKey(); lsSet("hb-psn", psn); svcBarPaint(); return; }
   if (b.dataset.svc === "sort") { $("psnReview").click(); return; }
+  /* asks again in 3 days, or every day once it's close */
+  if (b.dataset.svc === "later") { psn.renewLater = ymd(addDays(new Date(), sonyDays() > 3 ? 3 : 1)); lsSet("hb-psn", psn); svcBarPaint(); return; }
   setView("settings"); $("secTrack").open = true; setTimeout(function () { ($("trkNp") || $("psnMsg")).scrollIntoView({ block: "center" }); }, 50);
 });
 /* what Hitbox did with each recent session from the service, so a missing one can be traced */
@@ -3853,7 +3879,7 @@ function psnPaint(res) {
   var m = [];
   if (!psn.url) m.push("Not set up yet.");
   else {
-    if (psnState.err) m.push(/npsso|NPSSO|token|refused/.test(psnState.err) ? "Sony sign-in needs renewing: sign in at playstation.com, open ca.account.sony.com/api/v1/ssocookie, copy the npsso value, and replace the NPSSO secret on your hitbox-psn worker in Cloudflare (then Deploy). (" + psnState.err + ")" : psnState.err);
+    if (psnState.err) m.push(sonyBad() ? (sonyPaste() ? "The Sony sign-in needs renewing: follow the PlayStation steps above. (" + psnState.err + ")" : "Sony sign-in needs renewing: sign in at playstation.com, open ca.account.sony.com/api/v1/ssocookie, copy the npsso value, and replace the NPSSO secret on your hitbox-psn worker in Cloudflare (then Deploy). (" + psnState.err + ")") : psnState.err);
     if (psnState.now) m.push("Playing " + psnState.now.title + " on " + psnState.now.platform + " since " + hhmm(new Date(psnState.now.start)) + ".");
     if (res) psnState.res = res; else if (psnState.res && Date.now() - psnState.at < 60e3) res = psnState.res;
     if (res) m.push(res.add || res.fill ? "Added " + res.add + " session" + (res.add === 1 ? "" : "s") + (res.fill ? ", set times on " + res.fill : "") + "." : "Nothing new.");
@@ -3898,6 +3924,16 @@ setTimeout(psnMaybe, 6000);
 var PSN_DEFAULT = "https://hitbox-psn.maximn93.workers.dev", trkFr = null, trkBusy = false;
 function trkRole(j) { var r = j && j.owner === true ? "owner" : j && j.owner === false ? "friend" : psn.role || ""; if (r !== psn.role) { psn.role = r; lsSet("hb-psn", psn); if (view === "settings") renderSettings(); } if (j && "ps5" in j) psnState.ps5 = !!j.ps5; }
 function trkName() { var u = fbAuth && fbAuth.currentUser; return (u && (u.displayName || u.email)) || ""; }
+/* PlayStation: connected until when, or the steps to connect or renew it by pasting Sony's page */
+function sonyBox() {
+  var ps = psnState.ps5, bad = ps && sonyBad(), ok = ps && !bad, soon = ok && sonySoon(), open = !ok || soon || psnState.renewOpen;
+  var btns = (open ? "" : '<button class="btn sm" id="trkRenew">Renew now</button>') + (ok && psn.role === "friend" ? '<button class="btn sm" id="trkPsOff">Disconnect</button>' : "");
+  return (bad ? '<span class="trkbad">Sony\'s sign-in has expired. Connect again below.</span>' : soon ? '<span class="trkbad">Sony\'s sign-in runs out on ' + esc(sonyDate()) + ". Renew it below.</span>" :
+      ok ? '<span class="trkok">Connected ✓' + (psnState.ends ? " Lasts until " + esc(sonyDate()) + "." : "") + "</span>" : "") +
+    (btns ? '<div class="row-btns">' + btns + "</div>" : "") +
+    (open ? '<ol class="ilist"><li><a href="https://www.playstation.com/" target="_blank" rel="noopener">Sign in at playstation.com</a> (your password only goes to Sony).</li><li>Then open <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener">your PlayStation code</a>, select everything on that page (Ctrl+A or long-press → Select all) and copy it.</li><li>Paste it here:</li></ol>' +
+      '<textarea id="trkNp" rows="2" aria-label="Your PlayStation code" autocomplete="off" spellcheck="false" placeholder=\'{"npsso":"…"}\'></textarea><p class="muted" style="font-size:13px;margin:0">The code is kept on ' + (psn.role === "friend" ? "the tracking service so it can see what your PS5 is playing. You can disconnect any time." : "your tracking service, not in Hitbox. Don\'t share it with anyone.") + '</p><p class="msg" id="trkMsg"></p>' : "");
+}
 function trkPaint() {
   var el = $("trk"); if (!el) return; var h = "", role = psn.role, own = $("psnOwn");
   if (!psn.url) {
@@ -3908,15 +3944,14 @@ function trkPaint() {
   } else if (psnState.wait) {
     h = '<div class="trkcard"><b>Waiting for approval</b><span>Your request was sent. When it\'s approved, the PC app and PlayStation steps appear here.</span><div class="row-btns"><button class="btn sm" id="trkCheck">Check again</button><button class="btn sm" id="trkCancel">Cancel request</button></div></div>';
   } else if (role === "friend") {
-    var ps = psnState.ps5, bad = ps && /npsso|token|refused|not connected/i.test(psnState.err || "");
     h = '<div class="trkcard"><b>You\'re set up for automatic tracking</b>' +
       '<div class="trkstep"><span class="trkn">1</span><div><b>PC</b><span>Download the setup file on your Windows PC and double-click it. If Windows asks, choose More info → Run anyway. A round Hitbox icon appears by the clock and starts with Windows.</span><div class="row-btns"><button class="btn pri" id="trkPc">Download PC setup</button></div></div></div>' +
-      '<div class="trkstep"><span class="trkn">2</span><div><b>PlayStation</b>' + (ps && !bad ? '<span class="trkok">Connected ✓</span><div class="row-btns"><button class="btn sm" id="trkPsOff">Disconnect</button></div>' :
-        (bad ? '<span class="trkbad">Sony\'s sign-in has expired. Connect again below.</span>' : "") +
-        '<ol class="ilist"><li><a href="https://www.playstation.com/" target="_blank" rel="noopener">Sign in at playstation.com</a> (your password only goes to Sony).</li><li>Then open <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener">your PlayStation code</a>, select everything on that page (Ctrl+A or long-press → Select all) and copy it.</li><li>Paste it here:</li></ol>' +
-        '<textarea id="trkNp" rows="2" placeholder=\'{"npsso":"…"}\'></textarea><p class="muted" style="font-size:13px;margin:0">The code is kept on the tracking service so it can see what your PS5 is playing. You can disconnect any time.</p><p class="msg" id="trkMsg"></p>') + "</div></div></div>";
+      '<div class="trkstep"><span class="trkn">2</span><div><b>PlayStation</b>' + sonyBox() + "</div></div></div>";
+  } else if (role === "owner" && "ps5" in psnState && sonyPaste()) {
+    h = '<div class="trkcard"><b>' + (psnState.ps5 ? "PlayStation sign-in" : "Connect PlayStation") + "</b>" + sonyBox() + "</div>";
   }
-  el.innerHTML = h; el.hidden = !h;
+  /* only when it changed, so a repaint never wipes a field you're using */
+  if (el._h !== h) { el._h = h; el.innerHTML = h; } el.hidden = !h;
   /* your own service's fields: folded away for friends, open as before for the owner */
   if (own) own.hidden = role === "friend" || psnState.wait;
   if ($("psnLive")) $("psnLive").hidden = !psn.url || psnState.wait;
@@ -3951,6 +3986,7 @@ document.addEventListener("click", function (e) {
   if (b.id === "trkCheck") { psnPull(true); return; }
   if (b.id === "trkCancel") { psn.role = ""; psnSet("", ""); psnState = { pending: [], now: null, err: "", at: 0, busy: false }; psnPaint(); return; }
   if (b.id === "trkPc") { trkPcFile(); return; }
+  if (b.id === "trkRenew") { psnState.renewOpen = true; trkPaint(); $("trkNp").scrollIntoView({ block: "center" }); return; }
   if (b.id === "trkPsOff") { trkPost("/npsso", { npsso: "" }).then(function () { psnState.ps5 = false; psnState.err = ""; psnPaint(); toast("PlayStation disconnected"); }).catch(function (x) { toast(x.message); }); return; }
   if (b.dataset.trkok) { trkFriends({ approve: b.dataset.trkok }); toast("Approved"); return; }
   if (b.dataset.trkno) { trkFriends({ decline: b.dataset.trkno }); return; }
@@ -3960,8 +3996,10 @@ document.addEventListener("click", function (e) {
 document.addEventListener("input", function (e) {
   if (!e.target || e.target.id !== "trkNp") return; var v = e.target.value; if (!/npsso|[A-Za-z0-9]{40,}/.test(v)) return;
   $("trkMsg").textContent = "Checking with Sony…"; e.target.disabled = true;
-  trkPost("/npsso", { npsso: v }).then(function () { psnState.ps5 = true; psnState.err = ""; psnPaint(); toast("PlayStation connected"); setTimeout(function () { psnPull(false); }, 1500); })
-    .catch(function (x) { if ($("trkNp")) { $("trkNp").disabled = false; $("trkNp").value = ""; } if ($("trkMsg")) $("trkMsg").textContent = x.message; });
+  trkPost("/npsso", { npsso: v }).then(function (j) {
+    psnState.ps5 = true; psnState.err = ""; psnState.ends = Date.parse(j.refreshEnds || "") || 0; psnState.renewed = Date.now(); psnState.renewOpen = false; delete psn.renewLater; lsSet("hb-psn", psn);
+    $("trk")._h = null; psnPaint(); toast("PlayStation connected" + (psnState.ends ? " until " + sonyDate() : "")); setTimeout(function () { psnPull(false); }, 1500); })
+    .catch(function (x) { if ($("trkNp")) { $("trkNp").disabled = false; $("trkNp").value = ""; } if ($("trkMsg")) $("trkMsg").textContent = /fetch|network|load failed/i.test(x.message) ? "Couldn't reach your tracking service. Try again." : x.message; });
 });
 /* a personal setup file: double-click and the PC tracker installs with this service and key, nothing to type */
 function trkPcFile() {
@@ -4564,10 +4602,47 @@ var tilt = (function () {
 })();
 
 /* ---------- Backup ---------- */
+/* settings.bkAt = last backup downloaded, settings.bkLater = last "Later"; both sync, the newest one wins.
+   settings.bkDays = days before the reminder (0 = never), chosen in Settings > Your data */
+var BK_CHOICES = [0, 7, 14, 30, 90], BK_LATER = 7 * 864e5;
+function bkDays() { return BK_CHOICES.indexOf(settings.bkDays) >= 0 ? settings.bkDays : 14; }
+function bkDue() {
+  if (!games.length || !bkDays()) return false;
+  var now = Date.now(), from = settings.bkAt || games.reduce(function (m, g) { return g.addedAt > 1e11 && g.addedAt < m ? g.addedAt : m; }, now);
+  return now - from >= bkDays() * 864e5 && now - (settings.bkLater || 0) >= BK_LATER;
+}
+function bkPaint() {
+  $("bkBar").hidden = !bkDue(); $("bkEvery").value = String(bkDays());
+  $("bkBarMsg").textContent = settings.bkAt ? "It's been " + Math.floor((Date.now() - settings.bkAt) / 864e5) + " days since your last backup." : "Time to back up your log: no backup noted yet.";
+  $("bkLast").textContent = settings.bkAt ? "Last backup: " + dayName(ymd(new Date(settings.bkAt))) : "No backup noted yet.";
+}
+function bkSet(k) {
+  var o = {}; o[k] = settings[k] = Date.now(); lsSet("hb-settings", settings); bkPaint();
+  if (cloud) cloud.settings.set(o, { merge: true }).catch(function () {});
+}
+function bkMerge(x) {
+  var up = {};
+  if (BK_CHOICES.indexOf(x.bkDays) >= 0) settings.bkDays = x.bkDays;
+  ["bkAt", "bkLater"].forEach(function (k) {
+    if (x[k] > (settings[k] || 0)) settings[k] = x[k];
+    else if (settings[k] > (x[k] || 0)) up[k] = settings[k];
+  });
+  lsSet("hb-settings", settings); bkPaint();
+  if (cloud && Object.keys(up).length) cloud.settings.set(up, { merge: true }).catch(function () {});
+}
+$("bkEvery").addEventListener("change", function () {
+  settings.bkDays = Number($("bkEvery").value); lsSet("hb-settings", settings); bkPaint();
+  if (cloud) cloud.settings.set({ bkDays: settings.bkDays }, { merge: true }).catch(function () {});
+});
+$("bkBar").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-bk]"); if (!b) return;
+  if (b.dataset.bk === "later") { bkSet("bkLater"); return; }
+  $("bkDown").click(); toast("Backup downloaded.");
+});
 $("bkDown").addEventListener("click", function () {
   var blob = new Blob([JSON.stringify({ app: "hitbox", v: 1, at: new Date().toISOString(), games: games, sessions: sessions }, null, 1)], { type: "application/json" });
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "hitbox-backup-" + todayKey() + ".json"; document.body.appendChild(a); a.click();
-  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); $("bkMsg").textContent = "Backup downloaded.";
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); $("bkMsg").textContent = "Backup downloaded."; bkSet("bkAt");
 });
 /* spreadsheet export: one file of games, one of sessions */
 function csvCell(v) { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }

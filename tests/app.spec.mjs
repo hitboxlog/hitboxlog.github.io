@@ -280,6 +280,56 @@ test.describe("Automatic sessions", () => {
   });
 });
 
+test.describe("The Sony sign-in", () => {
+  const code = `{"npsso":"${"x".repeat(64)}"}`, bar = page => page.locator("#svcBar");
+  const signedIn = (hb, refreshEnds, more) => Object.assign(hb.service, { ps5: true, signedIn: true, error: "", refreshEnds, ...more });
+
+  test("Warns before it runs out, and pasting a new code renews it", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    signedIn(hb, "2026-12-21T11:00:00Z");
+    await hb.settle();
+    await expect(bar(page)).toContainText("runs out in 6 days (21 Dec)");
+    await bar(page).getByText("Renew now").click();
+    hb.sony.error = "Sony didn't accept that code.";
+    await page.locator("#trkNp").fill(code);
+    await expect(page.locator("#trkMsg")).toHaveText(hb.sony.error);
+    hb.sony.error = ""; hb.sony.answer.refreshEnds = "2027-02-13T11:00:00Z";
+    await page.locator("#trkNp").fill(code);
+    await expect(page.locator("#trk")).toContainText("Lasts until 13 Feb");
+    await expect(page.locator("#trkNp")).toHaveCount(0);
+    expect(hb.sony.pasted).toEqual([code, code]);
+    /* an answer from before the renewal doesn't bring the warning back */
+    await hb.pull();
+    await expect(bar(page)).toBeHidden();
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("x".repeat(64));
+  });
+
+  test("Says nothing while there is plenty of time, and Later hides the warning for 3 days", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    signedIn(hb, "2027-01-20T11:00:00Z");
+    await hb.settle();
+    await expect(bar(page)).toBeHidden();
+    await hb.pull();
+    await expect(page.locator("#trk")).toContainText("Lasts until 20 Jan");
+    signedIn(hb, "2026-12-21T11:00:00Z");
+    await hb.pull();
+    await hb.tab("library");
+    await bar(page).getByText("Later").click();
+    await expect(bar(page)).toBeHidden();
+    expect((await hb.saved("hb-psn")).renewLater).toBe("2026-12-18");
+  });
+
+  test("Offers the same paste box once it has run out", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    signedIn(hb, "2026-12-14T11:00:00Z", { error: "npsso refused (302)" });
+    await hb.settle();
+    await expect(bar(page)).toContainText("PS5 tracking has stopped");
+    await bar(page).getByText("Renew now").click();
+    await expect(page.locator("#trkNp")).toBeVisible();
+    await expect(page.locator("#psnMsg")).not.toContainText("Cloudflare");
+  });
+});
+
 test("Dropping a game asks when and sets no date by itself", async ({ hb, page }) => {
   await hb.open({ games: [game("Alpha", "playing", { startedAt: "2026-12-01" })] });
   await hb.menu("Alpha");
@@ -334,5 +384,63 @@ test.describe("Settings > Advanced", () => {
     await expect(page.locator("#advPsn")).toHaveText("Needs a look");
     await page.locator("#psnOwn > summary").click();
     await expect(page.locator("#psnOwnMsg")).toContainText("Sony sign-in needs renewing");
+  });
+});
+
+test.describe("Backup reminder", () => {
+  const DAY = 864e5, now = Date.parse("2026-12-15T12:00:00Z");
+  const log = (bk, addedAt = now - 90 * DAY) => ({ games: [game("Alpha", "playing", { addedAt })], storage: { "hb-settings": { weekStart: 0, ...bk } } });
+
+  test("Shows 2 weeks after the last backup, and downloading clears it", async ({ hb, page }) => {
+    await hb.open(log({ bkAt: now - 14 * DAY }));
+    await expect(page.locator("#bkBar")).toContainText("14 days since your last backup");
+    const file = page.waitForEvent("download");
+    await page.locator('[data-bk="down"]').click();
+    expect((await file).suggestedFilename()).toBe("hitbox-backup-2026-12-15.json");
+    await expect(page.locator("#bkBar")).toBeHidden();
+    await page.reload();
+    await expect(page.locator("#libList")).toContainText("Alpha");
+    await expect(page.locator("#bkBar")).toBeHidden();
+    await page.locator("#setBtn").click();
+    await page.locator("#secData summary").first().click();
+    await expect(page.locator("#bkLast")).toContainText("Last backup");
+  });
+
+  test("Later hides it for a week", async ({ hb, page }) => {
+    await hb.open(log({ bkAt: now - 31 * DAY }));
+    await page.locator('[data-bk="later"]').click();
+    await expect(page.locator("#bkBar")).toBeHidden();
+    expect(await page.evaluate(d => { settings.bkLater -= 6 * d; return bkDue(); }, DAY)).toBe(false);
+    expect(await page.evaluate(d => { settings.bkLater -= d; return bkDue(); }, DAY)).toBe(true);
+  });
+
+  test("Stays away after a recent backup, and from a new log", async ({ hb, page }) => {
+    await hb.open(log({ bkAt: now - 13 * DAY }));
+    await expect(page.locator("#libList")).toContainText("Alpha");
+    await expect(page.locator("#bkBar")).toBeHidden();
+    expect(await page.evaluate(d => { delete settings.bkAt; games[0].addedAt = Date.now() - 5 * d; return bkDue(); }, DAY)).toBe(false);
+    expect(await page.evaluate(d => { games[0].addedAt = Date.now() - 40 * d; return bkDue(); }, DAY)).toBe(true);
+  });
+
+  test("The wait is chosen in Settings, and remembered", async ({ hb, page }) => {
+    await hb.open(log({ bkAt: now - 20 * DAY }));
+    await expect(page.locator("#bkBar")).toBeVisible();
+    await page.locator("#setBtn").click();
+    await page.locator("#secData summary").first().click();
+    await expect(page.locator("#bkEvery")).toHaveValue("14");
+    for (const [days, shown] of [["30", false], ["7", true], ["0", false]]) {
+      await page.locator("#bkEvery").selectOption(days);
+      expect(await page.evaluate(() => bkDue()), days + " days").toBe(shown);
+    }
+    await page.reload();
+    await expect(page.locator("#bkEvery")).toHaveValue("0");
+    await expect(page.locator("#bkBar")).toBeHidden();
+  });
+
+  test("A backup made on another device counts here", async ({ hb, page }) => {
+    await hb.open(log({ bkAt: now - 31 * DAY }));
+    await expect(page.locator("#bkBar")).toBeVisible();
+    await page.evaluate(d => bkMerge({ bkAt: Date.now() - d }), DAY);
+    await expect(page.locator("#bkBar")).toBeHidden();
   });
 });

@@ -39,7 +39,7 @@ function artAnswer(url, over) {
 export const test = base.extend({
   /* open({ games, sessions, storage, art }) → hb, with hb.service holding what the PS5/PC service answers */
   hb: async ({ page, context }, use) => {
-    const errors = [], unknown = [], service = { sessions: [], now: null, pcNow: null };
+    const errors = [], unknown = [], service = { sessions: [], now: null, pcNow: null }, sony = { pasted: [], error: "", answer: { ok: true, connected: true } };
     let artOver = {};
     page.on("pageerror", e => errors.push(String(e.stack || e)));
     await context.route("**/*", route => {
@@ -56,13 +56,18 @@ export const test = base.extend({
         if (url.pathname === "/pcconfig") return json({ ignore: [] });
         if (url.pathname === "/spaces") return json({ requests: [], spaces: [] });
         if (url.pathname === "/version") return json({ version: PSN_VERSION, selfUpdate: true });
+        /* what Sony says to a pasted code: hb.sony.answer, or an error to refuse it */
+        if (url.pathname === "/npsso") {
+          if (route.request().method() === "POST") sony.pasted.push(route.request().postDataJSON().npsso);
+          return route.fulfill({ status: sony.error ? 400 : 200, json: sony.error ? { error: sony.error } : sony.answer, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+        }
         unknown.push(url.href);
       }
       return route.abort(); /* fonts, Firebase, pictures: Hitbox has to work without them */
     });
 
     const hb = {
-      page, service,
+      page, service, sony,
       async open({ games = [], sessions = [], storage = {}, art = {} } = {}) {
         artOver = art;
         await page.clock.install({ time: new Date(NOW) });

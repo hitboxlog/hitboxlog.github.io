@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "npm run test:static && npm run test:app",
-    "test:static": "node --test static.test.mjs",
+    "test:static": "node --test static.test.mjs psn.test.mjs",
     "test:app": "playwright test"
   },
   "devDependencies": {

@@ -6,8 +6,9 @@
 
    Cloudflare setup (dashboard):
    - KV namespace bound as PSN
-   - Secrets: NPSSO (Sony sign-in cookie, from https://ca.account.sony.com/api/v1/ssocookie while signed in
-     at playstation.com) and KEY (any long random text; paste the same text into Hitbox)
+   - Secret: KEY (any long random text; paste the same text into Hitbox)
+   - The Sony sign-in (the page https://ca.account.sony.com/api/v1/ssocookie while signed in at playstation.com) is
+     pasted in Hitbox and kept in the PSN store. The older NPSSO secret still works as a fallback.
    - Cron trigger: * * * * *
    For self-updating (optional, then you never paste code again):
    - CF_TOKEN   Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
@@ -20,7 +21,7 @@
    so it stays inside the free plan. */
 
 const SERVICE = "hitbox-psn";
-const WORKER_VERSION = "2026.12.25.2";
+const WORKER_VERSION = "2026.12.25.3";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-psn-worker.js";
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
 const CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891";
@@ -55,15 +56,22 @@ async function codeFromNpsso(npsso) {
   if (!m) throw new Error("npsso refused (" + r.status + ")");
   return decodeURIComponent(m[1]);
 }
-async function saveTokens(c, j, auth) {
+async function withTokens(j, auth) {
   const now = Date.now();
   auth.access = j.access_token; auth.accessEnds = now + (Number(j.expires_in) || 3600) * 1000 - 60e3;
-  if (j.refresh_token) { auth.refresh = j.refresh_token; auth.refreshEnds = now + (Number(j.refresh_token_expires_in) || 5184000) * 1000 - 3600e3; }
+  const lasts = Number(j.refresh_token_expires_in) || 0;
+  /* the same sign-in without a new end date keeps its old one, or Hitbox would warn too late */
+  if (j.refresh_token && (lasts || j.refresh_token !== auth.refresh)) auth.refreshEnds = now + (lasts || 5184000) * 1000 - 3600e3;
+  if (j.refresh_token) auth.refresh = j.refresh_token;
   if (!auth.accountId) {
     const a = await fetch(ACCOUNT_URL, { headers: { authorization: "Bearer " + auth.access } });
     if (a.ok) { const x = await a.json(); if (x.accountId) auth.accountId = String(x.accountId); }
   }
-  auth.error = ""; await putJ(c, "auth", auth); return auth;
+  auth.error = ""; return auth;
+}
+async function saveTokens(c, j, auth) { await withTokens(j, auth); await putJ(c, "auth", auth); return auth; }
+async function tokensFromNpsso(npsso) {
+  return withTokens(await tokenRequest({ code: await codeFromNpsso(npsso), grant_type: "authorization_code", redirect_uri: REDIRECT_URI }), { npssoUsed: Date.now() });
 }
 async function signIn(c, force) {
   let auth = await getJ(c, "auth", {});
@@ -72,16 +80,28 @@ async function signIn(c, force) {
   if (auth.refresh && auth.refreshEnds > now) {
     try { return await saveTokens(c, await tokenRequest({ refresh_token: auth.refresh, grant_type: "refresh_token" }), auth); } catch (e) { /* fall back to the sign-in cookie */ }
   }
-  if (!c.npsso) throw new Error(c.p ? "PlayStation not connected" : "NPSSO secret missing");
-  auth = { npssoUsed: now };
-  const code = await codeFromNpsso(c.npsso);
-  return saveTokens(c, await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: REDIRECT_URI }), auth);
+  if (!c.npsso) throw new Error("PlayStation not connected");
+  let err;
+  for (const n of new Set([c.npsso, c.npssoAlt].filter(Boolean))) {
+    try { auth = await tokensFromNpsso(n); await putJ(c, "auth", auth); return auth; } catch (e) { err = err || e; }
+  }
+  throw err;
+}
+/* a newly pasted code: Sony has to accept it before it replaces the sign-in that's in use */
+async function connect(c, npsso) {
+  const auth = await tokensFromNpsso(npsso);
+  if (!auth.accountId) throw new Error("no account");
+  const r = await askPresence(auth); if (!r.ok) throw new Error("presence " + r.status);
+  await c.env.PSN.put(c.p + "npsso", npsso); await putJ(c, "auth", auth); await delK(c, "status"); return auth;
+}
+function askPresence(auth) {
+  const u = new URL(PRESENCE_URL + "/" + auth.accountId + "/basicPresences");
+  u.searchParams.set("type", "primary"); u.searchParams.set("platforms", "PS4,PS5,MOBILE_APP,PSPC"); u.searchParams.set("withOwnGameTitleInfo", "true");
+  return fetch(u, { headers: { authorization: "Bearer " + auth.access } });
 }
 async function presence(c) {
-  let auth = await signIn(c, false);
-  const url = () => { const u = new URL(PRESENCE_URL + "/" + auth.accountId + "/basicPresences"); u.searchParams.set("type", "primary"); u.searchParams.set("platforms", "PS4,PS5,MOBILE_APP,PSPC"); u.searchParams.set("withOwnGameTitleInfo", "true"); return u; };
-  let r = await fetch(url(), { headers: { authorization: "Bearer " + auth.access } });
-  if (r.status === 401 || r.status === 403) { auth = await signIn(c, true); r = await fetch(url(), { headers: { authorization: "Bearer " + auth.access } }); }
+  let auth = await signIn(c, false), r = await askPresence(auth);
+  if (r.status === 401 || r.status === 403) { auth = await signIn(c, true); r = await askPresence(auth); }
   if (!r.ok) throw new Error("presence " + r.status);
   const p = ((await r.json()) || {}).basicPresence || {};
   const plat = String((p.primaryPlatformInfo || {}).platform || "").toUpperCase();
@@ -132,10 +152,15 @@ function json(req, body, status) { return new Response(JSON.stringify(body), { s
 function rnd(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 async function body(req) { try { return await req.json(); } catch (e) { return null; } }
 const ROOT = (env) => ({ env, p: "" });
+/* yours: the code pasted in Hitbox first, then the older NPSSO secret (if either still works, tracking goes on) */
+async function ownerSpace(env) {
+  const npssoAlt = env.NPSSO || "";
+  return { env, p: "", sp: "", owner: true, npsso: (await env.PSN.get("npsso")) || npssoAlt, npssoAlt };
+}
 /* which space a key belongs to: the KEY secret is you; friends' keys are looked up */
 async function spaceFor(env, key) {
   if (!key) return null;
-  if (env.KEY && key === env.KEY) return { env, p: "", sp: "", owner: true, npsso: env.NPSSO || "" };
+  if (env.KEY && key === env.KEY) return ownerSpace(env);
   const m = await env.PSN.get("key:" + key, "json");
   if (!m || !m.sp) return null;
   const c = { env, p: "s:" + m.sp + ":", sp: m.sp, owner: false };
@@ -210,7 +235,7 @@ export default {
   async scheduled(event, env, ctx) {
     /* your PS5, then each friend who connected PlayStation, one after another (at most 15) */
     ctx.waitUntil((async () => {
-      if (env.NPSSO) await tick({ env, p: "", npsso: env.NPSSO }).catch(() => {});
+      const me = await ownerSpace(env); if (me.npsso) await tick(me).catch(() => {});
       const ps = (await getJ(ROOT(env), "ps5spaces", [])).slice(0, 15);
       for (const sp of ps) { const c = { env, p: "s:" + sp + ":" }; c.npsso = (await env.PSN.get(c.p + "npsso")) || ""; if (c.npsso) await tick(c).catch(() => {}); }
     })());
@@ -257,24 +282,21 @@ export default {
       const ps = await getJ(ROOT(env), "ps5spaces", []), cut = Date.now() - 14 * 864e5;
       return json(req, { requests: reqs.filter((x) => x.at > cut).map((x) => ({ rid: x.rid, name: x.name, at: x.at })), spaces: (await getJ(ROOT(env), "spaces", [])).map((x) => ({ sp: x.sp, name: x.name, at: x.at, ps5: ps.includes(x.sp) })) });
     }
-    /* a friend connects (or disconnects) their own PlayStation; Sony checks the code before it's kept */
+    /* you or a friend connect, renew (or, friends, disconnect) PlayStation; Sony checks the code before it's kept */
     if (url.pathname === "/npsso" && req.method === "POST") {
-      if (c.owner) return json(req, { error: "Your own PlayStation code is the NPSSO secret in Cloudflare." }, 400);
       const b = await body(req), raw = String((b && b.npsso) || "");
-      const ps = await getJ(ROOT(env), "ps5spaces", []);
-      if (!raw) {
+      const ps = c.owner ? [] : await getJ(ROOT(env), "ps5spaces", []);
+      if (!raw && !c.owner) {
         await Promise.all(["npsso", "auth", "current", "status"].map((k) => delK(c, k)));
         await putJ(ROOT(env), "ps5spaces", ps.filter((x) => x !== c.sp)); return json(req, { ok: true, connected: false });
       }
       const m = raw.match(/"npsso"\s*:\s*"([A-Za-z0-9]{40,})"/) || raw.match(/^\s*([A-Za-z0-9]{40,})\s*$/);
       if (!m) return json(req, { error: "That doesn't look like the code from Sony's page. Copy the whole page and paste it again." }, 400);
-      const t = { env, p: c.p, npsso: m[1] };
-      await delK(c, "auth");
-      try { await signIn(t, true); await presence(t); }
-      catch (e) { await delK(c, "auth"); return json(req, { error: "Sony didn't accept that code (" + String(e.message) + "). Sign in at playstation.com again and copy a fresh one." }, 400); }
-      await env.PSN.put(c.p + "npsso", m[1]); await delK(c, "status");
-      if (!ps.includes(c.sp)) { ps.push(c.sp); await putJ(ROOT(env), "ps5spaces", ps); }
-      return json(req, { ok: true, connected: true });
+      let auth;
+      try { auth = await connect(c, m[1]); }
+      catch (e) { return json(req, { error: "Sony didn't accept that code (" + String(e.message) + "). Sign in at playstation.com again and copy a fresh one." }, 400); }
+      if (!c.owner && !ps.includes(c.sp)) { ps.push(c.sp); await putJ(ROOT(env), "ps5spaces", ps); }
+      return json(req, { ok: true, connected: true, refreshEnds: new Date(auth.refreshEnds).toISOString() });
     }
     if (url.pathname === "/sessions") {
       const since = Date.parse(url.searchParams.get("since") || "") || 0;
