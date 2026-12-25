@@ -1344,7 +1344,7 @@ button.stat b { padding-right: 10px; }
     <div class="in">
       <p class="muted" style="margin:0;font-size:14px">Services behind Hitbox. Everything here already works; only change it if you run your own.</p>
       <details class="advrow" id="psnOwn">
-        <summary><b>PS5 and PC tracking</b><small>Logs what you play</small><span class="advst" id="advPsn"></span></summary>
+        <summary><b>PS5 and PC</b><small>Logs what you play</small><span class="advst" id="advPsn"></span></summary>
         <div class="advin">
           <label class="f"><span>Service address</span><input id="psnUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://hitbox-psn.yourname.workers.dev"></label>
           <label class="f"><span>Key</span><input id="psnKey" type="password" autocomplete="off" spellcheck="false" placeholder="The KEY you set in Cloudflare"></label>
@@ -1353,7 +1353,7 @@ button.stat b { padding-right: 10px; }
           <p id="psnVer" class="msg"></p>
           <details class="advmore"><summary><span>PC tracker<small>Logs games on your Windows PC</small></span><span class="btn sm">Set up</span></summary>
           <ol class="ilist" style="margin-bottom:8px">
-            <li>Check that your service is up to date ("Up to date" above), so it can take PC sessions.</li>
+            <li>Check that your service is up to date (the line above), so it can take PC sessions.</li>
             <li>On the Windows PC, download the tracker: <a href="tracker/hitbox-tracker.ps1" download="hitbox-tracker.ps1">hitbox-tracker.ps1</a>.</li>
             <li>Open PowerShell and run:<br><code style="word-break:break-all">powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\Downloads\hitbox-tracker.ps1" -Setup</code></li>
             <li>Paste the same service address and key as above. A small round icon appears next to the clock; it starts by itself with Windows.</li>
@@ -2593,8 +2593,9 @@ function advPaint() {
   }
   var on = psn.url && psn.key, err = on && psnState.err, own = artUrl !== ART_DEFAULT, p = on && ver(psnVer, PSN_WANT), a = ver(artVer, ART_WANT);
   if (!on) put("advPsn", "Not set", "off");
-  else if (err) put("advPsn", "Needs a look", "warn");
+  else if (err && !(psnState.ps5 && sonyBad())) put("advPsn", "Needs a look", "warn");
   else if (p) put("advPsn", p[0], p[1]);
+  else if (psnState.ps5 && (err || psnState.ends)) { var left = sonyLeft(); put("advPsn", "PS5: " + left[0].toLowerCase(), left[1]); }
   else put("advPsn", psnVer.v ? "Up to date" : "On");
   if (a) put("advArt", a[0], a[1]); else if (artVer.v === "old") put("advArt", "No answer", "warn"); else put("advArt", own ? "Your own" : "Built in");
   put("advRawg", rawgKeyVal ? "Key saved" : "Not set", rawgKeyVal ? "ok" : "off");
@@ -3756,6 +3757,13 @@ function sonyBad() { return /npsso|token|refused|not connected/i.test(psnState.e
 function sonyDays() { return psnState.ps5 && psnState.ends ? Math.max(0, Math.ceil((psnState.ends - Date.now()) / 864e5)) : null; }
 function sonySoon() { var d = sonyDays(); return !sonyBad() && d !== null && d <= SONY_WARN; }
 function sonyDate() { return new Date(psnState.ends).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+/* the same in a few words, for the folded rows: [text, state] */
+function sonyLeft() {
+  if (!psnState.ps5) return ["Not connected", "off"]; if (sonyBad()) return ["Expired", "warn"];
+  var d = sonyDays(); return d === null ? ["Connected", "ok"] : [d < 1 ? "Ends today" : d + (d === 1 ? " day left" : " days left"), sonySoon() ? "warn" : "ok"];
+}
+var sonyOpen = false; /* the PlayStation row stays as you left it when it's painted again */
+document.addEventListener("toggle", function (e) { if (e.target.id === "sonyRow" && e.target.isConnected) sonyOpen = e.target.open; }, true);
 /* your own service takes the code from Hitbox since 2026.12.25.3; before that it was a secret in Cloudflare */
 function sonyPaste() { return psn.role === "friend" || !psnVer.v || !verLess(psnVer.v === "old" ? "0" : psnVer.v, "2026.12.25.3"); }
 function sonyTake(j) {
@@ -3845,7 +3853,7 @@ $("svcBar").addEventListener("click", function (e) {
   if (b.dataset.svc === "sort") { $("psnReview").click(); return; }
   /* asks again in 3 days, or every day once it's close */
   if (b.dataset.svc === "later") { psn.renewLater = ymd(addDays(new Date(), sonyDays() > 3 ? 3 : 1)); lsSet("hb-psn", psn); svcBarPaint(); return; }
-  setView("settings"); $("secTrack").open = true; setTimeout(function () { ($("trkNp") || $("psnMsg")).scrollIntoView({ block: "center" }); }, 50);
+  sonyOpen = true; setView("settings"); trkPaint(); $("secTrack").open = true; setTimeout(function () { ($("trkNp") || $("psnMsg")).scrollIntoView({ block: "center" }); }, 50);
 });
 /* what Hitbox did with each recent session from the service, so a missing one can be traced */
 function psnLogPaint() {
@@ -3949,10 +3957,11 @@ function trkPaint() {
       '<div class="trkstep"><span class="trkn">1</span><div><b>PC</b><span>Download the setup file on your Windows PC and double-click it. If Windows asks, choose More info → Run anyway. A round Hitbox icon appears by the clock and starts with Windows.</span><div class="row-btns"><button class="btn pri" id="trkPc">Download PC setup</button></div></div></div>' +
       '<div class="trkstep"><span class="trkn">2</span><div><b>PlayStation</b>' + sonyBox() + "</div></div></div>";
   } else if (role === "owner" && "ps5" in psnState && sonyPaste()) {
-    h = '<div class="trkcard"><b>' + (psnState.ps5 ? "PlayStation sign-in" : "Connect PlayStation") + "</b>" + sonyBox() + "</div>";
+    var left = sonyLeft();
+    h = '<details class="advrow" id="sonyRow"><summary><b>PlayStation sign-in</b><small>Lets Hitbox see your PS5</small><span class="advst" data-s="' + left[1] + '">' + left[0] + '</span></summary><div class="advin">' + sonyBox() + "</div></details>";
   }
   /* only when it changed, so a repaint never wipes a field you're using */
-  if (el._h !== h) { el._h = h; el.innerHTML = h; } el.hidden = !h;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; } el.hidden = !h; if ($("sonyRow")) $("sonyRow").open = sonyOpen;
   /* your own service's fields: folded away for friends, open as before for the owner */
   if (own) own.hidden = role === "friend" || psnState.wait;
   if ($("psnLive")) $("psnLive").hidden = !psn.url || psnState.wait;

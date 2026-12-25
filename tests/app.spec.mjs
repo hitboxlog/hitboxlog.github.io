@@ -310,6 +310,7 @@ test.describe("The Sony sign-in", () => {
     await hb.pull();
     await expect(page.locator("#trk")).toContainText("Sony last accepted a code on 22 Oct");
     Object.assign(hb.sony.answer, { same: true, refreshEnds: "2026-12-21T11:00:05Z" });
+    await page.locator("#sonyRow > summary").click();
     await page.locator("#trkNp").fill(code);
     await expect(page.locator("#trkMsg")).toContainText("the same code as before, so it still ends on 21 Dec");
     /* it stays through the next check, and the box is ready for another code */
@@ -335,6 +336,29 @@ test.describe("The Sony sign-in", () => {
     await bar(page).getByText("Later").click();
     await expect(bar(page)).toBeHidden();
     expect((await hb.saved("hb-psn")).renewLater).toBe("2026-12-18");
+  });
+
+  test("A folded row and Advanced both show the time left", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    const left = async (text, state) => {
+      await hb.pull();
+      await expect(page.locator("#sonyRow .advst")).toHaveText(text);
+      await expect(page.locator("#advPsn")).toHaveText("PS5: " + text.toLowerCase());
+      for (const id of ["#sonyRow .advst", "#advPsn"]) await expect(page.locator(id)).toHaveAttribute("data-s", state);
+    };
+    signedIn(hb, "2027-01-20T11:00:00Z");
+    await left("36 days left", "ok");
+    await expect(page.locator("#trkRenew")).toBeHidden();
+    await page.locator("#sonyRow > summary").click();
+    await expect(page.locator("#trkRenew")).toBeVisible();
+    /* a new answer doesn't fold it again */
+    signedIn(hb, "2026-12-16T11:00:00Z");
+    await left("1 day left", "warn");
+    await expect(page.locator("#trkNp")).toBeVisible();
+    signedIn(hb, "2026-12-14T11:00:00Z", { error: "npsso refused (302)" });
+    await hb.pull().catch(() => {}); /* pull() expects no error */
+    await expect(page.locator("#sonyRow .advst")).toHaveText("Expired");
+    await expect(page.locator("#advPsn")).toHaveText("PS5: expired");
   });
 
   test("Offers the same paste box once it has run out", async ({ hb, page }) => {
