@@ -20,7 +20,7 @@
    so it stays inside the free plan. */
 
 const SERVICE = "hitbox-psn";
-const WORKER_VERSION = "2026.12.25.1";
+const WORKER_VERSION = "2026.12.25.2";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-psn-worker.js";
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
 const CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891";

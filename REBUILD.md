@@ -157,7 +157,7 @@ Names and addresses as they stand today. Secret values are never written here, o
 | Firebase project | `hitbox-f91bd` (Google sign-in, Firestore in production mode) |
 | Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2026.12.16.1 |
 | Poster service secrets | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `SGDB_KEY`, `CF_TOKEN`; text `CF_ACCOUNT` |
-| PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev, version 2026.12.25.1 |
+| PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev, version 2026.12.25.2 |
 | PS5 and PC service setup | KV binding `PSN`, cron `* * * * *`, secrets `KEY`, `NPSSO` and `CF_TOKEN`; text `CF_ACCOUNT` |
 | PC tracker | version 2026.12.18.5, installs to `%LOCALAPPDATA%\HitboxTracker` |
 | Rules file | `firestore.rules.txt` in the repo |

@@ -3673,7 +3673,7 @@ function psnGet(path) {
 }
 /* the PS5 and PC service version this app needs; an older one that can update itself is asked to, with your key
    (bump with WORKER_VERSION in worker/hitbox-psn-worker.js) */
-var PSN_WANT = "2026.12.25.1", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
+var PSN_WANT = "2026.12.25.2", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
 function psnVerCheck() {
   if (!psn.url || !psn.key || psn.role !== "owner" || Date.now() - psnVer.at < 6e5) return;
   psnVer.at = Date.now();
