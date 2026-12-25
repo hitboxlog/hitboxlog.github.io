@@ -280,6 +280,56 @@ test.describe("Automatic sessions", () => {
   });
 });
 
+test.describe("The Sony sign-in", () => {
+  const code = `{"npsso":"${"x".repeat(64)}"}`, bar = page => page.locator("#svcBar");
+  const signedIn = (hb, refreshEnds, more) => Object.assign(hb.service, { ps5: true, signedIn: true, error: "", refreshEnds, ...more });
+
+  test("Warns before it runs out, and pasting a new code renews it", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    signedIn(hb, "2026-12-21T11:00:00Z");
+    await hb.settle();
+    await expect(bar(page)).toContainText("runs out in 6 days (21 Dec)");
+    await bar(page).getByText("Renew now").click();
+    hb.sony.error = "Sony didn't accept that code.";
+    await page.locator("#trkNp").fill(code);
+    await expect(page.locator("#trkMsg")).toHaveText(hb.sony.error);
+    hb.sony.error = ""; hb.sony.answer.refreshEnds = "2027-02-13T11:00:00Z";
+    await page.locator("#trkNp").fill(code);
+    await expect(page.locator("#trk")).toContainText("Lasts until 13 Feb");
+    await expect(page.locator("#trkNp")).toHaveCount(0);
+    expect(hb.sony.pasted).toEqual([code, code]);
+    /* an answer from before the renewal doesn't bring the warning back */
+    await hb.pull();
+    await expect(bar(page)).toBeHidden();
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("x".repeat(64));
+  });
+
+  test("Says nothing while there is plenty of time, and Later hides the warning for 3 days", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    signedIn(hb, "2027-01-20T11:00:00Z");
+    await hb.settle();
+    await expect(bar(page)).toBeHidden();
+    await hb.pull();
+    await expect(page.locator("#trk")).toContainText("Lasts until 20 Jan");
+    signedIn(hb, "2026-12-21T11:00:00Z");
+    await hb.pull();
+    await hb.tab("library");
+    await bar(page).getByText("Later").click();
+    await expect(bar(page)).toBeHidden();
+    expect((await hb.saved("hb-psn")).renewLater).toBe("2026-12-18");
+  });
+
+  test("Offers the same paste box once it has run out", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    signedIn(hb, "2026-12-14T11:00:00Z", { error: "npsso refused (302)" });
+    await hb.settle();
+    await expect(bar(page)).toContainText("PS5 tracking has stopped");
+    await bar(page).getByText("Renew now").click();
+    await expect(page.locator("#trkNp")).toBeVisible();
+    await expect(page.locator("#psnMsg")).not.toContainText("Cloudflare");
+  });
+});
+
 test("Dropping a game asks when and sets no date by itself", async ({ hb, page }) => {
   await hb.open({ games: [game("Alpha", "playing", { startedAt: "2026-12-01" })] });
   await hb.menu("Alpha");

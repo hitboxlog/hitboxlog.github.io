@@ -30,7 +30,7 @@ You need five free accounts and about an hour. Nothing here costs money.
 - [ ] A **PlayStation** account signed in at playstation.com (for the PS5 cookie), and your Windows PC for the tracker.
 - [ ] Your latest **Hitbox backup file** (`.json`), if you are restoring your log.
 
-Keep secret values (keys, tokens, the Sony cookie) only in Cloudflare and in Hitbox’s own settings. Never paste them in a chat.
+Keep secret values (keys, tokens, the Sony code) only in Cloudflare and in Hitbox’s own settings. Never paste them in a chat.
 
 ## Step 1: GitHub repo and Pages
 
@@ -95,11 +95,10 @@ This worker asks Sony what your PS5 is playing every minute and keeps the sessio
 | Name | Type | Value |
 | --- | --- | --- |
 | `KEY` | Secret | Any long random text; you type the same text into Hitbox |
-| `NPSSO` | Secret | Your Sony cookie (below) |
 | `CF_TOKEN` | Secret | Cloudflare API token from the “Edit Cloudflare Workers” template (for self-update) |
 | `CF_ACCOUNT` | Text | Your Cloudflare account ID (for self-update) |
 
-5. Getting `NPSSO`: sign in at playstation.com, then open `https://ca.account.sony.com/api/v1/ssocookie` in the same browser. Copy only the long value after `"npsso":`. It lasts about two months; when PS5 tracking stops, get a fresh one the same way and replace the secret.
+5. The Sony sign-in goes in through Hitbox, once the app knows the service’s address and `KEY`: Settings > Automatic tracking > Connect PlayStation. Sign in at playstation.com, open `https://ca.account.sony.com/api/v1/ssocookie` in the same browser, copy the whole page and paste it there. It lasts about two months; Hitbox warns 10 days before it ends and you renew it the same way.
 
 The KV store holds the sessions until Hitbox collects them (kept 120 days). It writes only when something changes, so it stays in the free plan.
 
@@ -142,7 +141,7 @@ Two copies make a full rebuild possible: your log and the code. Take both once a
 
 - [ ] **Your log:** Hitbox > Settings > Your data > **Download backup**. Keep the `.json` somewhere outside Hitbox (Google Drive, email it to yourself). Export Games and Sessions as CSV too if you want spreadsheets.
 - [ ] **The code:** ask Claude for a backup zip of the repo (site files, rules, workers, tracker, plus a `git bundle` with the full history).
-- [ ] **Secret values:** keep `KEY` and how to get `NPSSO` in your password manager. The Twitch and SteamGridDB keys can always be made again.
+- [ ] **Secret values:** keep `KEY` in your password manager. The Twitch and SteamGridDB keys can always be made again.
 
 To carry on in a new Claude chat: work inside the **Hitbox** project, so Claude reads this guide and `claude/hitbox-setup.md`, and has the Hitbox dev skill (code map, rules, tests, deploy). Say what you want in a sentence; Claude attaches the repo and works from there. Design changes come as numbered options first, as before.
 
@@ -157,8 +156,8 @@ Names and addresses as they stand today. Secret values are never written here, o
 | Firebase project | `hitbox-f91bd` (Google sign-in, Firestore in production mode) |
 | Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2026.12.16.1 |
 | Poster service secrets | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `SGDB_KEY`, `CF_TOKEN`; text `CF_ACCOUNT` |
-| PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev, version 2026.12.25.2 |
-| PS5 and PC service setup | KV binding `PSN`, cron `* * * * *`, secrets `KEY`, `NPSSO` and `CF_TOKEN`; text `CF_ACCOUNT` |
+| PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev, version 2026.12.25.3 |
+| PS5 and PC service setup | KV binding `PSN`, cron `* * * * *`, secrets `KEY` and `CF_TOKEN` (an older `NPSSO` secret is only a fallback); text `CF_ACCOUNT` |
 | PC tracker | version 2026.12.18.5, installs to `%LOCALAPPDATA%\HitboxTracker` |
 | Rules file | `firestore.rules.txt` in the repo |
 | Version rule | A poster service change bumps `WORKER_VERSION` and the app’s `ART_WANT`; a PS5 and PC service change bumps its `WORKER_VERSION` and the app’s `PSN_WANT`; a tracker change bumps `$TrackerVersion` and `tracker/version.txt` |
@@ -267,7 +266,7 @@ Opens from any of your posters. Banner art reaches the top edge, the × sits in 
   - **News:** a search box and chips (All, My games, one per game); a magazine layout (lead story with a big image, then rows grouped Today / Yesterday / This week / Earlier). Sources: IGN, GameSpot, PC Gamer, Eurogamer RSS and official Steam news per game.
   - **Trailers:** the most anticipated unreleased games with videos, one big card per game: latest YouTube video (thumbnail until tapped, plays inline from youtube-nocookie), the game’s poster overlapping the video’s bottom-left corner (tucks below while playing), name (opens the game page) with your status tag, “Out \<date>” · platforms, chips for its other videos. Sort: Newest, Popular, Soonest; filters New and My games. “New” tag for a week after a video first appears, until watched. Refreshed every 3 hours.
   - **Game page** (from any card): banner, poster, pills, add buttons or “In your games · \<status> · See your log ›” (opens the Mine side), about and story, trailers, screenshots with a full-screen viewer, news, similar games (with back arrow), release info per platform, developer and publisher, store links.
-- **Settings** (gear, top right), folded sections: Account (sign out, show the welcome again), Automatic tracking (PS5 and PC service address and key, Download PC setup, Connect PlayStation by pasting Sony’s ssocookie page, friends’ tracking requests to approve), Look and feel (week start, tilt, time-to-beat on Mine and on Info), Your data (Download backup, Restore a backup, CSV exports, imports from Backloggd, PlayCounter and files, cover tools), Advanced (poster service address, RAWG key) shown only to the owner; others get “Show advanced settings”.
+- **Settings** (gear, top right), folded sections: Account (sign out, show the welcome again), Automatic tracking (PS5 and PC service address and key, Download PC setup, the PlayStation card: connect or renew by pasting Sony’s ssocookie page, and until when it lasts, friends’ tracking requests to approve), Look and feel (week start, tilt, time-to-beat on Mine and on Info), Your data (Download backup, Restore a backup, CSV exports, imports from Backloggd, PlayCounter and files, cover tools), Advanced (poster service address, RAWG key) shown only to the owner; others get “Show advanced settings”.
 
 ## Data
 
@@ -304,9 +303,10 @@ Answers only hitboxlog.github.io (and localhost for tests). IGDB is reached with
 
 Every request carries `Authorization: Bearer <KEY>`. Each person has a space: the owner uses plain KV keys, approved friends use `s:<id>:` keys.
 
-- **Cron, every minute:** with the stored Sony token (from `NPSSO`), read the account’s presence; a game appearing starts a session, disappearing ends it (sessions under 2 minutes are dropped; a “still playing” mark every 5 minutes). Ticks the owner plus up to 15 friend spaces.
-- **Routes:** `/sessions` (finished sessions, plus the game playing now), `/check`, `/push` (the PC tracker sends sessions), `/pcconfig` (the “not a game” list the tracker reads), `/now`, `/request` (a friend asks for tracking), `/spaces` (owner approves or declines), `/npsso` (a friend connects PlayStation; checked with Sony before keeping), `/version` (its version, and whether it can update itself), `POST /selfupdate` (owner only).
+- **Cron, every minute:** with the stored Sony token (from the pasted code, else the `NPSSO` secret), read the account’s presence; a game appearing starts a session, disappearing ends it (sessions under 2 minutes are dropped; a “still playing” mark every 5 minutes). Ticks the owner plus up to 15 friend spaces.
+- **Routes:** `/sessions` (finished sessions, plus the game playing now), `/check`, `/push` (the PC tracker sends sessions), `/pcconfig` (the “not a game” list the tracker reads), `/now`, `/request` (a friend asks for tracking), `/spaces` (owner approves or declines), `/npsso` (you or a friend connect or renew PlayStation; Sony must accept the code before it replaces the sign-in in use; answers `refreshEnds`; an empty code disconnects a friend), `/version` (its version, and whether it can update itself), `POST /selfupdate` (owner only).
 - **Self-update:** the app compares `/version` with `PSN_WANT` after collecting sessions (at most every 10 minutes, owner only) and calls `/selfupdate` when the service is older. The worker fetches its own file from the site and refuses it unless it has the service name, a newer version, the main functions and the end-of-file mark (so a cut-off file is never installed). It checks through the Cloudflare API that the target Worker has the `PSN` store and `KEY`, then uploads with `PUT …/workers/scripts/hitbox-psn/content`, which replaces the code only. Afterwards it reads the bindings and cron again: a missing cron is put back, a missing binding is reported in Settings. Any failure before the upload leaves the running version alone.
+- **Sony sign-in:** the code is kept in the KV store as `npsso` (friends `s:<id>:npsso`) and never sent back or saved in the app. `/sessions` gives `refreshEnds`, when the sign-in ends. From 10 days before, a bar on the Games tab says so with “Renew now” (opens the PlayStation card) and “Later” (3 days, or 1 day once 3 or fewer are left). After it ends the bar says PS5 tracking has stopped, with the same button. For 3 minutes after a renewal the app ignores older answers, because the KV store can lag.
 - **In the app:** new sessions are collected after the saved ones load, then every 2 minutes while open. Unknown game names wait under “Add to Hitbox” (add, link to a game, or not a game). Deleted sessions are remembered by service id and never come back on any device.
 
 ## PC tracker (Windows)

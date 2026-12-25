@@ -3,7 +3,7 @@
 Hitbox is the user's game log. Three parts and their tests live in this repo (branch `main`, GitHub Pages from root, live at https://hitboxlog.github.io):
 
 - `index.html`: the whole web app (HTML + CSS + vanilla JS, no build step) plus `sw.js`, `manifest.webmanifest`, icons, `paper-light.png` / `paper-dark.png`. Firebase project `hitbox-f91bd` (Google sign-in, Firestore; rules in `firestore.rules.txt`, the user pastes them into Firebase).
-- `worker/`: Cloudflare Workers. `hitbox-art-worker.js` (IGDB, SteamGridDB, HowLongToBeat, news, trailers; updates itself from this repo) and `hitbox-psn-worker.js` (PS5 presence via the unofficial PSN API + PC sessions; KV binding `PSN`, secrets `NPSSO` and `KEY`, cron every minute; updates itself from this repo once `CF_TOKEN` and `CF_ACCOUNT` are set).
+- `worker/`: Cloudflare Workers. `hitbox-art-worker.js` (IGDB, SteamGridDB, HowLongToBeat, news, trailers; updates itself from this repo) and `hitbox-psn-worker.js` (PS5 presence via the unofficial PSN API + PC sessions; KV binding `PSN`, secret `KEY`, the Sony code pasted in Hitbox and kept in KV with the old `NPSSO` secret as fallback, cron every minute; updates itself from this repo once `CF_TOKEN` and `CF_ACCOUNT` are set).
 - `tracker/hitbox-tracker.ps1` + `tracker/version.txt`: the Windows PC tracker (PowerShell 5.1).
 - `tests/`: the saved test suite. `.github/workflows/tests.yml` runs it on every push and pull request.
 
@@ -37,7 +37,7 @@ Hitbox is the user's game log. Three parts and their tests live in this repo (br
 - Calendar `renderCal` / `renderDay`, Ribbons `renderRibbons`, Stats `renderStats`, Wrapped `wrapOpen`.
 - Discover: `renderDiscover`, `renderFind`, `dPillsHTML` / `dPanelHTML` / `dFiltPaint` (filter pills), `filtUpdate`, `renderNews`, `renderTrailers`, `dgOpen` / `dgPaint` (game page).
 - Friends: `fr*` functions, reactions `rx*`. Help `HELP` / `helpOpen`. Settings `setView`.
-- PS5/PC: `psnPull`, `psnRows`, `pcGroups` / `pcPlan` / `pcCommit`, `psnNoteRemoved`, `psnGoneSync`, `psnVerCheck` / `paintPsnVer` (service version, self-update).
+- PS5/PC: `psnPull`, `psnRows`, `pcGroups` / `pcPlan` / `pcCommit`, `psnNoteRemoved`, `psnGoneSync`, `psnVerCheck` / `paintPsnVer` (service version, self-update), `sonyTake` / `sonySoon` / `sonyBox` (Sony sign-in: end date, warning, paste box), `svcBarPaint` (bar on Games).
 - Format: `fmtMins` (`fmtHours` just calls it).
 
 ## Versions (always bump together)
@@ -49,7 +49,7 @@ Hitbox is the user's game log. Three parts and their tests live in this repo (br
 ## Edit, test, deploy
 
 1. Back up the file, patch with a Python `rep(old, new)` that asserts exactly one match.
-2. Run the saved tests: `cd tests && npm ci` once, then `npm test`. `npm run test:static` needs no browser: every script block, `sw.js` and both workers parse, and the version pairs match. `npm run test:app` is Playwright: every tab opens without page errors, and the rules above hold. One test: `npx playwright test -g "part of its name"`.
+2. Run the saved tests: `cd tests && npm ci` once, then `npm test`. `npm run test:static` needs no browser: every script block, `sw.js` and both workers parse, the version pairs match, and `psn.test.mjs` runs the PS5/PC service with a pretend Sony and store. `npm run test:app` is Playwright: every tab opens without page errors, and the rules above hold. One test: `npx playwright test -g "part of its name"`.
 3. A new feature, fix or rule gets a test in `tests/app.spec.mjs`. `tests/helpers.mjs` opens the app with the clock fixed at 15 Dec 2026 12:00, service workers blocked, `hb-games` / `hb-sessions` seeded and every outside request mocked or refused: a new worker route needs a mock there (`artAnswer` for the poster worker, the `PSN` block for the PS5/PC one). `hb.service.sessions` is what the PS5/PC service answers. A bug you find but don't fix yet goes in with `knownBug(...)`: it passes while the bug exists and fails once it's fixed, then make it a normal check. Don't push unless everything passes.
 4. Commit and push to `main` once tests pass (ask first for Firestore rules changes or data-model changes to saved data). Pages publishes in about a minute; if GitHub reports a failed "pages build and deployment", it's usually their server error: push an empty commit to redeploy.
 5. Update `REBUILD.md` in the same commit.
