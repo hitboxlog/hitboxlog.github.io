@@ -1338,9 +1338,10 @@ button.stat b { padding-right: 10px; }
         <label class="f"><span>Service address</span><input id="psnUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://hitbox-psn.yourname.workers.dev"></label>
         <label class="f"><span>Key</span><input id="psnKey" type="password" autocomplete="off" spellcheck="false" placeholder="The KEY you set in Cloudflare"></label>
         <div class="row-btns"><button id="psnSave" class="btn pri">Save and check</button></div>
+        <p id="psnVer" class="muted" style="font-size:14px;margin:0"></p>
         <details><summary>PC tracker for Windows</summary>
           <ol class="ilist" style="margin-bottom:8px">
-            <li>Update your service in Cloudflare with the newest code (hitbox-psn-worker.js), so it can take PC sessions.</li>
+            <li>Check that your service is up to date (the line above), so it can take PC sessions.</li>
             <li>On the Windows PC, download the tracker: <a href="tracker/hitbox-tracker.ps1" download="hitbox-tracker.ps1">hitbox-tracker.ps1</a>.</li>
             <li>Open PowerShell and run:<br><code style="word-break:break-all">powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\Downloads\hitbox-tracker.ps1" -Setup</code></li>
             <li>Paste the same service address and key as above. A small round icon appears next to the clock; it starts by itself with Windows.</li>
@@ -3670,6 +3671,31 @@ function psnGet(path) {
     if (!r.ok) throw new Error("The service answered " + r.status + "."); return r.json();
   });
 }
+/* the PS5 and PC service version this app needs; an older one that can update itself is asked to, with your key
+   (bump with WORKER_VERSION in worker/hitbox-psn-worker.js) */
+var PSN_WANT = "2026.12.25.1", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
+function psnVerCheck() {
+  if (!psn.url || !psn.key || psn.role !== "owner" || Date.now() - psnVer.at < 6e5) return;
+  psnVer.at = Date.now();
+  var url = psn.url, last = 0; try { last = Number(localStorage.getItem("hb-psnchk")) || 0; } catch (e) {}
+  psnGet("/version").then(function (j) {
+    if (psn.url !== url) return;
+    psnVer.v = j.version || "old"; psnVer.self = !!j.selfUpdate; paintPsnVer();
+    if (!verLess(psnVer.v, PSN_WANT) || !psnVer.self || Date.now() - last < 6e5) return;
+    try { localStorage.setItem("hb-psnchk", String(Date.now())); } catch (e) {}
+    psnVer.upd = "updating"; paintPsnVer();
+    return trkPost("/selfupdate").then(function (r) {
+      psnVer.upd = r.updated ? "updated" : (r.reason || "no answer"); psnVer.warn = r.warning || ""; if (r.updated) psnVer.v = r.to; paintPsnVer();
+    }).catch(function () { psnVer.upd = "no answer"; paintPsnVer(); });
+  }).catch(function (e) { if (/answered 404/.test(e.message)) { psnVer.v = "old"; psnVer.self = false; paintPsnVer(); } }); /* versions before self-update have no /version */
+}
+function paintPsnVer() {
+  var el = $("psnVer"); if (!el) return;
+  el.textContent = !psnVer.v || psn.role !== "owner" ? "" : psnVer.upd === "updating" ? "Updating your tracking service…" :
+    psnVer.upd === "updated" ? "Tracking service updated itself to the latest version." + (psnVer.warn ? " But " + psnVer.warn + "." : "") :
+    !verLess(psnVer.v === "old" ? "0" : psnVer.v, PSN_WANT) ? "Tracking service is up to date" + (psnVer.self ? " and updates itself." : ".") :
+    psnVer.self ? "Tracking service is out of date and will update itself" + (psnVer.upd ? " (last try: " + psnVer.upd + ")." : ".") : "Tracking service is out of date. Paste the new hitbox-psn-worker.js into Cloudflare once, or set it up to update itself.";
+}
 /* Matched games are filled in by themselves (same rules as PlayCounter: your hand-logged days stay yours).
    Games Hitbox doesn't know wait in Settings until you say where they go. */
 var psnGoneAt = 0;
@@ -3693,7 +3719,7 @@ function psnPull(manual) {
       var names = {}; res.added.forEach(function (a) { var g = gameById(map[a.k]); if (g) names[g.name] = (names[g.name] || 0) + a.r.mins; });
       toast("Played: " + Object.keys(names).map(function (n) { return n + " " + fmtMins(names[n]); }).join(", ") + (res.fill ? (res.add ? " · " : "") + "times set on " + res.fill + " of yours" : ""));
     }
-    psnPaint(manual ? res : null);
+    psnPaint(manual ? res : null); psnVerCheck();
   }); }).catch(function (e) { psnState.busy = false; if (e.pending) { psnState.wait = true; psnState.err = ""; psnPaint(); return; } psnState.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach the service. Check the address and that the Worker is deployed." : e.message; psnPaint(); });
 }
 /* "Playing now" on the Games tab: what your PS5 and PC are running right now, from your service */
@@ -3804,7 +3830,7 @@ function psnPaint(res) {
 $("psnSave").addEventListener("click", function () {
   var u = $("psnUrl").value.trim(), k = $("psnKey").value.trim();
   if (u && !/^https:\/\/[^\s/]+/.test(u)) { $("psnMsg").textContent = "The address should start with https://"; return; }
-  psnSet(u, k); if (!u) { psnState = { pending: [], now: null, err: "", at: 0, busy: false }; psnPaint(); return; }
+  psnSet(u, k); psnVer = { v: "", self: false, upd: "", warn: "", at: 0 }; paintPsnVer(); if (!u) { psnState = { pending: [], now: null, err: "", at: 0, busy: false }; psnPaint(); return; }
   psnPull(true);
 });
 $("psnNow").addEventListener("click", function () { psnPull(true); pcIgnoreGet(); });
