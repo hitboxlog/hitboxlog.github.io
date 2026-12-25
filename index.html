@@ -1083,6 +1083,7 @@ label.f > span, div.f > span { font-weight: 500; }
 .clash { border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
 .svcbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid color-mix(in srgb, var(--paused) 45%, var(--line)); background: color-mix(in srgb, var(--paused) 10%, var(--card)); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
 .svcbar span { flex: 1; min-width: 200px; }
+#bkBar span { min-width: 130px; }
 .nowbar { display: flex; flex-direction: column; gap: 6px; }
 .nowitem { display: flex; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--playing) 35%, var(--line)); background: color-mix(in srgb, var(--playing) 8%, var(--card)); border-radius: 8px; padding: 8px 12px; text-align: left; color: var(--ink); cursor: pointer; }
 .nowitem .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--playing); box-shadow: 0 0 0 0 color-mix(in srgb, var(--playing) 60%, transparent); }
@@ -1176,6 +1177,7 @@ button.stat b { padding-right: 10px; }
   <div class="searchrow"><input id="libQ" type="search" placeholder="Search your games" aria-label="Search your games"><select id="libPlat" aria-label="Platform"></select></div>
   <div id="libChips" class="chips" role="group" aria-label="Filter by status"></div>
   <div id="svcBar" class="svcbar" hidden></div>
+  <div id="bkBar" class="svcbar" hidden><span id="bkBarMsg"></span><button class="btn sm pri" data-bk="down">Download</button><button class="btn sm" data-bk="later">Later</button></div>
   <div id="nowBar" class="nowbar" hidden></div>
   <div id="libList"></div>
 </section>
@@ -1279,6 +1281,7 @@ button.stat b { padding-right: 10px; }
     <div class="in">
       <div class="sub">
         <h3>Backup and export</h3>
+        <p id="bkLast" class="muted" style="margin:0 0 8px;font-size:14px"></p>
         <div class="row-btns"><button id="bkDown" class="btn">Download backup</button><label class="btn" for="bkFile">Restore a backup</label><input id="bkFile" type="file" accept=".json,application/json" class="sr"></div>
       <p class="muted" style="margin:12px 0 6px;font-size:14px">Export as a spreadsheet (opens in Excel or Google Sheets)</p>
       <div class="row-btns"><button id="csvGames" class="btn">Games (CSV)</button><button id="csvSess" class="btn">Sessions (CSV)</button></div>
@@ -1792,6 +1795,7 @@ function attachCloud(user) {
     if (x.artUrl && x.artUrl !== artUrl) setArtUrl(x.artUrl, false);
     else if (!x.artUrl && artUrl && artUrl !== ART_DEFAULT) cloud.settings.set({ artUrl: artUrl }, { merge: true }).catch(function () {});
     if (typeof x.ttbMine === "boolean" || typeof x.ttbInfo === "boolean") { if (typeof x.ttbMine === "boolean") settings.ttbMine = x.ttbMine; if (typeof x.ttbInfo === "boolean") settings.ttbInfo = x.ttbInfo; lsSet("hb-settings", settings); }
+    bkMerge(x);
     if (x.weekStart === 0 || x.weekStart === 1) { settings.weekStart = x.weekStart; lsSet("hb-settings", settings); renderAll(); }
     if (x.psnUrl && (x.psnUrl !== psn.url || x.psnKey !== psn.key)) { psnSet(x.psnUrl, x.psnKey, false); psnPaint(); }
     if (Array.isArray(x.psnGone) && x.psnGone.some(function (id) { return (psn.gone || []).indexOf(id) < 0; })) { psn.gone = (psn.gone || []).concat(x.psnGone.filter(function (id) { return (psn.gone || []).indexOf(id) < 0; })); lsSet("hb-psn", psn); }
@@ -2508,7 +2512,7 @@ function renderLibrary() {
   $("libChips").innerHTML = '<button class="s-home" data-f="all" aria-pressed="' + (libFilter === "all") + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>' + FILTERS.map(function (s) {
     return '<button class="s-' + s + (counts[s] ? "" : " zero") + '" data-f="' + s + '" aria-pressed="' + (libFilter === s) + '">' + F_NAME[s] + '<span class="n">' + (counts[s] || 0) + "</span></button>";
   }).join("");
-  svcBarPaint(); nowPaint();
+  svcBarPaint(); bkPaint(); nowPaint();
   if (!games.length) { $("libList").innerHTML = '<div class="empty"><span>No games yet. Add the ones you\'re playing and the ones you want to play.</span><button class="btn sm pri" data-act="add">Add a game</button></div>'; return; }
   if (libFilter === "all" && !q) {
     var playing = G.filter(function (g) { return g.status === "playing"; }).sort(byLast);
@@ -2555,6 +2559,7 @@ function renderSettings() {
   $("wsState").textContent = "Week starts on " + (settings.weekStart === 1 ? "Monday" : "Sunday");
   psnPaint(); if (psnState && !psnState.ignLoaded && psn && psn.url) { psnState.ignLoaded = true; pcIgnoreGet(); }
   $("dataState").textContent = games.length + " game" + (games.length === 1 ? "" : "s") + " · " + sessions.length + " session" + (sessions.length === 1 ? "" : "s");
+  bkPaint();
 }
 ["ttbOnMine", "ttbOnInfo"].forEach(function (id) { $(id).addEventListener("change", function () {
   var k = id === "ttbOnMine" ? "ttbMine" : "ttbInfo", o = {}; settings[k] = $(id).checked; lsSet("hb-settings", settings);
@@ -4523,10 +4528,40 @@ var tilt = (function () {
 })();
 
 /* ---------- Backup ---------- */
+/* settings.bkAt = last backup downloaded, settings.bkLater = last "Later"; both sync, the newest one wins */
+var BK_EVERY = 30 * 864e5, BK_LATER = 7 * 864e5;
+function bkDue() {
+  if (!games.length) return false;
+  var now = Date.now(), from = settings.bkAt || games.reduce(function (m, g) { return g.addedAt > 1e11 && g.addedAt < m ? g.addedAt : m; }, now);
+  return now - from >= BK_EVERY && now - (settings.bkLater || 0) >= BK_LATER;
+}
+function bkPaint() {
+  $("bkBar").hidden = !bkDue();
+  $("bkBarMsg").textContent = settings.bkAt ? "It's been " + Math.floor((Date.now() - settings.bkAt) / 864e5) + " days since your last backup." : "Time to back up your log: no backup noted yet.";
+  $("bkLast").textContent = settings.bkAt ? "Last backup: " + dayName(ymd(new Date(settings.bkAt))) : "No backup noted yet.";
+}
+function bkSet(k) {
+  var o = {}; o[k] = settings[k] = Date.now(); lsSet("hb-settings", settings); bkPaint();
+  if (cloud) cloud.settings.set(o, { merge: true }).catch(function () {});
+}
+function bkMerge(x) {
+  var up = {};
+  ["bkAt", "bkLater"].forEach(function (k) {
+    if (x[k] > (settings[k] || 0)) settings[k] = x[k];
+    else if (settings[k] > (x[k] || 0)) up[k] = settings[k];
+  });
+  lsSet("hb-settings", settings); bkPaint();
+  if (cloud && Object.keys(up).length) cloud.settings.set(up, { merge: true }).catch(function () {});
+}
+$("bkBar").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-bk]"); if (!b) return;
+  if (b.dataset.bk === "later") { bkSet("bkLater"); return; }
+  $("bkDown").click(); toast("Backup downloaded.");
+});
 $("bkDown").addEventListener("click", function () {
   var blob = new Blob([JSON.stringify({ app: "hitbox", v: 1, at: new Date().toISOString(), games: games, sessions: sessions }, null, 1)], { type: "application/json" });
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "hitbox-backup-" + todayKey() + ".json"; document.body.appendChild(a); a.click();
-  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); $("bkMsg").textContent = "Backup downloaded.";
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); $("bkMsg").textContent = "Backup downloaded."; bkSet("bkAt");
 });
 /* spreadsheet export: one file of games, one of sessions */
 function csvCell(v) { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
