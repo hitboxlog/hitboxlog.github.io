@@ -20,7 +20,7 @@ function setup({ good = [NEW], refresh = true, store = {}, env = {}, presence = 
     }
     if (url.pathname.endsWith("/oauth/token")) {
       if (o.body.get("grant_type") === "refresh_token") return sony.refresh ? reply({ access_token: "A2", expires_in: 3600, refresh_token: o.body.get("refresh_token") }) : reply({}, 400);
-      return reply({ access_token: "A", expires_in: 3600, refresh_token: "R-" + o.body.get("code"), refresh_token_expires_in: 60 * 86400 });
+      return reply({ access_token: "A", expires_in: 3600, refresh_token: "R-" + o.body.get("code"), refresh_token_expires_in: 10 * 86400 });
     }
     if (url.pathname.endsWith("/accounts/me")) return reply({ accountId: "42" });
     if (url.pathname.endsWith("/basicPresences")) return reply({ basicPresence: {} }, sony.presence);
@@ -76,11 +76,25 @@ test("Tracking works from the pasted code alone, and falls back to the NPSSO sec
   const d = setup(); await d.minute();
   assert.equal(d.kv.size, 0);
 });
-test("The hourly token refresh keeps the real end date", async () => {
-  const ends = Date.now() + 5 * DAY, s = setup({ store: { auth: inUse(ends, 1), npsso: OLD } });
-  await s.minute();
-  assert.equal(s.json("auth").access, "A2");
-  assert.equal(s.json("auth").refreshEnds, ends);
+test("The end date is the pasted code's, not the 10 days Sony gives each refresh token", async () => {
+  const days = r => Math.round((Date.parse(r.refreshEnds) - Date.now()) / DAY);
+  const s = setup({ store: { auth: inUse(), npsso: OLD } });
+  /* Sony's page says how long the code has left; without that, 60 days */
+  assert.equal(days(await s.call("/npsso", { npsso: `{"npsso":"${NEW}","expires_in":${50 * 86400}}` })), 50);
+  /* the same code again doesn't get younger, whatever comes with it */
+  assert.equal(days(await s.call("/npsso", { npsso: NEW })), 50);
+  /* an hourly refresh, or signing in again with it, leaves the date alone */
+  for (const refresh of [true, false]) {
+    s.sony.refresh = refresh; s.kv.set("auth", JSON.stringify({ ...s.json("auth"), accessEnds: 1 })); await s.minute();
+    assert.equal(days(await s.call("/sessions")), 50);
+  }
+  /* a sign-in from before the service kept the date: 60 days from when the code was accepted */
+  const b = setup({ store: { auth: { ...inUse(), npssoUsed: Date.now() - 5 * DAY }, npsso: OLD } });
+  assert.equal(days(await b.call("/sessions")), 55);
+  /* running on the older secret because the pasted code died: go by the token, so Hitbox warns */
+  const c = setup({ good: [OLD], refresh: false, store: { auth: { ...inUse(), accessEnds: 1, npssoUsed: Date.now() - 5 * DAY }, npsso: BAD }, env: { NPSSO: OLD } });
+  await c.minute();
+  assert.equal(days(await c.call("/sessions")), 10);
 });
 test("A friend connects and disconnects without touching the owner's sign-in", async () => {
   const auth = inUse(), s = setup({ store: { auth, npsso: OLD, "key:pal": { sp: "p1" } } });

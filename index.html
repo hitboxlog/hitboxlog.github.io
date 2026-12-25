@@ -3720,7 +3720,7 @@ function psnGet(path) {
 }
 /* the PS5 and PC service version this app needs; an older one that can update itself is asked to, with your key
    (bump with WORKER_VERSION in worker/hitbox-psn-worker.js) */
-var PSN_WANT = "2026.12.25.4", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
+var PSN_WANT = "2026.12.25.5", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
 function psnVerCheck() {
   if (!psn.url || !psn.key || psn.role !== "owner" || Date.now() - psnVer.at < 6e5) return;
   psnVer.at = Date.now();
@@ -3760,7 +3760,7 @@ function sonyDate() { return new Date(psnState.ends).toLocaleDateString("en-GB",
 /* the same in a few words, for the folded rows: [text, state] */
 function sonyLeft() {
   if (!psnState.ps5) return ["Not connected", "off"]; if (sonyBad()) return ["Expired", "warn"];
-  var d = sonyDays(); return d === null ? ["Connected", "ok"] : [d < 1 ? "Ends today" : d + (d === 1 ? " day left" : " days left"), sonySoon() ? "warn" : "ok"];
+  var d = sonyDays(); return d === null ? ["Connected", "ok"] : [psnState.ends < Date.now() ? "Overdue" : d + (d === 1 ? " day left" : " days left"), sonySoon() ? "warn" : "ok"];
 }
 var sonyOpen = false; /* the PlayStation row stays as you left it when it's painted again */
 document.addEventListener("toggle", function (e) { if (e.target.id === "sonyRow" && e.target.isConnected) sonyOpen = e.target.open; }, true);
@@ -3831,7 +3831,8 @@ function svcBarPaint() {
     act = '<button class="btn sm pri" data-svc="fix">' + (sonyBad() ? "Renew now" : "How to fix") + "</button>";
   } else if (psn.url && sonySoon() && !(psn.renewLater > todayKey())) {
     var left = sonyDays();
-    msg = "The Sony sign-in for PS5 tracking runs out " + (left < 1 ? "today" : left === 1 ? "in 1 day" : "in " + left + " days") + " (" + sonyDate() + "). Renew it before then so no play is missed.";
+    msg = psnState.ends < Date.now() ? "The Sony sign-in for PS5 tracking was due to run out on " + sonyDate() + " and can stop any day. Renew it now so no play is missed." :
+      "The Sony sign-in for PS5 tracking runs out " + (left < 1 ? "today" : left === 1 ? "in 1 day" : "in " + left + " days") + " (" + sonyDate() + "). Renew it before then so no play is missed.";
     act = '<div class="row-btns"><button class="btn sm pri" data-svc="fix">Renew now</button><button class="btn sm" data-svc="later">Later</button></div>';
   } else if (psn.url && psnState.pending && psnState.pending.length) {
     var grp = pcGroups(psnState.pending), names = Object.keys(grp).map(function (k) { return grp[k].name; }), mins = psnState.pending.reduce(function (a, r) { return a + r.mins; }, 0);
@@ -3936,7 +3937,7 @@ function trkName() { var u = fbAuth && fbAuth.currentUser; return (u && (u.displ
 function sonyBox() {
   var ps = psnState.ps5, bad = ps && sonyBad(), ok = ps && !bad, soon = ok && sonySoon(), open = !ok || soon || psnState.renewOpen;
   var btns = (open ? "" : '<button class="btn sm" id="trkRenew">Renew now</button>') + (ok && psn.role === "friend" ? '<button class="btn sm" id="trkPsOff">Disconnect</button>' : "");
-  return (bad ? '<span class="trkbad">Sony\'s sign-in has expired. Connect again below.</span>' : soon ? '<span class="trkbad">Sony\'s sign-in runs out on ' + esc(sonyDate()) + ". Renew it below.</span>" :
+  return (bad ? '<span class="trkbad">Sony\'s sign-in has expired. Connect again below.</span>' : soon ? '<span class="trkbad">Sony\'s sign-in ' + (psnState.ends < Date.now() ? "was due to run out" : "runs out") + " on " + esc(sonyDate()) + ". Renew it below.</span>" :
       ok ? '<span class="trkok">Connected ✓' + (psnState.ends ? " Lasts until " + esc(sonyDate()) + "." : "") + "</span>" : "") +
     (ok && psnState.used ? '<span class="muted" style="font-size:13px">Sony last accepted a code on ' + esc(new Date(psnState.used).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " at " + hhmm(new Date(psnState.used))) + ".</span>" : "") +
     (btns ? '<div class="row-btns">' + btns + "</div>" : "") +
@@ -4009,10 +4010,10 @@ document.addEventListener("input", function (e) {
   function done(msg) { psnState.pasted = msg; $("trk")._h = null; psnPaint(); }
   trkPost("/npsso", { npsso: v }).then(function (j) {
     psnState.ps5 = true; psnState.err = ""; psnState.ends = Date.parse(j.refreshEnds || "") || 0; psnState.renewed = psnState.used = Date.now();
-    /* accepted, but the end date didn't move: the code belongs to the sign-in you already had */
-    var kept = before && psnState.ends - before < 864e5; psnState.renewOpen = !!kept;
+    /* the code already in use: accepted, but it still ends when it did */
+    var kept = j.same && before && psnState.ends - before < 864e5; psnState.renewOpen = !!kept;
     if (!kept) { delete psn.renewLater; lsSet("hb-psn", psn); }
-    done(kept ? "Sony accepted this code, but it's " + (j.same ? "the same code as before" : "from the same sign-in as before") + ", so it still ends on " + sonyDate() + ". Sign out at playstation.com, sign in again, then copy the new code." : "");
+    done(kept ? "Sony accepted this code, but it's the same code as before, so it still ends on " + sonyDate() + ". Sign out at playstation.com, sign in again, then copy the new code." : "");
     toast(kept ? "The end date hasn't moved" : "PlayStation connected" + (psnState.ends ? " until " + sonyDate() : "")); setTimeout(function () { psnPull(false); }, 1500); })
     .catch(function (x) { done("Not renewed. " + (/fetch|network|load failed/i.test(x.message) ? "Couldn't reach your tracking service. Try again." : x.message)); });
 });

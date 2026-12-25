@@ -21,7 +21,7 @@
    so it stays inside the free plan. */
 
 const SERVICE = "hitbox-psn";
-const WORKER_VERSION = "2026.12.25.4";
+const WORKER_VERSION = "2026.12.25.5";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-psn-worker.js";
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
 const CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891";
@@ -73,6 +73,11 @@ async function saveTokens(c, j, auth) { await withTokens(j, auth); await putJ(c,
 async function tokensFromNpsso(npsso) {
   return withTokens(await tokenRequest({ code: await codeFromNpsso(npsso), grant_type: "authorization_code", redirect_uri: REDIRECT_URI }), { npssoUsed: Date.now() });
 }
+/* When you need to paste a new code. The refresh token is no guide: Sony gives it a short life (about 10 days) that
+   starts again at each refresh. What runs out is the pasted code, about 60 days after signing in at playstation.com;
+   Sony's page says how long it has left. npssoEnds 0 = unknown (running on the older secret), so go by the token. */
+const CODE_MS = 60 * 864e5;
+function signInEnds(auth) { return ("npssoEnds" in auth ? auth.npssoEnds : auth.npssoUsed ? auth.npssoUsed + CODE_MS : 0) || auth.refreshEnds || 0; }
 async function signIn(c, force) {
   let auth = await getJ(c, "auth", {});
   const now = Date.now();
@@ -82,15 +87,24 @@ async function signIn(c, force) {
   }
   if (!c.npsso) throw new Error("PlayStation not connected");
   let err;
+  const was = auth;
   for (const n of new Set([c.npsso, c.npssoAlt].filter(Boolean))) {
-    try { auth = await tokensFromNpsso(n); await putJ(c, "auth", auth); return auth; } catch (e) { err = err || e; }
+    try {
+      auth = await tokensFromNpsso(n);
+      /* signing in again with the same code doesn't make it any younger */
+      if (n !== c.npsso) auth.npssoEnds = 0; else if (was.npssoUsed) { auth.npssoUsed = was.npssoUsed; auth.npssoEnds = signInEnds(was); }
+      await putJ(c, "auth", auth); return auth;
+    } catch (e) { err = err || e; }
   }
   throw err;
 }
 /* a newly pasted code: Sony has to accept it before it replaces the sign-in that's in use */
-async function connect(c, npsso) {
+async function connect(c, npsso, left) {
   const auth = await tokensFromNpsso(npsso);
   if (!auth.accountId) throw new Error("no account");
+  auth.npssoEnds = auth.npssoUsed + (left > 0 && left < 400 * 86400 ? left * 1000 : CODE_MS);
+  const was = npsso === c.npsso ? await getJ(c, "auth", {}) : {};
+  if (was.npssoUsed) auth.npssoEnds = Math.min(auth.npssoEnds, signInEnds(was));
   const r = await askPresence(auth); if (!r.ok) throw new Error("presence " + r.status);
   await c.env.PSN.put(c.p + "npsso", npsso); await putJ(c, "auth", auth); await delK(c, "status"); return auth;
 }
@@ -295,10 +309,10 @@ export default {
       /* Sony hands out the same code while you stay signed in there, and with it the same end date */
       const same = m[1] === c.npsso || m[1] === c.npssoAlt;
       let auth;
-      try { auth = await connect(c, m[1]); }
+      try { auth = await connect(c, m[1], Number((raw.match(/"expires_in"\s*:\s*(\d+)/) || [])[1])); }
       catch (e) { return json(req, { error: "Sony didn't accept that code (" + String(e.message) + "). Sign in at playstation.com again and copy a fresh one." }, 400); }
       if (!c.owner && !ps.includes(c.sp)) { ps.push(c.sp); await putJ(ROOT(env), "ps5spaces", ps); }
-      return json(req, { ok: true, connected: true, same, refreshEnds: new Date(auth.refreshEnds).toISOString() });
+      return json(req, { ok: true, connected: true, same, refreshEnds: new Date(signInEnds(auth)).toISOString() });
     }
     if (url.pathname === "/sessions") {
       const since = Date.parse(url.searchParams.get("since") || "") || 0;
@@ -307,7 +321,7 @@ export default {
         sessions: list.filter((s) => Date.parse(s.end) > since),
         now: cur ? { title: cur.title, platform: cur.platform, start: new Date(cur.start).toISOString() } : null,
         pcNow: pcNow && Date.now() - pcNow.at < 20 * 60e3 ? { title: pcNow.title, exe: pcNow.exe, platform: "PC", start: pcNow.start } : null,
-        error: st.error || "", signedIn: !!auth.accountId, refreshEnds: auth.refreshEnds ? new Date(auth.refreshEnds).toISOString() : "",
+        error: st.error || "", signedIn: !!auth.accountId, refreshEnds: signInEnds(auth) ? new Date(signInEnds(auth)).toISOString() : "",
         renewedAt: auth.npssoUsed ? new Date(auth.npssoUsed).toISOString() : "",
         owner: !!c.owner, ps5: !!c.npsso
       });

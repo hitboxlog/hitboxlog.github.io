@@ -355,6 +355,8 @@ test.describe("The Sony sign-in", () => {
     signedIn(hb, "2026-12-16T11:00:00Z");
     await left("1 day left", "warn");
     await expect(page.locator("#trkNp")).toBeVisible();
+    signedIn(hb, "2026-12-14T11:00:00Z");
+    await left("Overdue", "warn");
     signedIn(hb, "2026-12-14T11:00:00Z", { error: "npsso refused (302)" });
     await hb.pull().catch(() => {}); /* pull() expects no error */
     await expect(page.locator("#sonyRow .advst")).toHaveText("Expired");
