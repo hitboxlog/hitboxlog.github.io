@@ -1,0 +1,282 @@
+import { test, expect, knownBug, game, session, played } from "./helpers.mjs";
+
+/* The clock stands at Tuesday 15 December 2026, 12:00 (see NOW in helpers.mjs) */
+const TODAY = "2026-12-15", YESTERDAY = "2026-12-14";
+const STATUSES = ["playing", "infinite", "paused", "backlog", "wishlist", "finished", "dropped"];
+/* "7.5 h", "7.5h", "1.8 hours" */
+const DECIMAL_HOURS = /\d[.,]\d+\s*(h|hrs?|hours?)\b/i;
+
+const LOG = {
+  games: [
+    game("Alpha", "playing", { startedAt: "2026-12-01", igdbId: 11, steamId: "1" }),
+    game("Bravo", "infinite", { startedAt: "2026-10-01" }),
+    game("Charlie", "paused", { startedAt: "2026-11-01" }),
+    game("Delta", "backlog", { order: 1000 }),
+    game("Echo", "wishlist", { released: "2026-12-20" }),
+    game("Foxtrot", "finished", { startedAt: "2026-11-20", finishedAt: "2026-12-05" }),
+    game("Golf", "dropped", { startedAt: "2026-11-02" })
+  ],
+  sessions: [
+    session("s1", "Alpha", TODAY, 108, { start: "09:00" }),
+    session("s2", "Alpha", YESTERDAY, 95),
+    session("s3", "Bravo", TODAY, 45, { src: "ps5", start: "11:00" }),
+    session("s4", "Charlie", "2026-11-03", 150, { src: "pc", start: "20:15" }),
+    session("s5", "Foxtrot", "2026-12-05", 397),
+    session("s6", "Golf", "2026-11-02", 20, { src: "playcounter", start: "18:00" }),
+    session("s7", "Bravo", "2026-10-09", 0, { noTime: true })
+  ]
+};
+const TABS = [
+  { name: "Games", go: hb => hb.tab("library"), view: "#view-library", shows: "Alpha" },
+  { name: "Calendar", go: hb => hb.tab("cal"), view: "#view-cal", shows: "December 2026" },
+  { name: "Ribbons", go: async hb => { await hb.tab("cal"); await hb.page.locator('#view-cal [data-calsw="ribbons"]').click(); }, view: "#view-ribbons", shows: "Alpha" },
+  { name: "Friends", go: hb => hb.tab("friends"), view: "#view-friends", shows: "Friends" },
+  { name: "Stats", go: hb => hb.tab("stats"), view: "#view-stats", shows: "Most played" },
+  { name: "Discover, Find games", go: hb => hb.tab("discover"), view: "#view-discover", shows: "Mock Quest" },
+  { name: "Discover, News", go: async hb => { await hb.tab("discover"); await hb.page.locator('[data-dt="news"]').click(); }, view: "#view-discover", shows: "Mock Quest gets a date" },
+  { name: "Discover, Trailers", go: async hb => { await hb.tab("discover"); await hb.page.locator('[data-dt="trl"]').click(); }, view: "#view-discover", shows: "Mock Quest" },
+  { name: "Settings", go: hb => hb.page.locator("#setBtn").click(), view: "#view-settings", shows: "Automatic tracking" }
+];
+
+test.describe("Every tab opens without page errors", () => {
+  for (const t of TABS) test(t.name, async ({ hb, page }) => {
+    await hb.open(LOG);
+    await t.go(hb);
+    await expect(page.locator(t.view)).toBeVisible();
+    await expect(page.locator(t.view)).toContainText(t.shows);
+    await expect(page.locator("main .view:visible, body > .view:visible")).toHaveCount(1);
+    await hb.settle();
+    await page.reload(); /* and again as the tab Hitbox starts on */
+    await expect(page.locator(t.view)).toContainText(t.shows);
+    await hb.settle();
+  });
+
+  test("Games: every status chip", async ({ hb, page }) => {
+    await hb.open(LOG);
+    for (const [i, st] of STATUSES.entries()) {
+      await page.locator(`#libChips [data-f="${st}"]`).click();
+      await expect(page.locator("#libList")).toContainText(LOG.games[i].name);
+    }
+  });
+
+  test("Stats: every period", async ({ hb, page }) => {
+    await hb.open(LOG);
+    await hb.tab("stats");
+    for (const m of ["week", "month", "year", "all"]) {
+      await page.locator(`#stMode [data-sm="${m}"]`).click();
+      await expect(page.locator("#stBody")).toContainText("Alpha");
+    }
+  });
+
+  test("A game's sheet, Mine and Info", async ({ hb, page }) => {
+    await hb.open(LOG);
+    await page.locator('#libList .tilebtn[data-game="Alpha"]').click();
+    await expect(page.locator("#dlgGame .msess")).toContainText("1h 48m");
+    await page.locator('#dlgGame [data-gtab="info"]').click();
+    await expect(page.locator("#gInfo")).toContainText("Mock Quest");
+  });
+
+  test("An empty log gets the welcome", async ({ hb, page }) => {
+    await hb.open({ storage: { "hb-welcomed": "", "hb-psn": { url: "", key: "" } } });
+    await hb.settle();
+    await expect(page.locator("#dlgWelcome")).toBeVisible();
+  });
+});
+
+test.describe("Time is shown as hours and minutes", () => {
+  test("The formatter", async ({ hb, page }) => {
+    await hb.open();
+    const out = await page.evaluate(() => [0, 45, 60, 90, 108, 6005].map(m => [fmtMins(m), fmtHours(m)]));
+    expect(out).toEqual(["0m", "45m", "1h", "1h 30m", "1h 48m", "100h 5m"].map(x => [x, x]));
+  });
+
+  test("A day on the calendar", async ({ hb, page }) => {
+    await hb.open(LOG);
+    await hb.openDay(TODAY);
+    await expect(page.locator('#dayList [data-sess="s1"] .num')).toHaveText("1h 48m");
+    await expect(page.locator("#dayTot")).toHaveText("2h 33m");
+    await expect(page.locator(`#calGrid [data-d="${TODAY}"] .hrs`)).toHaveText("2h 33m");
+  });
+
+  test("No decimal hours on any tab or game sheet", async ({ hb, page }) => {
+    await hb.open(LOG);
+    for (const t of TABS) {
+      await t.go(hb);
+      await expect(page.locator(t.view)).toContainText(t.shows);
+      expect(await page.locator(t.view).innerText(), t.name).not.toMatch(DECIMAL_HOURS);
+    }
+    await hb.tab("stats");
+    for (const m of ["week", "month", "year", "all"]) {
+      await page.locator(`#stMode [data-sm="${m}"]`).click();
+      expect(await page.locator("#stBody").innerText(), "Stats, " + m).not.toMatch(DECIMAL_HOURS);
+    }
+    for (const g of LOG.games) {
+      await page.evaluate(id => openGame(id), g.id);
+      await expect(page.locator("#gTitle")).toHaveText(g.name);
+      expect(await page.locator("#gBody").innerText(), g.name).not.toMatch(DECIMAL_HOURS);
+      await page.locator("#dlgGame [data-close]:visible").first().click();
+    }
+  });
+
+  test("Known bug: the time-to-beat bar", async ({ hb, page }) => {
+    await hb.open({
+      games: [game("Alpha", "playing", { igdbId: 11 })], sessions: [session("s1", "Alpha", TODAY, 450)],
+      storage: { "hb-ttb": { 11: { h: 20, n: 30, c: 50, count: 9, src: "hltb", at: Date.parse(TODAY), v: 4 } } }
+    });
+    await page.locator('#libList .tilebtn[data-game="Alpha"]').click();
+    const bar = page.locator("#gBody .ttbt");
+    await expect(bar).toContainText("played");
+    const text = await bar.innerText();
+    await knownBug("the time-to-beat bar shows your time as \"7.5 h played\"", () => expect(text).not.toMatch(DECIMAL_HOURS));
+  });
+
+  test("Known bug: Wrapped", async ({ hb, page }) => {
+    await hb.open(LOG);
+    await hb.tab("stats");
+    await page.locator('#stMode [data-sm="year"]').click();
+    await page.locator("#stWrap").click();
+    await expect(page.locator("#dlgWrap")).toBeVisible();
+    const text = await page.locator("#wSl").evaluate(el => [...el.querySelectorAll(".wsl")].map(s => s.textContent).join("\n"));
+    expect(text).toContain("Alpha");
+    await knownBug("Wrapped shows hours as decimals (\"3.4 h\")", () => expect(text).not.toMatch(DECIMAL_HOURS));
+  });
+});
+
+test.describe("Deleted sessions stay gone", () => {
+  const ps5 = played("a1", "Alpha", "2026-12-14T18:00:00Z", 62), pc = played("a2", "Alpha", "2026-12-14T21:00:00Z", 40, "PC");
+  const alpha = () => [game("Alpha", "playing", { startedAt: "2026-12-01" })];
+
+  test("One logged by hand, after a reload", async ({ hb, page }) => {
+    await hb.open(LOG);
+    await hb.deleteSession(TODAY, "s1");
+    await page.reload();
+    await hb.settle();
+    expect((await hb.sessions()).map(s => s.id)).toEqual(["s2", "s3", "s4", "s5", "s6", "s7"]);
+  });
+
+  for (const [name, row] of [["PS5", ps5], ["PC", pc]])
+    test(`A ${name} one the service sends again`, async ({ hb, page }) => {
+      await hb.open({ games: alpha() });
+      hb.service.sessions = [row];
+      await hb.pull();
+      const [s] = await hb.sessions();
+      expect(s).toMatchObject({ gameId: "Alpha", src: name.toLowerCase(), mins: Math.round(row.secs / 60) });
+      await hb.deleteSession(YESTERDAY, s.id);
+      await hb.pull();
+      expect(await hb.sessions()).toEqual([]);
+      await page.reload();
+      await hb.pull();
+      expect(await hb.sessions()).toEqual([]);
+    });
+
+  test("One logged by hand that took its clock time from the PS5", async ({ hb }) => {
+    await hb.open({ games: alpha(), sessions: [session("mine", "Alpha", YESTERDAY, 60)] });
+    hb.service.sessions = [ps5];
+    await hb.pull();
+    expect(await hb.sessions()).toMatchObject([{ id: "mine", mins: 60, start: "18:00", pc: [expect.any(String)] }]);
+    await hb.deleteSession(YESTERDAY, "mine");
+    await hb.pull();
+    expect(await hb.sessions()).toEqual([]);
+  });
+
+  test("A PS5 one replaced by your own", async ({ hb, page }) => {
+    await hb.open({ games: alpha() });
+    hb.service.sessions = [ps5];
+    await hb.pull();
+    await hb.openDay(YESTERDAY);
+    await page.locator("#dayLog").click();
+    await page.locator("#lgH").fill("3");
+    await page.locator("#lgM").fill("0");
+    await page.locator("#lgSave").click();
+    await page.locator('#lgClash [data-clash="replace"]').click();
+    await expect(page.locator("#dlgLog")).toBeHidden();
+    await hb.pull();
+    expect(await hb.sessions()).toMatchObject([{ src: "manual", mins: 180 }]);
+  });
+
+  test("The PS5 sessions of a removed game, when the game is added again", async ({ hb, page }) => {
+    await hb.open({ games: alpha() });
+    hb.service.sessions = [ps5];
+    await hb.pull();
+    expect(await hb.sessions()).toHaveLength(1);
+    await hb.removeGame("Alpha");
+    await page.evaluate(() => { addGame({ name: "Alpha" }, "playing"); });
+    await hb.pull();
+    expect(await hb.sessions()).toEqual([]);
+  });
+
+  test("Known bug: a removed game's hand-logged session with a PS5 clock time", async ({ hb, page }) => {
+    await hb.open({ games: alpha(), sessions: [session("mine", "Alpha", YESTERDAY, 60)] });
+    hb.service.sessions = [ps5];
+    await hb.pull();
+    expect(await hb.sessions()).toMatchObject([{ id: "mine", start: "18:00" }]);
+    await hb.removeGame("Alpha");
+    expect(await hb.sessions()).toEqual([]);
+    await page.evaluate(() => { addGame({ name: "Alpha" }, "playing"); });
+    await hb.pull();
+    const back = await hb.sessions();
+    await knownBug("removeGame() doesn't forget the PS5/PC ids behind hand-logged sessions, so that play comes back", () => expect(back).toEqual([]));
+  });
+
+  test("One deleted on another device", async ({ hb, page }) => {
+    await hb.open({ games: alpha() });
+    hb.service.sessions = [ps5];
+    /* the account's settings list the deleted ids; stand in for Firestore, which these tests don't load */
+    await page.evaluate(row => {
+      const ids = psnRows([row]).map(r => r.id);
+      cloud = { settings: { get: () => { cloud = null; return Promise.resolve({ exists: true, data: () => ({ psnGone: ids }) }); } } };
+    }, ps5);
+    await hb.pull();
+    expect(await hb.sessions()).toEqual([]);
+    expect((await hb.saved("hb-psn")).gone).toHaveLength(1);
+  });
+});
+
+test.describe("Automatic sessions", () => {
+  test("Never change a game's status or dates", async ({ hb }) => {
+    const games = STATUSES.map(st => game(st, st, st === "finished" ? { finishedAt: "2026-12-01" } : {}));
+    await hb.open({ games });
+    hb.service.sessions = STATUSES.flatMap((st, i) => [
+      played("p" + i, st, "2026-12-14T18:00:00Z", 62), played("c" + i, st, "2026-12-13T18:00:00Z", 62, "PC")]);
+    await hb.pull();
+    expect(await hb.sessions()).toHaveLength(STATUSES.length * 2);
+    const pick = g => ({ id: g.id, status: g.status, startedAt: g.startedAt, finishedAt: g.finishedAt });
+    expect((await hb.games()).map(pick)).toEqual(games.map(pick));
+  });
+
+  test("Never block another one on the same day", async ({ hb }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    hb.service.sessions = [played("a1", "Alpha", "2026-12-14T09:00:00Z", 30)];
+    await hb.pull();
+    hb.service.sessions.push(played("a2", "Alpha", "2026-12-14T15:00:00Z", 90), played("a3", "Alpha", "2026-12-14T20:00:00Z", 45, "PC"));
+    await hb.pull();
+    expect((await hb.sessions()).map(s => s.mins).sort((a, b) => a - b)).toEqual([30, 45, 90]);
+  });
+
+  test("Leave a day you logged by hand as it is", async ({ hb }) => {
+    await hb.open({ games: [game("Alpha", "playing")], sessions: [session("mine", "Alpha", YESTERDAY, 180)] });
+    hb.service.sessions = [played("a1", "Alpha", "2026-12-14T18:00:00Z", 30)];
+    await hb.pull();
+    expect(await hb.sessions()).toMatchObject([{ id: "mine", mins: 180 }]);
+  });
+
+  test("But a hand-logged session does start a waiting game", async ({ hb, page }) => {
+    await hb.open({ games: [game("Delta", "backlog")] });
+    await hb.openDay(YESTERDAY);
+    await page.locator("#dayLog").click();
+    await page.locator("#lgSave").click();
+    await expect.poll(() => hb.status("Delta")).toBe("playing");
+    expect((await hb.games())[0].startedAt).toBe(YESTERDAY);
+  });
+});
+
+test("Dropping a game asks when and sets no date by itself", async ({ hb, page }) => {
+  await hb.open({ games: [game("Alpha", "playing", { startedAt: "2026-12-01" })] });
+  await hb.menu("Alpha");
+  await page.locator('#acSt [data-st="dropped"]').click();
+  await expect(page.locator("#dlgDrop")).toBeVisible();
+  await expect(page.locator("#drNone")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#drSave").click();
+  await expect.poll(() => hb.status("Alpha")).toBe("dropped");
+  expect((await hb.games())[0].finishedAt).toBeUndefined();
+});

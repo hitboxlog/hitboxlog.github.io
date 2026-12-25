@@ -172,7 +172,10 @@ One file, `index.html`: HTML, CSS and plain JavaScript, no framework and no buil
 - **Local first:** every list lives in localStorage and renders instantly; Firestore syncs in the background. Write helpers `put`, `putMany`, `delMany` save locally first, then to the cloud.
 - **Cheap sync:** listeners read only the local cache; a delta query `where("syncAt", ">", lastSeen)` fetches changes, every write stamps `syncAt` with server time, and deletions are listed in `users/{uid}/meta/sync.dels` so other devices remove them. A full resync runs at most daily.
 - **Fonts:** Bungee for headings (`--display`), Oswald for everything else (`--f`).
-- **Tests (for whoever rebuilds):** serve on a local port and drive it with Playwright and Chrome; seed `hb-games` and `hb-sessions` in localStorage.
+- **Tests:** in `tests/`, run with `cd tests && npm ci && npm test` (Node 22, Python 3 and Playwright’s Chromium). GitHub Actions (`.github/workflows/tests.yml`) runs them on every push and pull request. They don’t hold back publishing: a push to `main` goes live even if they fail.
+  - **Without a browser** (`static.test.mjs`): `node --check` on every script block in `index.html`, `sw.js` and both workers; `WORKER_VERSION` = `ART_WANT`; `$TrackerVersion` = `tracker/version.txt`.
+  - **In the browser** (`app.spec.mjs`, `helpers.mjs`): served on port 8790 with service workers blocked, a fixed clock, `hb-games` and `hb-sessions` seeded in localStorage, both services mocked and every other outside request refused. Every tab opens with no page errors; time shows as hours and minutes; deleted sessions stay gone; automatic sessions never change a game’s status; dropping sets no date by itself.
+  - **Known bugs** (`knownBug`) are written down as tests that fail once the bug is fixed, so they get turned into normal checks. Today: the time-to-beat bar and Wrapped show decimal hours, and removing a game doesn’t forget the service ids borrowed by its hand-logged sessions.
 
 ## Look and feel
 
