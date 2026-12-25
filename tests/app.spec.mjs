@@ -338,13 +338,13 @@ test.describe("The Sony sign-in", () => {
     expect((await hb.saved("hb-psn")).renewLater).toBe("2026-12-18");
   });
 
-  test("A folded row and Advanced both show the time left", async ({ hb, page }) => {
+  test("The PlayStation row shows the time left, and Advanced only the service", async ({ hb, page }) => {
     await hb.open({ games: [game("Alpha", "playing")] });
     const left = async (text, state) => {
       await hb.pull();
       await expect(page.locator("#sonyRow .advst")).toHaveText(text);
-      await expect(page.locator("#advPsn")).toHaveText("PS5: " + text.toLowerCase());
-      for (const id of ["#sonyRow .advst", "#advPsn"]) await expect(page.locator(id)).toHaveAttribute("data-s", state);
+      await expect(page.locator("#advPsn")).toHaveText("Up to date");
+      await expect(page.locator("#sonyRow .advst")).toHaveAttribute("data-s", state);
     };
     signedIn(hb, "2027-01-20T11:00:00Z");
     await left("36 days left", "ok");
@@ -360,7 +360,7 @@ test.describe("The Sony sign-in", () => {
     signedIn(hb, "2026-12-14T11:00:00Z", { error: "npsso refused (302)" });
     await hb.pull().catch(() => {}); /* pull() expects no error */
     await expect(page.locator("#sonyRow .advst")).toHaveText("Expired");
-    await expect(page.locator("#advPsn")).toHaveText("PS5: expired");
+    await expect(page.locator("#advPsn")).toHaveText("Needs a look");
   });
 
   test("Offers the same paste box once it has run out", async ({ hb, page }) => {
