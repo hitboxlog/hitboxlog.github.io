@@ -96,10 +96,14 @@ This worker asks Sony what your PS5 is playing every minute and keeps the sessio
 | --- | --- | --- |
 | `KEY` | Secret | Any long random text; you type the same text into Hitbox |
 | `NPSSO` | Secret | Your Sony cookie (below) |
+| `CF_TOKEN` | Secret | Cloudflare API token from the “Edit Cloudflare Workers” template (for self-update) |
+| `CF_ACCOUNT` | Text | Your Cloudflare account ID (for self-update) |
 
 5. Getting `NPSSO`: sign in at playstation.com, then open `https://ca.account.sony.com/api/v1/ssocookie` in the same browser. Copy only the long value after `"npsso":`. It lasts about two months; when PS5 tracking stops, get a fresh one the same way and replace the secret.
 
-The KV store holds the sessions until Hitbox collects them (kept 120 days). It writes only when something changes, so it stays in the free plan. This worker doesn’t update itself: after a change to its code, paste the new file into Cloudflare again.
+The KV store holds the sessions until Hitbox collects them (kept 120 days). It writes only when something changes, so it stays in the free plan.
+
+With `CF_TOKEN` and `CF_ACCOUNT` set, this worker also updates itself from the repo: when you open Hitbox with your `KEY` and the app needs a newer version, it asks the worker to update. Only the code is replaced; the `PSN` store, the secrets and the cron stay. Settings > Advanced > Your own tracking service shows whether it’s up to date. A worker with another name than `hitbox-psn` also needs the text variable `SCRIPT_NAME`. Versions from before 2026.12.25.1 can’t update themselves, so paste the file once.
 
 ## Step 5: Windows PC tracker
 
@@ -153,11 +157,11 @@ Names and addresses as they stand today. Secret values are never written here, o
 | Firebase project | `hitbox-f91bd` (Google sign-in, Firestore in production mode) |
 | Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2026.12.16.1 |
 | Poster service secrets | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `SGDB_KEY`, `CF_TOKEN`; text `CF_ACCOUNT` |
-| PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev |
-| PS5 and PC service setup | KV binding `PSN`, cron `* * * * *`, secrets `KEY` and `NPSSO` |
+| PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev, version 2026.12.25.1 |
+| PS5 and PC service setup | KV binding `PSN`, cron `* * * * *`, secrets `KEY`, `NPSSO` and `CF_TOKEN`; text `CF_ACCOUNT` |
 | PC tracker | version 2026.12.18.5, installs to `%LOCALAPPDATA%\HitboxTracker` |
 | Rules file | `firestore.rules.txt` in the repo |
-| Version rule | A poster service change bumps `WORKER_VERSION` and the app’s `ART_WANT`; a tracker change bumps `$TrackerVersion` and `tracker/version.txt` |
+| Version rule | A poster service change bumps `WORKER_VERSION` and the app’s `ART_WANT`; a PS5 and PC service change bumps its `WORKER_VERSION` and the app’s `PSN_WANT`; a tracker change bumps `$TrackerVersion` and `tracker/version.txt` |
 
 # App specification
 
@@ -298,7 +302,8 @@ Answers only hitboxlog.github.io (and localhost for tests). IGDB is reached with
 Every request carries `Authorization: Bearer <KEY>`. Each person has a space: the owner uses plain KV keys, approved friends use `s:<id>:` keys.
 
 - **Cron, every minute:** with the stored Sony token (from `NPSSO`), read the account’s presence; a game appearing starts a session, disappearing ends it (sessions under 2 minutes are dropped; a “still playing” mark every 5 minutes). Ticks the owner plus up to 15 friend spaces.
-- **Routes:** `/sessions` (finished sessions, plus the game playing now), `/check`, `/push` (the PC tracker sends sessions), `/pcconfig` (the “not a game” list the tracker reads), `/now`, `/request` (a friend asks for tracking), `/spaces` (owner approves or declines), `/npsso` (a friend connects PlayStation; checked with Sony before keeping).
+- **Routes:** `/sessions` (finished sessions, plus the game playing now), `/check`, `/push` (the PC tracker sends sessions), `/pcconfig` (the “not a game” list the tracker reads), `/now`, `/request` (a friend asks for tracking), `/spaces` (owner approves or declines), `/npsso` (a friend connects PlayStation; checked with Sony before keeping), `/version` (its version, and whether it can update itself), `POST /selfupdate` (owner only).
+- **Self-update:** the app compares `/version` with `PSN_WANT` after collecting sessions (at most every 10 minutes, owner only) and calls `/selfupdate` when the service is older. The worker fetches its own file from the site and refuses it unless it has the service name, a newer version, the main functions and the end-of-file mark (so a cut-off file is never installed). It checks through the Cloudflare API that the target Worker has the `PSN` store and `KEY`, then uploads with `PUT …/workers/scripts/hitbox-psn/content`, which replaces the code only. Afterwards it reads the bindings and cron again: a missing cron is put back, a missing binding is reported in Settings. Any failure before the upload leaves the running version alone.
 - **In the app:** new sessions are collected after the saved ones load, then every 2 minutes while open. Unknown game names wait under “Add to Hitbox” (add, link to a game, or not a game). Deleted sessions are remembered by service id and never come back on any device.
 
 ## PC tracker (Windows)

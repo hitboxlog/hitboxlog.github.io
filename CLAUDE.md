@@ -3,7 +3,7 @@
 Hitbox is the user's game log. Three parts live in this repo (branch `main`, GitHub Pages from root, live at https://hitboxlog.github.io):
 
 - `index.html`: the whole web app (HTML + CSS + vanilla JS, no build step) plus `sw.js`, `manifest.webmanifest`, icons, `paper-light.png` / `paper-dark.png`. Firebase project `hitbox-f91bd` (Google sign-in, Firestore; rules in `firestore.rules.txt`, the user pastes them into Firebase).
-- `worker/`: Cloudflare Workers. `hitbox-art-worker.js` (IGDB, SteamGridDB, HowLongToBeat, news, trailers; updates itself from this repo) and `hitbox-psn-worker.js` (PS5 presence via the unofficial PSN API + PC sessions; KV binding `PSN`, secrets `NPSSO` and `KEY`, cron every minute; the user pastes it into Cloudflare by hand).
+- `worker/`: Cloudflare Workers. `hitbox-art-worker.js` (IGDB, SteamGridDB, HowLongToBeat, news, trailers; updates itself from this repo) and `hitbox-psn-worker.js` (PS5 presence via the unofficial PSN API + PC sessions; KV binding `PSN`, secrets `NPSSO` and `KEY`, cron every minute; updates itself from this repo once `CF_TOKEN` and `CF_ACCOUNT` are set).
 - `tracker/hitbox-tracker.ps1` + `tracker/version.txt`: the Windows PC tracker (PowerShell 5.1).
 
 **`REBUILD.md` is the full rebuild guide and app specification.** Read it before big changes. It must always let an AI rebuild Hitbox from scratch, so after every shipped change or new feature, update the matching part of `REBUILD.md` in the same commit (removed features move to "Decided against"; bump versions in "Quick reference"). The same text lives in the Docs doc "Hitbox rebuild guide" (https://claude.ai/artifact/WLdKjQE71eQ9nD4K73ybv5): update it too when you can reach it.
@@ -36,14 +36,14 @@ Hitbox is the user's game log. Three parts live in this repo (branch `main`, Git
 - Calendar `renderCal` / `renderDay`, Ribbons `renderRibbons`, Stats `renderStats`, Wrapped `wrapOpen`.
 - Discover: `renderDiscover`, `renderFind`, `dPillsHTML` / `dPanelHTML` / `dFiltPaint` (filter pills), `filtUpdate`, `renderNews`, `renderTrailers`, `dgOpen` / `dgPaint` (game page).
 - Friends: `fr*` functions, reactions `rx*`. Help `HELP` / `helpOpen`. Settings `setView`.
-- PS5/PC: `psnPull`, `psnRows`, `pcGroups` / `pcPlan` / `pcCommit`, `psnNoteRemoved`, `psnGoneSync`.
+- PS5/PC: `psnPull`, `psnRows`, `pcGroups` / `pcPlan` / `pcCommit`, `psnNoteRemoved`, `psnGoneSync`, `psnVerCheck` / `paintPsnVer` (service version, self-update).
 - Format: `fmtMins` (`fmtHours` just calls it).
 
 ## Versions (always bump together)
 
 - Poster worker: `WORKER_VERSION` in `worker/hitbox-art-worker.js` and `ART_WANT` in `index.html`. Installed workers update themselves via `/selfupdate`.
 - PC tracker: `$TrackerVersion` in the .ps1 and `tracker/version.txt`. Installed trackers check every 10 minutes and update themselves. Save the .ps1 with a UTF-8 BOM (`encoding="utf-8-sig"`); PowerShell can't run here, so check `{}` and `()` balance with a Python count.
-- `hitbox-psn` doesn't self-update: tell the user to paste it into Cloudflare after a change.
+- PS5 and PC worker: `WORKER_VERSION` in `worker/hitbox-psn-worker.js` and `PSN_WANT` in `index.html`. The app asks it to update via `POST /selfupdate` (owner's KEY only). The installed copy checks the new file against `MUST_HAVE` and `END_MARK`: keep those lines in every version, or it refuses the update and the user must paste by hand.
 
 ## Edit, test, deploy
 
