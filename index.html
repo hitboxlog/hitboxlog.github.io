@@ -1283,6 +1283,7 @@ button.stat b { padding-right: 10px; }
         <h3>Backup and export</h3>
         <p id="bkLast" class="muted" style="margin:0 0 8px;font-size:14px"></p>
         <div class="row-btns"><button id="bkDown" class="btn">Download backup</button><label class="btn" for="bkFile">Restore a backup</label><input id="bkFile" type="file" accept=".json,application/json" class="sr"></div>
+        <label class="f" style="margin-top:12px"><span>Remind me to back up</span><select id="bkEvery"><option value="7">After 1 week</option><option value="14">After 2 weeks</option><option value="30">After 1 month</option><option value="90">After 3 months</option><option value="0">Never</option></select></label>
       <p class="muted" style="margin:12px 0 6px;font-size:14px">Export as a spreadsheet (opens in Excel or Google Sheets)</p>
       <div class="row-btns"><button id="csvGames" class="btn">Games (CSV)</button><button id="csvSess" class="btn">Sessions (CSV)</button></div>
       <p id="bkMsg" class="msg"></p>
@@ -4528,15 +4529,17 @@ var tilt = (function () {
 })();
 
 /* ---------- Backup ---------- */
-/* settings.bkAt = last backup downloaded, settings.bkLater = last "Later"; both sync, the newest one wins */
-var BK_EVERY = 30 * 864e5, BK_LATER = 7 * 864e5;
+/* settings.bkAt = last backup downloaded, settings.bkLater = last "Later"; both sync, the newest one wins.
+   settings.bkDays = days before the reminder (0 = never), chosen in Settings > Your data */
+var BK_CHOICES = [0, 7, 14, 30, 90], BK_LATER = 7 * 864e5;
+function bkDays() { return BK_CHOICES.indexOf(settings.bkDays) >= 0 ? settings.bkDays : 14; }
 function bkDue() {
-  if (!games.length) return false;
+  if (!games.length || !bkDays()) return false;
   var now = Date.now(), from = settings.bkAt || games.reduce(function (m, g) { return g.addedAt > 1e11 && g.addedAt < m ? g.addedAt : m; }, now);
-  return now - from >= BK_EVERY && now - (settings.bkLater || 0) >= BK_LATER;
+  return now - from >= bkDays() * 864e5 && now - (settings.bkLater || 0) >= BK_LATER;
 }
 function bkPaint() {
-  $("bkBar").hidden = !bkDue();
+  $("bkBar").hidden = !bkDue(); $("bkEvery").value = String(bkDays());
   $("bkBarMsg").textContent = settings.bkAt ? "It's been " + Math.floor((Date.now() - settings.bkAt) / 864e5) + " days since your last backup." : "Time to back up your log: no backup noted yet.";
   $("bkLast").textContent = settings.bkAt ? "Last backup: " + dayName(ymd(new Date(settings.bkAt))) : "No backup noted yet.";
 }
@@ -4546,6 +4549,7 @@ function bkSet(k) {
 }
 function bkMerge(x) {
   var up = {};
+  if (BK_CHOICES.indexOf(x.bkDays) >= 0) settings.bkDays = x.bkDays;
   ["bkAt", "bkLater"].forEach(function (k) {
     if (x[k] > (settings[k] || 0)) settings[k] = x[k];
     else if (settings[k] > (x[k] || 0)) up[k] = settings[k];
@@ -4553,6 +4557,10 @@ function bkMerge(x) {
   lsSet("hb-settings", settings); bkPaint();
   if (cloud && Object.keys(up).length) cloud.settings.set(up, { merge: true }).catch(function () {});
 }
+$("bkEvery").addEventListener("change", function () {
+  settings.bkDays = Number($("bkEvery").value); lsSet("hb-settings", settings); bkPaint();
+  if (cloud) cloud.settings.set({ bkDays: settings.bkDays }, { merge: true }).catch(function () {});
+});
 $("bkBar").addEventListener("click", function (e) {
   var b = e.target.closest("[data-bk]"); if (!b) return;
   if (b.dataset.bk === "later") { bkSet("bkLater"); return; }

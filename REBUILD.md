@@ -221,7 +221,7 @@ Status colours, used everywhere a status shows (chips, calendar, ribbons, tags):
 The home of the app: your library by status. Header: title, game count, ?, a search box and a platform filter (PC, PS5, PS4, Switch and others; a game can have several).
 
 - **Chips (even 4×2 grid):** Home, Playing, Infinite, Up next, Paused, Wishlist, Finished, Dropped, each in its status colour with a count. The chosen chip is remembered.
-- **Backup reminder:** a banner under the chips, in the same style as the PS5 warnings, once 30 days have passed since the last backup (or since the oldest game was added, if none is noted). Download saves the backup and clears it; Later hides it for 7 days. Both dates sync, newest wins.
+- **Backup reminder:** a banner under the chips, in the same style as the PS5 warnings, once the chosen time has passed since the last backup (or since the oldest game was added, if none is noted). The time is picked in Settings > Your data > “Remind me to back up”: 1 week, 2 weeks (default), 1 month, 3 months or Never. Download saves the backup and clears it; Later hides it for 7 days. Both dates sync, newest wins; the chosen time syncs too.
 - **Home:**
   - **Playing** as holo trading cards: poster, name, and one line: “4H · PLAYED 16 DAYS AGO” or “NOT PLAYED YET” (no progress bar).
   - **Recently finished:** a small note beside Playing, only games with a finish date.
@@ -268,7 +268,7 @@ Opens from any of your posters. Banner art reaches the top edge, the × sits in 
   - **News:** a search box and chips (All, My games, one per game); a magazine layout (lead story with a big image, then rows grouped Today / Yesterday / This week / Earlier). Sources: IGN, GameSpot, PC Gamer, Eurogamer RSS and official Steam news per game.
   - **Trailers:** the most anticipated unreleased games with videos, one big card per game: latest YouTube video (thumbnail until tapped, plays inline from youtube-nocookie), the game’s poster overlapping the video’s bottom-left corner (tucks below while playing), name (opens the game page) with your status tag, “Out \<date>” · platforms, chips for its other videos. Sort: Newest, Popular, Soonest; filters New and My games. “New” tag for a week after a video first appears, until watched. Refreshed every 3 hours.
   - **Game page** (from any card): banner, poster, pills, add buttons or “In your games · \<status> · See your log ›” (opens the Mine side), about and story, trailers, screenshots with a full-screen viewer, news, similar games (with back arrow), release info per platform, developer and publisher, store links.
-- **Settings** (gear, top right), folded sections: Account (sign out, show the welcome again), Automatic tracking (PS5 and PC service address and key, Download PC setup, Connect PlayStation by pasting Sony’s ssocookie page, friends’ tracking requests to approve), Look and feel (week start, tilt, time-to-beat on Mine and on Info), Your data (date of the last backup, Download backup, Restore a backup, CSV exports, imports from Backloggd, PlayCounter and files, cover tools), Advanced (poster service address, RAWG key) shown only to the owner; others get “Show advanced settings”.
+- **Settings** (gear, top right), folded sections: Account (sign out, show the welcome again), Automatic tracking (PS5 and PC service address and key, Download PC setup, Connect PlayStation by pasting Sony’s ssocookie page, friends’ tracking requests to approve), Look and feel (week start, tilt, time-to-beat on Mine and on Info), Your data (date of the last backup, Download backup, Restore a backup, how long before the backup reminder, CSV exports, imports from Backloggd, PlayCounter and files, cover tools), Advanced (poster service address, RAWG key) shown only to the owner; others get “Show advanced settings”.
 
 ## Data
 
@@ -278,7 +278,7 @@ Everything is under `users/{uid}/` in Firestore (owner-only), mirrored in localS
 | --- | --- |
 | `games/{id}` | name, status (playing, infinite, backlog = Up next, paused, wishlist, finished, dropped), order (Up next), igdbId, rawgId, steamId, cover, coverPicked, year, released (YYYY-MM-DD), aliases, platforms, notes, startedAt, finishedAt (also the drop date), extraMins + totalAt (a typed total), igdbTried, addedAt, syncAt, bk (hidden Backloggd data) |
 | `sessions/{id}` | gameId, date, start (HH:MM), mins, noTime, src (none = by hand; ps5, pc, playcounter = automatic), note, pc (borrowed service ids), pcAt |
-| `meta/settings` | rawgKey, artUrl, weekStart, psnUrl, psnKey, psnGone (service ids of deleted sessions), bkAt (when the last backup was downloaded, ms), bkLater (last “Later” on the backup reminder, ms) |
+| `meta/settings` | rawgKey, artUrl, weekStart, psnUrl, psnKey, psnGone (service ids of deleted sessions), bkAt (when the last backup was downloaded, ms), bkLater (last “Later” on the backup reminder, ms), bkDays (days before the reminder: 0 never, 7, 14, 30, 90) |
 | `meta/sync` | dels (deleted ids for other devices) |
 | `meta/public`, `meta/friends`, `inbox/{sender}`, `reacts/{rid}` | friends: public summary, friends list, requests, reactions and comments |
 | `codes/{code}` (top level) | friend code → uid |

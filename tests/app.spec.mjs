@@ -295,9 +295,9 @@ test.describe("Backup reminder", () => {
   const DAY = 864e5, now = Date.parse("2026-12-15T12:00:00Z");
   const log = (bk, addedAt = now - 90 * DAY) => ({ games: [game("Alpha", "playing", { addedAt })], storage: { "hb-settings": { weekStart: 0, ...bk } } });
 
-  test("Shows a month after the last backup, and downloading clears it", async ({ hb, page }) => {
-    await hb.open(log({ bkAt: now - 31 * DAY }));
-    await expect(page.locator("#bkBar")).toContainText("31 days since your last backup");
+  test("Shows 2 weeks after the last backup, and downloading clears it", async ({ hb, page }) => {
+    await hb.open(log({ bkAt: now - 14 * DAY }));
+    await expect(page.locator("#bkBar")).toContainText("14 days since your last backup");
     const file = page.waitForEvent("download");
     await page.locator('[data-bk="down"]').click();
     expect((await file).suggestedFilename()).toBe("hitbox-backup-2026-12-15.json");
@@ -319,11 +319,26 @@ test.describe("Backup reminder", () => {
   });
 
   test("Stays away after a recent backup, and from a new log", async ({ hb, page }) => {
-    await hb.open(log({ bkAt: now - 29 * DAY }));
+    await hb.open(log({ bkAt: now - 13 * DAY }));
     await expect(page.locator("#libList")).toContainText("Alpha");
     await expect(page.locator("#bkBar")).toBeHidden();
     expect(await page.evaluate(d => { delete settings.bkAt; games[0].addedAt = Date.now() - 5 * d; return bkDue(); }, DAY)).toBe(false);
     expect(await page.evaluate(d => { games[0].addedAt = Date.now() - 40 * d; return bkDue(); }, DAY)).toBe(true);
+  });
+
+  test("The wait is chosen in Settings, and remembered", async ({ hb, page }) => {
+    await hb.open(log({ bkAt: now - 20 * DAY }));
+    await expect(page.locator("#bkBar")).toBeVisible();
+    await page.locator("#setBtn").click();
+    await page.locator("#secData summary").first().click();
+    await expect(page.locator("#bkEvery")).toHaveValue("14");
+    for (const [days, shown] of [["30", false], ["7", true], ["0", false]]) {
+      await page.locator("#bkEvery").selectOption(days);
+      expect(await page.evaluate(() => bkDue()), days + " days").toBe(shown);
+    }
+    await page.reload();
+    await expect(page.locator("#bkEvery")).toHaveValue("0");
+    await expect(page.locator("#bkBar")).toBeHidden();
   });
 
   test("A backup made on another device counts here", async ({ hb, page }) => {
