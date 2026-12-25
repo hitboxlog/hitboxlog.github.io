@@ -290,3 +290,49 @@ test("Dropping a game asks when and sets no date by itself", async ({ hb, page }
   await expect.poll(() => hb.status("Alpha")).toBe("dropped");
   expect((await hb.games())[0].finishedAt).toBeUndefined();
 });
+
+test.describe("Settings > Advanced", () => {
+  const openAdvanced = async page => { await page.locator("#setBtn").click(); await page.locator("#secAdv > summary").click(); };
+
+  test("Folded rows show each service's state", async ({ hb, page }) => {
+    await hb.open();
+    await hb.settle();
+    await openAdvanced(page);
+    await expect(page.locator("#advPsn")).toHaveText("Up to date");
+    await expect(page.locator("#advArt")).toHaveText("Built in");
+    await expect(page.locator("#advRawg")).toHaveText("Not set");
+    await expect(page.locator("#psnUrl")).toBeHidden();
+    await page.locator("#psnOwn > summary").click();
+    await expect(page.locator("#psnUrl")).toHaveValue("https://psn.test");
+    await expect(page.locator("#artUrl")).toBeHidden();
+    await page.locator("#advRawgRow > summary").click();
+    await page.locator("#rawgKey").fill("abc");
+    await page.locator("#rawgSave").click();
+    await expect(page.locator("#advRawg")).toHaveText("Key saved");
+  });
+
+  test("Each button answers inside its own row", async ({ hb, page }) => {
+    await hb.open();
+    await hb.settle();
+    await openAdvanced(page);
+    await page.locator("#psnOwn > summary").click();
+    await page.locator("#psnSave").click();
+    await expect(page.locator("#psnOwnMsg")).toHaveText("Works.");
+    await page.locator("#psnUrl").fill("psn.test");
+    await page.locator("#psnSave").click();
+    await expect(page.locator("#psnOwnMsg")).toHaveText("The address should start with https://");
+    await page.locator("#advArtRow > summary").click();
+    await page.locator("#artSave").click();
+    await expect(page.locator("#artMsg")).toContainText("Works.");
+  });
+
+  test("A service with a problem says so on its row", async ({ hb, page }) => {
+    await hb.open();
+    hb.service.error = "npsso refused";
+    await hb.settle();
+    await openAdvanced(page);
+    await expect(page.locator("#advPsn")).toHaveText("Needs a look");
+    await page.locator("#psnOwn > summary").click();
+    await expect(page.locator("#psnOwnMsg")).toContainText("Sony sign-in needs renewing");
+  });
+});

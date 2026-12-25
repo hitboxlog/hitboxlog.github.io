@@ -36,7 +36,7 @@ Hitbox is the user's game log. Three parts and their tests live in this repo (br
 - Holo packs: `packOpen`, `packRarity`, `holoCardHTML`, `packAfterEnd`; CSS scoped under `.pkov`.
 - Calendar `renderCal` / `renderDay`, Ribbons `renderRibbons`, Stats `renderStats`, Wrapped `wrapOpen`.
 - Discover: `renderDiscover`, `renderFind`, `dPillsHTML` / `dPanelHTML` / `dFiltPaint` (filter pills), `filtUpdate`, `renderNews`, `renderTrailers`, `dgOpen` / `dgPaint` (game page).
-- Friends: `fr*` functions, reactions `rx*`. Help `HELP` / `helpOpen`. Settings `setView`.
+- Friends: `fr*` functions, reactions `rx*`. Help `HELP` / `helpOpen`. Settings `renderSettings`, Advanced rows `advPaint` (`.advrow`).
 - PS5/PC: `psnPull`, `psnRows`, `pcGroups` / `pcPlan` / `pcCommit`, `psnNoteRemoved`, `psnGoneSync`, `psnVerCheck` / `paintPsnVer` (service version, self-update).
 - Format: `fmtMins` (`fmtHours` just calls it).
 
