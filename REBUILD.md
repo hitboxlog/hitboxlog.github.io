@@ -179,7 +179,7 @@ One file, `index.html`: HTML, CSS and plain JavaScript, no framework and no buil
 - **Tests:** in `tests/`, run with `cd tests && npm ci && npm test` (Node 22, Python 3 and Playwright’s Chromium). GitHub Actions (`.github/workflows/tests.yml`) runs them on every push and pull request. They don’t hold back publishing: a push to `main` goes live even if they fail.
   - **Without a browser** (`static.test.mjs`): `node --check` on every script block in `index.html`, `sw.js` and both workers; each worker’s `WORKER_VERSION` = the app’s `ART_WANT` or `PSN_WANT`; `$TrackerVersion` = `tracker/version.txt`.
   - **In the browser** (`app.spec.mjs`, `helpers.mjs`): served on port 8790 with service workers blocked, a fixed clock, `hb-games` and `hb-sessions` seeded in localStorage, both services mocked and every other outside request refused. Every tab opens with no page errors; time shows as hours and minutes; deleted sessions stay gone; automatic sessions never change a game’s status; dropping sets no date by itself.
-  - **Known bugs** (`knownBug`) are written down as tests that fail once the bug is fixed, so they get turned into normal checks. Today: the time-to-beat bar and Wrapped show decimal hours, and removing a game doesn’t forget the service ids borrowed by its hand-logged sessions.
+  - **Known bugs** (`knownBug`) are written down as tests that fail once the bug is fixed, so they get turned into normal checks. Today there are none.
 
 ## Look and feel
 
@@ -240,7 +240,7 @@ Opens from any of your posters. Banner art reaches the top edge, the × sits in 
 
 - **Mine:**
   - A status-tinted card: “LAST 30 DAYS” label, status chip menu, and a 30-day strip of days played (“N days played”).
-  - Time-to-beat bar for every status, with markers for Story, Usual and 100%; finished games say “You took X · N h faster/longer than usual”. A small “Times from IGDB” note only when the times aren’t from HowLongToBeat. Big hours show only when there’s no bar.
+  - Time-to-beat bar for every status, with markers for Story, Usual and 100%; finished games say “You took 6h 37m · 1h 30m longer than usual”. Your own time is exact; the usual lengths and what’s left are estimates: whole hours from 10h, half hours below (“7h 30m”). A small “Times from IGDB” note only when the times aren’t from HowLongToBeat. Big hours show only when there’s no bar.
   - Log session button. Sections: Progress, Dates (Started, plus Finished only for finished/dropped; each date box has a small × to clear it), Sessions (tap a row to edit), Notes.
   - Fold “Platforms, PC names, poster”: Played on, PC names (aliases), Edit total time, Choose poster, Remove game.
 - **Info:** the same game page as Discover (below), plus a big rating ring on the right of the header with a word: Masterpiece 95+, Great 85+, Good 75+, Mixed 65+, Weak below. Genres in small caps under the header. A hype flame only for unreleased games. Time to beat as three plain boxes.

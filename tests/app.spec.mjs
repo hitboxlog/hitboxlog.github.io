@@ -1,4 +1,4 @@
-import { test, expect, knownBug, game, session, played } from "./helpers.mjs";
+import { test, expect, game, session, played } from "./helpers.mjs";
 
 /* The clock stands at Tuesday 15 December 2026, 12:00 (see NOW in helpers.mjs) */
 const TODAY = "2026-12-15", YESTERDAY = "2026-12-14";
@@ -118,27 +118,38 @@ test.describe("Time is shown as hours and minutes", () => {
     }
   });
 
-  test("Known bug: the time-to-beat bar", async ({ hb, page }) => {
+  test("Time to beat: the bar and the Up next queue", async ({ hb, page }) => {
+    const ttb = (h, n, c) => ({ h, n, c, count: 9, src: "hltb", at: Date.parse(TODAY), v: 4 });
     await hb.open({
-      games: [game("Alpha", "playing", { igdbId: 11 })], sessions: [session("s1", "Alpha", TODAY, 450)],
-      storage: { "hb-ttb": { 11: { h: 20, n: 30, c: 50, count: 9, src: "hltb", at: Date.parse(TODAY), v: 4 } } }
+      games: [game("Alpha", "playing", { igdbId: 11 }), game("Foxtrot", "finished", { igdbId: 12 }), game("Delta", "backlog", { igdbId: 13, order: 1000 })],
+      sessions: [session("s1", "Alpha", TODAY, 458), session("s2", "Foxtrot", YESTERDAY, 397)],
+      storage: { "hb-ttb": { 11: ttb(12, 15, 30.4), 12: ttb(4, 5, 9), 13: ttb(5.5, 7.5, 9) } }
     });
-    await page.locator('#libList .tilebtn[data-game="Alpha"]').click();
-    const bar = page.locator("#gBody .ttbt");
-    await expect(bar).toContainText("played");
-    const text = await bar.innerText();
-    await knownBug("the time-to-beat bar shows your time as \"7.5 h played\"", () => expect(text).not.toMatch(DECIMAL_HOURS));
+    const bar = page.locator("#gBody .ttb"), sheet = async id => { await page.evaluate(x => openGame(x), id); await page.locator('[data-gtab="mine"]').click(); };
+    await sheet("Alpha");
+    await expect(bar.locator(".ttbt")).toContainText("7h 38m played");
+    await expect(bar.locator(".ttbt")).toContainText("7h 30m left to usual");
+    await expect(bar).toContainText("30h");
+    expect(await bar.innerText()).not.toMatch(DECIMAL_HOURS);
+    await sheet("Foxtrot");
+    await expect(bar.locator(".ttbt")).toContainText("You took 6h 37m");
+    await expect(bar.locator(".ttbt")).toContainText("1h 30m longer than usual");
+    await page.locator("#dlgGame [data-close]:visible").first().click();
+    await page.locator('#libChips [data-f="backlog"]').click();
+    await expect(page.locator("#libList")).toContainText("~7h 30m");
+    await expect(page.locator("#libList .ttbq")).toContainText("7h 30m to go");
+    expect(await page.locator("#libList").innerText()).not.toMatch(DECIMAL_HOURS);
   });
 
-  test("Known bug: Wrapped", async ({ hb, page }) => {
+  test("Wrapped", async ({ hb, page }) => {
     await hb.open(LOG);
     await hb.tab("stats");
     await page.locator('#stMode [data-sm="year"]').click();
     await page.locator("#stWrap").click();
-    await expect(page.locator("#dlgWrap")).toBeVisible();
+    await expect(page.locator("#wSl .wsl").first().locator(".wnum")).toHaveText("13h 35m"); /* after counting up */
     const text = await page.locator("#wSl").evaluate(el => [...el.querySelectorAll(".wsl")].map(s => s.textContent).join("\n"));
-    expect(text).toContain("Alpha");
-    await knownBug("Wrapped shows hours as decimals (\"3.4 h\")", () => expect(text).not.toMatch(DECIMAL_HOURS));
+    expect(text).toContain("3h 23m"); /* Alpha */
+    expect(text).not.toMatch(DECIMAL_HOURS);
   });
 });
 
@@ -205,7 +216,7 @@ test.describe("Deleted sessions stay gone", () => {
     expect(await hb.sessions()).toEqual([]);
   });
 
-  test("Known bug: a removed game's hand-logged session with a PS5 clock time", async ({ hb, page }) => {
+  test("A removed game's hand-logged session that took its clock time from the PS5", async ({ hb, page }) => {
     await hb.open({ games: alpha(), sessions: [session("mine", "Alpha", YESTERDAY, 60)] });
     hb.service.sessions = [ps5];
     await hb.pull();
@@ -214,8 +225,7 @@ test.describe("Deleted sessions stay gone", () => {
     expect(await hb.sessions()).toEqual([]);
     await page.evaluate(() => { addGame({ name: "Alpha" }, "playing"); });
     await hb.pull();
-    const back = await hb.sessions();
-    await knownBug("removeGame() doesn't forget the PS5/PC ids behind hand-logged sessions, so that play comes back", () => expect(back).toEqual([]));
+    expect(await hb.sessions()).toEqual([]);
   });
 
   test("One deleted on another device", async ({ hb, page }) => {

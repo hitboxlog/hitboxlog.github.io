@@ -2187,7 +2187,8 @@ function ttbSane(t, released) {
 }
 function ttbOf(g) { var t = g && g.igdbId && ttbData[g.igdbId]; return ttbSane(t, g && g.released); }
 function ttbMain(t) { return t ? (t.n || t.h || t.c) : 0; }
-function ttbH(h) { return (h >= 10 ? Math.round(h) : Math.round(h * 2) / 2) + " h"; }
+/* how long games take is an estimate: whole hours from 10h, half hours below that ("7h 30m"). Your own time is always exact (fmtMins) */
+function ttbH(h) { return fmtMins(h >= 10 ? Math.round(h) * 60 : Math.round(h * 2) * 30 || h * 60); }
 var ttbRounds = 0;
 function ttbLoad(again) {
   if (ttbBusy || !artUrl) return; var now = Date.now();
@@ -2231,11 +2232,11 @@ function ttbBarHTML(t, mine, done) {
     /* labels that would touch: Story makes way for Usual */
     if (m[0] === "Story" && marks[i + 1] && marks[i + 1][0] === "Usual" && (marks[i + 1][1] - m[1]) / max * 100 < 14) return;
     if (x - lastX < 14 && i < marks.length - 1) return;
-    labs += '<span class="ttblb ' + edge + (mine >= m[1] ? " past" : "") + '" style="left:' + x.toFixed(1) + '%">' + m[0] + "<br>" + ttbH(m[1]).replace(" h", "") + "</span>"; lastX = x;
+    labs += '<span class="ttblb ' + edge + (mine >= m[1] ? " past" : "") + '" style="left:' + x.toFixed(1) + '%">' + m[0] + "<br>" + ttbH(m[1]) + "</span>"; lastX = x;
   });
   /* a finished game: how your time compares with the usual one */
   var dn = done ? (mine ? (Math.abs(mine - avg) < Math.max(1, avg * .05) ? "about the usual time" : ttbH(Math.abs(mine - avg)) + (mine < avg ? " faster" : " longer") + " than usual") : "no time logged") : "";
-  return '<div class="ttb"' + (t.src === "hltb" ? ' title="Times from HowLongToBeat"' : "") + '><div class="ttbt"><span>' + (done ? "You took " + (mine ? ttbH(mine) : "—") : mine ? ttbH(mine) + " played" : "Not started") + '</span><span class="muted">' + (done ? dn : !mine ? "about " + ttbH(avg) + " to beat" : left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
+  return '<div class="ttb"' + (t.src === "hltb" ? ' title="Times from HowLongToBeat"' : "") + '><div class="ttbt"><span>' + (done ? "You took " + (mine ? fmtMins(mine * 60) : "—") : mine ? fmtMins(mine * 60) + " played" : "Not started") + '</span><span class="muted">' + (done ? dn : !mine ? "about " + ttbH(avg) + " to beat" : left ? ttbH(left[1] - mine) + " left to " + (left[0] === "100%" ? "100%" : left[0].toLowerCase()) : "past 100%") + '</span></div>' +
     '<div class="ttbbar ttbm"><i style="width:' + (mine / max * 100).toFixed(1) + '%"></i>' + ticks + '</div><div class="ttblbs">' + labs + "</div>" +
     /* only IGDB's times get a note: HowLongToBeat is the normal source */
     (t.src !== "hltb" ? '<p class="ttbsrc">Times from IGDB</p>' : "") + "</div>";
@@ -2251,7 +2252,7 @@ function ttbQueueHTML(bl) {
   if (perWk >= .5) { var wks = left / perWk; pace = "At your pace (" + ttbH(perWk) + " a week), that's about " + (wks < 8 ? Math.max(1, Math.round(wks)) + " week" + (Math.round(wks) > 1 ? "s" : "") : wks < 104 ? Math.round(wks / 4.35) + " months" : (Math.round(wks / 52 * 2) / 2) + " years") + "."; }
   var quick = known.filter(function (g) { return ttbMain(ttbOf(g)) < 10; }).length, longG = known.slice().sort(function (a, b) { return ttbMain(ttbOf(b)) - ttbMain(ttbOf(a)); })[0];
   return '<div class="ttbq"><b>' + ttbH(left) + ' to go</b><span class="muted">' + esc(pace || "Play a little and Hitbox will work out your pace.") + (known.length < bl.length ? " " + (bl.length - known.length) + " game" + (bl.length - known.length === 1 ? " has" : "s have") + " no time yet." : "") + '</span><div class="ttbchips">' +
-    (quick ? "<i>Quick: " + quick + " under 10 h</i>" : "") + (longG ? "<i>Longest: " + esc(longG.name) + " " + ttbH(ttbMain(ttbOf(longG))) + "</i>" : "") + "</div></div>";
+    (quick ? "<i>Quick: " + quick + " under 10h</i>" : "") + (longG ? "<i>Longest: " + esc(longG.name) + " " + ttbH(ttbMain(ttbOf(longG))) + "</i>" : "") + "</div></div>";
 }
 var blKeep = "";
 function backlogHTML(q) {
@@ -2767,18 +2768,19 @@ function wrapData(Y) {
   return { Y: Y, tot: tot, days: dk.length, games: top.length, sessions: S.length, per: per, cnt: cnt, top: top.map(gameById), mo: mo, bm: bm, best: best, fin: fin, drop: drop, fresh: fresh,
     longest: longest, bigK: bigK, big: bigK ? days[bigK] : 0, part: part, plat: pk[0] ? { p: pk[0], pc: Math.round(plat[pk[0]] / tot * 100) } : null, first: firstS && gameById(firstS.gameId) };
 }
-function wHours(m) { var h = m / 60; return h >= 10 ? String(Math.round(h)) : String(Math.round(h * 10) / 10); }
+/* a number that counts up when its slide shows; play time counts in minutes and reads "12h 5m" */
+function wTime(m) { return '<span data-count="' + Math.round(m) + '" data-time>0m</span>'; }
 function wPost(g, cls) { return g && g.cover ? '<img class="' + (cls || "wpo") + '" src="' + esc(g.cover) + '" alt="">' : '<span class="' + (cls || "wpo") + ' wnoc" style="background:hsl(' + hueOf(g ? g.name : "") + ' 28% 40%)">' + esc(initials(g ? g.name : "?")) + "</span>"; }
 function wrapSlides(D) {
   var L = [], a = function (h, d) { return '<div class="wa" style="--d:' + (d || 0) + 'ms">' + h + "</div>"; }, day = function (k) { return parseYmd(k).toLocaleDateString("en-GB", { day: "numeric", month: "long" }); };
-  L.push({ bg: "#3a1c46", h: a('<p class="wkk">Hitbox Wrapped</p>') + a('<h1 class="wbig">' + D.Y + "</h1>", 150) + a('<p class="wl">You played for</p><p class="wnum"><span data-count="' + wHours(D.tot) + '">0</span> hours</p>', 500) +
+  L.push({ bg: "#3a1c46", h: a('<p class="wkk">Hitbox Wrapped</p>') + a('<h1 class="wbig">' + D.Y + "</h1>", 150) + a('<p class="wl">You played for</p><p class="wnum">' + wTime(D.tot) + '</p>', 500) +
     a('<p class="wl">across ' + D.days + " days and " + D.games + " game" + (D.games === 1 ? "" : "s") + ".</p>", 1100) });
   var g0 = D.top[0];
   if (g0) L.push({ bg: "#1d1020", art: g0.cover, h: a('<p class="wkk">Your game of the year</p>') + a(wPost(g0, "wpo wpbig"), 200) + a('<h2 class="wt">' + esc(g0.name) + "</h2>", 500) +
-    a('<p class="wl"><b data-count="' + wHours(D.per[g0.id]) + '">0</b> hours over ' + D.cnt[g0.id] + " session" + (D.cnt[g0.id] === 1 ? "" : "s") + "</p>", 700) +
+    a('<p class="wl"><b>' + wTime(D.per[g0.id]) + '</b> over ' + D.cnt[g0.id] + " session" + (D.cnt[g0.id] === 1 ? "" : "s") + "</p>", 700) +
     a('<p class="wl wdim">That\'s ' + Math.round(D.per[g0.id] / D.tot * 100) + "% of your year.</p>", 1100) });
   if (D.top.length > 2) L.push({ bg: "#6b2a14", h: a('<p class="wkk">Your top ' + Math.min(5, D.top.length) + "</p>") + '<ol class="wtop">' + D.top.slice(0, 5).map(function (g, i) {
-    return '<li class="wa" style="--d:' + (250 + i * 180) + 'ms"><span class="wrk">' + (i + 1) + "</span>" + wPost(g, "wpo wpsm") + "<span><b>" + esc(g.name) + "</b><small>" + wHours(D.per[g.id]) + " h</small></span></li>"; }).join("") + "</ol>" });
+    return '<li class="wa" style="--d:' + (250 + i * 180) + 'ms"><span class="wrk">' + (i + 1) + "</span>" + wPost(g, "wpo wpsm") + "<span><b>" + esc(g.name) + "</b><small>" + fmtMins(D.per[g.id]) + "</small></span></li>"; }).join("") + "</ol>" });
   if (D.fin.length) L.push({ bg: "#1f4a2b", h: a('<p class="wkk">You finished</p>') + a('<p class="wnum"><span data-count="' + D.fin.length + '">0</span> game' + (D.fin.length === 1 ? "" : "s") + "</p>", 150) +
     '<div class="wgrid">' + D.fin.slice(0, 9).map(function (g, i) { return '<div class="wa" style="--d:' + (450 + i * 90) + 'ms">' + wPost(g) + "</div>"; }).join("") + "</div>" +
     a('<p class="wl wdim">' + (D.fin.length > 1 ? "First " + esc(D.fin[0].name) + " in " + MN[Number(D.fin[0].finishedAt.slice(5, 7)) - 1] + ", last " + esc(D.fin[D.fin.length - 1].name) + "." : "") + (D.drop ? " And " + D.drop + " dropped." : "") + "</p>", 1300) });
@@ -2788,7 +2790,7 @@ function wrapSlides(D) {
   if (D.part || D.plat) L.push({ bg: "#4b1a3c", h: (D.part ? a('<p class="wkk">You\'re a</p>') + a('<h2 class="wt wxl">' + WDL[D.part.d] + " " + PART[D.part.p] + "</h2>", 200) + a('<p class="wl">player.</p>', 500) : "") +
     (D.plat ? a('<p class="wkk" style="margin-top:34px">Mostly on</p><p class="wnum wmid">' + esc(D.plat.p) + '</p><p class="wl">' + D.plat.pc + "% of your hours.</p>", 900) : "") });
   var mx = Math.max.apply(null, D.mo) || 1;
-  L.push({ bg: "#5c3a0b", h: a('<p class="wkk">Your busiest month</p>') + a('<h2 class="wt wxl">' + new Date(D.Y, D.bm, 1).toLocaleDateString("en-GB", { month: "long" }) + "</h2>", 150) + a('<p class="wl">' + wHours(D.mo[D.bm]) + " hours.</p>", 400) +
+  L.push({ bg: "#5c3a0b", h: a('<p class="wkk">Your busiest month</p>') + a('<h2 class="wt wxl">' + new Date(D.Y, D.bm, 1).toLocaleDateString("en-GB", { month: "long" }) + "</h2>", 150) + a('<p class="wl">' + fmtMins(D.mo[D.bm]) + ".</p>", 400) +
     '<div class="wmo">' + D.mo.map(function (v, i) { return '<div class="wmb' + (i === D.bm ? " hi" : "") + '"><i style="--h:' + Math.max(3, Math.round(v / mx * 100)) + "%;--d:" + (600 + i * 60) + 'ms"></i><em>' + MN[i][0] + "</em></div>"; }).join("") + "</div>" });
   var bits = [];
   if (D.best > 1) bits.push(a('<p class="wkk">Longest streak</p><p class="wnum wmid"><span data-count="' + D.best + '">0</span> days in a row</p>', 0));
@@ -2796,7 +2798,7 @@ function wrapSlides(D) {
   if (D.first) bits.push(a('<p class="wl wdim" style="margin-top:30px">You opened the year with ' + esc(D.first.name) + ".</p>", 800));
   if (bits.length) L.push({ bg: "#1f2a5c", h: bits.join("") });
   L.push({ bg: "#140c16", end: true, h: a('<p class="wkk">That was your ' + D.Y + "</p>") + '<div class="wwall">' + D.top.slice(0, 12).map(function (g, i) { return '<div class="wa" style="--d:' + (150 + i * 70) + 'ms">' + wPost(g) + "</div>"; }).join("") + "</div>" +
-    a('<p class="wl">' + wHours(D.tot) + " h · " + D.games + " games · " + D.fin.length + " finished</p>", 900) + a('<div class="wbtns"><button class="btn pri" id="wShare">Share picture</button><button class="btn" id="wAgain">Watch again</button></div>', 1100) });
+    a('<p class="wl">' + fmtMins(D.tot) + " · " + D.games + " games · " + D.fin.length + " finished</p>", 900) + a('<div class="wbtns"><button class="btn pri" id="wShare">Share picture</button><button class="btn" id="wAgain">Watch again</button></div>', 1100) });
   return L;
 }
 var wS = null;
@@ -2814,8 +2816,8 @@ function wGo(i) {
   $("wSt").classList.remove("paused");
   var cur = $("wSl").children[i];
   cur.querySelectorAll("[data-count]").forEach(function (el) {
-    var end = Number(el.dataset.count), dec = String(el.dataset.count).indexOf(".") >= 0, t0 = 0, delay = 350;
-    el.textContent = "0"; setTimeout(function () { requestAnimationFrame(function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3), v = end * e; el.textContent = dec ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)); if (k < 1 && wS && wS.i === i) requestAnimationFrame(step); else el.textContent = el.dataset.count; }); }, delay);
+    var end = Number(el.dataset.count), show = function (v) { v = Math.round(v); return el.hasAttribute("data-time") ? fmtMins(v) : String(v); }, t0 = 0, delay = 350;
+    el.textContent = show(0); setTimeout(function () { requestAnimationFrame(function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3), v = end * e; el.textContent = show(v); if (k < 1 && wS && wS.i === i) requestAnimationFrame(step); else el.textContent = show(end); }); }, delay);
   });
 }
 (function () {
@@ -2854,7 +2856,7 @@ function wrapDraw(D) {
       if (im) { var r = im.width / im.height, sw = im.width, sh = im.height, sx = 0, sy = 0; if (r > 2 / 3) { sw = im.height * 2 / 3; sx = (im.width - sw) / 2; } else { sh = im.width * 3 / 2; sy = (im.height - sh) / 2; } c.drawImage(im, sx, sy, sw, sh, x, y, pw, ph); }
       else { c.fillStyle = "hsl(" + hueOf(g.name) + ",28%,40%)"; c.fillRect(x, y, pw, ph); c.fillStyle = ink; c.font = "400 " + Math.round(pw / 4) + "px " + body; c.textAlign = "center"; c.fillText(initials(g.name), x + pw / 2, y + ph / 2 + pw / 10); c.textAlign = "left"; }
     });
-    var by = H - 110; c.fillStyle = ink; c.font = "600 54px " + body; c.fillText(wHours(D.tot) + " hours", 72, by);
+    var by = H - 110; c.fillStyle = ink; c.font = "600 54px " + body; c.fillText(fmtMins(D.tot) + " played", 72, by);
     c.fillStyle = mut; c.font = "400 36px " + body; c.fillText(D.games + " games · " + D.fin.length + " finished" + (D.top[0] ? " · most: " + D.top[0].name : ""), 72, by + 52);
     return cv;
   });
@@ -3030,8 +3032,8 @@ $("drSave").addEventListener("click", function () {
 function removeGame(id) {
   var g = gameById(id); if (!g) return;
   var list = sessions.filter(function (x) { return x.gameId === id; });
-  var autoIds = list.filter(function (x) { return /^(ps5|pc|playcounter)$/.test(x.src || ""); }).reduce(function (a, x) { return a.concat([x.id], x.pc || []); }, []);
-  if (autoIds.length) psnForget(autoIds);
+  var ids = list.reduce(function (a, x) { return a.concat(psnIdsOf(x)); }, []); /* also the ids behind hand-logged sessions that took their clock time from the service */
+  if (ids.length) psnForget(ids);
   delMany("sessions", list.map(function (x) { return x.id; })); delMany("games", [id]);
   toast("Removed " + g.name);
 }
