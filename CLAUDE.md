@@ -1,10 +1,11 @@
 # Hitbox: notes for Claude
 
-Hitbox is the user's game log. Three parts live in this repo (branch `main`, GitHub Pages from root, live at https://hitboxlog.github.io):
+Hitbox is the user's game log. Three parts and their tests live in this repo (branch `main`, GitHub Pages from root, live at https://hitboxlog.github.io):
 
 - `index.html`: the whole web app (HTML + CSS + vanilla JS, no build step) plus `sw.js`, `manifest.webmanifest`, icons, `paper-light.png` / `paper-dark.png`. Firebase project `hitbox-f91bd` (Google sign-in, Firestore; rules in `firestore.rules.txt`, the user pastes them into Firebase).
 - `worker/`: Cloudflare Workers. `hitbox-art-worker.js` (IGDB, SteamGridDB, HowLongToBeat, news, trailers; updates itself from this repo) and `hitbox-psn-worker.js` (PS5 presence via the unofficial PSN API + PC sessions; KV binding `PSN`, secrets `NPSSO` and `KEY`, cron every minute; updates itself from this repo once `CF_TOKEN` and `CF_ACCOUNT` are set).
 - `tracker/hitbox-tracker.ps1` + `tracker/version.txt`: the Windows PC tracker (PowerShell 5.1).
+- `tests/`: the saved test suite. `.github/workflows/tests.yml` runs it on every push and pull request.
 
 **`REBUILD.md` is the full rebuild guide and app specification.** Read it before big changes. It must always let an AI rebuild Hitbox from scratch, so after every shipped change or new feature, update the matching part of `REBUILD.md` in the same commit (removed features move to "Decided against"; bump versions in "Quick reference"). The same text lives in the Docs doc "Hitbox rebuild guide" (https://claude.ai/artifact/WLdKjQE71eQ9nD4K73ybv5): update it too when you can reach it.
 
@@ -48,7 +49,7 @@ Hitbox is the user's game log. Three parts live in this repo (branch `main`, Git
 ## Edit, test, deploy
 
 1. Back up the file, patch with a Python `rep(old, new)` that asserts exactly one match.
-2. Syntax-check every `<script>` block (`node --check`).
-3. Serve on port 8790 (`python3 -m http.server 8790`) and test with Playwright + Chrome: `service_workers="block"`, abort non-localhost requests (mock the worker routes), seed `hb-games` / `hb-sessions` in localStorage, then reload. Print `FAILED [...]` and `ERRORS [pageerrors]`; don't commit unless both are empty.
+2. Run the saved tests: `cd tests && npm ci` once, then `npm test`. `npm run test:static` needs no browser: every script block, `sw.js` and both workers parse, and the version pairs match. `npm run test:app` is Playwright: every tab opens without page errors, and the rules above hold. One test: `npx playwright test -g "part of its name"`.
+3. A new feature, fix or rule gets a test in `tests/app.spec.mjs`. `tests/helpers.mjs` opens the app with the clock fixed at 15 Dec 2026 12:00, service workers blocked, `hb-games` / `hb-sessions` seeded and every outside request mocked or refused: a new worker route needs a mock there (`artAnswer` for the poster worker, the `PSN` block for the PS5/PC one). `hb.service.sessions` is what the PS5/PC service answers. A bug you find but don't fix yet goes in with `knownBug(...)`: it passes while the bug exists and fails once it's fixed, then make it a normal check. Don't push unless everything passes.
 4. Commit and push to `main` once tests pass (ask first for Firestore rules changes or data-model changes to saved data). Pages publishes in about a minute; if GitHub reports a failed "pages build and deployment", it's usually their server error: push an empty commit to redeploy.
 5. Update `REBUILD.md` in the same commit.
