@@ -54,3 +54,19 @@ test("PC tracker: $TrackerVersion matches tracker/version.txt", () => {
     read("tracker/version.txt").trim(),
     find("tracker/hitbox-tracker.ps1", /^\$TrackerVersion = '([\d.]+)'/m));
 });
+
+test("the site is published only after the tests pass", () => {
+  const jobs = read(".github/workflows/tests.yml").split(/^jobs:$/m)[1].split(/^ {2}(?=[\w-]+:$)/m);
+  const job = name => {
+    const j = jobs.find(x => x.startsWith(name + ":"));
+    assert.ok(j, `tests.yml has no ${name} job`);
+    return j;
+  };
+  assert.match(job("pages-source"), /^ {4}needs: tests$/m);
+  assert.match(job("pages-source"), /^ {4}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m);
+  assert.match(job("publish"), /^ {4}needs: \[tests, pages-source\]$/m);
+  for (const j of jobs) {
+    assert.doesNotMatch(j, /always\(\)|continue-on-error/);
+    if (!j.startsWith("publish:")) assert.doesNotMatch(j, /deploy-pages/);
+  }
+});

@@ -39,12 +39,12 @@ The repo holds every file Hitbox needs. If it still exists, skip to step 2.
 1. Create the free organisation `hitboxlog` at github.com/account/organizations/new (any free name works; the app’s address becomes `<name>.github.io`).
 2. In it, create a **public** repo named exactly `hitboxlog.github.io`.
 3. Put the files back: push them from a copy (a `git bundle`, a zip of the repo, or any clone), or ask Claude to do it once the Claude GitHub App can see the repo.
-4. Repo Settings > Pages: Source “Deploy from a branch”, branch `main`, folder `/ (root)`. The site is live a minute later.
+4. Repo Settings > Pages: Source “GitHub Actions”. The site goes live a few minutes after a push to `main`, once the tests pass. To publish without a new push: Actions > Tests > the newest run on `main` > Re-run all jobs. (With “Deploy from a branch”, `main`, `/ (root)`, the site still works, but a failed test doesn’t stop a broken change from going live.)
 5. Give Claude access: install the Claude GitHub App on the organisation (github.com/apps/claude/installations/select\_target) and choose this repo.
 
-What must be in the repo: `index.html`, `sw.js`, `manifest.webmanifest`, the icons and `favicon-32.png`, `paper-light.png`, `paper-dark.png`, `firestore.rules.txt`, the `worker/` folder (both workers) and the `tracker/` folder (`hitbox-tracker.ps1` and `version.txt`).
+What must be in the repo: `index.html`, `sw.js`, `manifest.webmanifest`, the icons and `favicon-32.png`, `paper-light.png`, `paper-dark.png`, `firestore.rules.txt`, the `worker/` folder (both workers) the `tracker/` folder (`hitbox-tracker.ps1` and `version.txt`), the `tests/` folder and `.github/workflows/tests.yml` (it tests and publishes the site).
 
-If GitHub shows “pages build and deployment: Some jobs were not successful”, it is usually GitHub’s own server error: re-run the job or push again.
+If the Tests run fails in its `tests` job, the site keeps its last good version: fix the change and push again. If only `publish` fails, it is usually GitHub’s own server error: re-run the failed jobs.
 
 ## Step 2: Firebase project
 
@@ -152,7 +152,7 @@ Names and addresses as they stand today. Secret values are never written here, o
 | Item | Value |
 | --- | --- |
 | App | https://hitboxlog.github.io |
-| Repo | `hitboxlog/hitboxlog.github.io`, branch `main`, Pages from root |
+| Repo | `hitboxlog/hitboxlog.github.io`, branch `main`; `tests.yml` publishes the repo root to Pages after the tests pass (Pages source: GitHub Actions) |
 | Firebase project | `hitbox-f91bd` (Google sign-in, Firestore in production mode) |
 | Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2026.12.16.1 |
 | Poster service secrets | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `SGDB_KEY`, `CF_TOKEN`; text `CF_ACCOUNT` |
@@ -175,7 +175,7 @@ One file, `index.html`: HTML, CSS and plain JavaScript, no framework and no buil
 - **Local first:** every list lives in localStorage and renders instantly; Firestore syncs in the background. Write helpers `put`, `putMany`, `delMany` save locally first, then to the cloud.
 - **Cheap sync:** listeners read only the local cache; a delta query `where("syncAt", ">", lastSeen)` fetches changes, every write stamps `syncAt` with server time, and deletions are listed in `users/{uid}/meta/sync.dels` so other devices remove them. A full resync runs at most daily.
 - **Fonts:** Bungee for headings (`--display`), Oswald for everything else (`--f`).
-- **Tests:** in `tests/`, run with `cd tests && npm ci && npm test` (Node 22, Python 3 and Playwright’s Chromium). GitHub Actions (`.github/workflows/tests.yml`) runs them on every push and pull request. They don’t hold back publishing: a push to `main` goes live even if they fail.
+- **Tests:** in `tests/`, run with `cd tests && npm ci && npm test` (Node 22, Python 3 and Playwright’s Chromium). GitHub Actions (`.github/workflows/tests.yml`) runs them on every push and pull request. On a push to `main` its `publish` job then puts the site live, only if every test passed. Until the Pages source is set to “GitHub Actions” (step 1), that job is skipped and GitHub publishes `main` by itself, tests or not. The app, both workers’ self-update and the PC tracker all read from the live site, so a failed test holds all of them back. Runs on a branch go one at a time, so an older push never publishes over a newer one.
   - **Without a browser** (`static.test.mjs`): `node --check` on every script block in `index.html`, `sw.js` and both workers; each worker’s `WORKER_VERSION` = the app’s `ART_WANT` or `PSN_WANT`; `$TrackerVersion` = `tracker/version.txt`.
   - **In the browser** (`app.spec.mjs`, `helpers.mjs`): served on port 8790 with service workers blocked, a fixed clock, `hb-games` and `hb-sessions` seeded in localStorage, both services mocked and every other outside request refused. Every tab opens with no page errors; time shows as hours and minutes; deleted sessions stay gone; automatic sessions never change a game’s status; dropping sets no date by itself.
   - **Known bugs** (`knownBug`) are written down as tests that fail once the bug is fixed, so they get turned into normal checks. Today there are none.
@@ -220,6 +220,7 @@ Status colours, used everywhere a status shows (chips, calendar, ribbons, tags):
 The home of the app: your library by status. Header: title, game count, ?, a search box and a platform filter (PC, PS5, PS4, Switch and others; a game can have several).
 
 - **Chips (even 4×2 grid):** Home, Playing, Infinite, Up next, Paused, Wishlist, Finished, Dropped, each in its status colour with a count. The chosen chip is remembered.
+- **Backup reminder:** a banner under the chips, in the same style as the PS5 warnings, once the chosen time has passed since the last backup (or since the oldest game was added, if none is noted). The time is picked in Settings > Your data > “Remind me to back up”: 1 week, 2 weeks (default), 1 month, 3 months or Never. Download saves the backup and clears it; Later hides it for 7 days. Both dates sync, newest wins; the chosen time syncs too.
 - **Home:**
   - **Playing** as holo trading cards: poster, name, and one line: “4H · PLAYED 16 DAYS AGO” or “NOT PLAYED YET” (no progress bar).
   - **Recently finished:** a small note beside Playing, only games with a finish date.
@@ -266,7 +267,7 @@ Opens from any of your posters. Banner art reaches the top edge, the × sits in 
   - **News:** a search box and chips (All, My games, one per game); a magazine layout (lead story with a big image, then rows grouped Today / Yesterday / This week / Earlier). Sources: IGN, GameSpot, PC Gamer, Eurogamer RSS and official Steam news per game.
   - **Trailers:** the most anticipated unreleased games with videos, one big card per game: latest YouTube video (thumbnail until tapped, plays inline from youtube-nocookie), the game’s poster overlapping the video’s bottom-left corner (tucks below while playing), name (opens the game page) with your status tag, “Out \<date>” · platforms, chips for its other videos. Sort: Newest, Popular, Soonest; filters New and My games. “New” tag for a week after a video first appears, until watched. Refreshed every 3 hours.
   - **Game page** (from any card): banner, poster, pills, add buttons or “In your games · \<status> · See your log ›” (opens the Mine side), about and story, trailers, screenshots with a full-screen viewer, news, similar games (with back arrow), release info per platform, developer and publisher, store links.
-- **Settings** (gear, top right), folded sections: Account (sign out, show the welcome again), Automatic tracking (PS5 and PC service address and key, Download PC setup, the PlayStation card: connect or renew by pasting Sony’s ssocookie page, and until when it lasts, friends’ tracking requests to approve), Look and feel (week start, tilt, time-to-beat on Mine and on Info), Your data (Download backup, Restore a backup, CSV exports, imports from Backloggd, PlayCounter and files, cover tools), Advanced (poster service address, RAWG key) shown only to the owner; others get “Show advanced settings”.
+- **Settings** (gear, top right), folded sections: Account (sign out, show the welcome again), Automatic tracking (PS5 and PC service address and key, Download PC setup, the PlayStation card: connect or renew by pasting Sony’s ssocookie page, and until when it lasts, friends’ tracking requests to approve), Look and feel (week start, tilt, time-to-beat on Mine and on Info), Your data (date of the last backup, Download backup, Restore a backup, how long before the backup reminder, CSV exports, imports from Backloggd, PlayCounter and files, cover tools), Advanced (poster service address, RAWG key) shown only to the owner; others get “Show advanced settings”.
 
 ## Data
 
@@ -276,7 +277,7 @@ Everything is under `users/{uid}/` in Firestore (owner-only), mirrored in localS
 | --- | --- |
 | `games/{id}` | name, status (playing, infinite, backlog = Up next, paused, wishlist, finished, dropped), order (Up next), igdbId, rawgId, steamId, cover, coverPicked, year, released (YYYY-MM-DD), aliases, platforms, notes, startedAt, finishedAt (also the drop date), extraMins + totalAt (a typed total), igdbTried, addedAt, syncAt, bk (hidden Backloggd data) |
 | `sessions/{id}` | gameId, date, start (HH:MM), mins, noTime, src (none = by hand; ps5, pc, playcounter = automatic), note, pc (borrowed service ids), pcAt |
-| `meta/settings` | rawgKey, artUrl, weekStart, psnUrl, psnKey, psnGone (service ids of deleted sessions) |
+| `meta/settings` | rawgKey, artUrl, weekStart, psnUrl, psnKey, psnGone (service ids of deleted sessions), bkAt (when the last backup was downloaded, ms), bkLater (last “Later” on the backup reminder, ms), bkDays (days before the reminder: 0 never, 7, 14, 30, 90) |
 | `meta/sync` | dels (deleted ids for other devices) |
 | `meta/public`, `meta/friends`, `inbox/{sender}`, `reacts/{rid}` | friends: public summary, friends list, requests, reactions and comments |
 | `codes/{code}` (top level) | friend code → uid |
