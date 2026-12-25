@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# One run at a time per branch, so an older push can never publish over a newer one
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -31,3 +36,48 @@ jobs:
           name: test-results
           path: tests/test-results
           if-no-files-found: ignore
+
+  # Publishing: only a push to main, and only after every test passed.
+  # Everything updates from the live site (the app, both workers, the PC tracker), so this holds them all back.
+  # It works once repo Settings > Pages > Source is "GitHub Actions". Until then GitHub publishes main
+  # by itself, tests or not, and the publish job is skipped.
+  pages-source:
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      build_type: ${{ steps.pages.outputs.build_type }}
+    steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "Pages source: $type"
+          echo "build_type=$type" >> "$GITHUB_OUTPUT"
+          if [ "$type" != workflow ]; then
+            echo "::warning::Failed tests don't block publishing yet: set Settings > Pages > Source to GitHub Actions"
+          fi
+
+  publish:
+    needs: [tests, pages-source]
+    if: needs.pages-source.outputs.build_type == 'workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v5

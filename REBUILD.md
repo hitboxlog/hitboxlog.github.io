@@ -39,12 +39,12 @@ The repo holds every file Hitbox needs. If it still exists, skip to step 2.
 1. Create the free organisation `hitboxlog` at github.com/account/organizations/new (any free name works; the app’s address becomes `<name>.github.io`).
 2. In it, create a **public** repo named exactly `hitboxlog.github.io`.
 3. Put the files back: push them from a copy (a `git bundle`, a zip of the repo, or any clone), or ask Claude to do it once the Claude GitHub App can see the repo.
-4. Repo Settings > Pages: Source “Deploy from a branch”, branch `main`, folder `/ (root)`. The site is live a minute later.
+4. Repo Settings > Pages: Source “GitHub Actions”. The site goes live a few minutes after a push to `main`, once the tests pass. To publish without a new push: Actions > Tests > the newest run on `main` > Re-run all jobs. (With “Deploy from a branch”, `main`, `/ (root)`, the site still works, but a failed test doesn’t stop a broken change from going live.)
 5. Give Claude access: install the Claude GitHub App on the organisation (github.com/apps/claude/installations/select\_target) and choose this repo.
 
-What must be in the repo: `index.html`, `sw.js`, `manifest.webmanifest`, the icons and `favicon-32.png`, `paper-light.png`, `paper-dark.png`, `firestore.rules.txt`, the `worker/` folder (both workers) and the `tracker/` folder (`hitbox-tracker.ps1` and `version.txt`).
+What must be in the repo: `index.html`, `sw.js`, `manifest.webmanifest`, the icons and `favicon-32.png`, `paper-light.png`, `paper-dark.png`, `firestore.rules.txt`, the `worker/` folder (both workers) the `tracker/` folder (`hitbox-tracker.ps1` and `version.txt`), the `tests/` folder and `.github/workflows/tests.yml` (it tests and publishes the site).
 
-If GitHub shows “pages build and deployment: Some jobs were not successful”, it is usually GitHub’s own server error: re-run the job or push again.
+If the Tests run fails in its `tests` job, the site keeps its last good version: fix the change and push again. If only `publish` fails, it is usually GitHub’s own server error: re-run the failed jobs.
 
 ## Step 2: Firebase project
 
@@ -153,7 +153,7 @@ Names and addresses as they stand today. Secret values are never written here, o
 | Item | Value |
 | --- | --- |
 | App | https://hitboxlog.github.io |
-| Repo | `hitboxlog/hitboxlog.github.io`, branch `main`, Pages from root |
+| Repo | `hitboxlog/hitboxlog.github.io`, branch `main`; `tests.yml` publishes the repo root to Pages after the tests pass (Pages source: GitHub Actions) |
 | Firebase project | `hitbox-f91bd` (Google sign-in, Firestore in production mode) |
 | Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2026.12.16.1 |
 | Poster service secrets | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `SGDB_KEY`, `CF_TOKEN`; text `CF_ACCOUNT` |
@@ -176,7 +176,7 @@ One file, `index.html`: HTML, CSS and plain JavaScript, no framework and no buil
 - **Local first:** every list lives in localStorage and renders instantly; Firestore syncs in the background. Write helpers `put`, `putMany`, `delMany` save locally first, then to the cloud.
 - **Cheap sync:** listeners read only the local cache; a delta query `where("syncAt", ">", lastSeen)` fetches changes, every write stamps `syncAt` with server time, and deletions are listed in `users/{uid}/meta/sync.dels` so other devices remove them. A full resync runs at most daily.
 - **Fonts:** Bungee for headings (`--display`), Oswald for everything else (`--f`).
-- **Tests:** in `tests/`, run with `cd tests && npm ci && npm test` (Node 22, Python 3 and Playwright’s Chromium). GitHub Actions (`.github/workflows/tests.yml`) runs them on every push and pull request. They don’t hold back publishing: a push to `main` goes live even if they fail.
+- **Tests:** in `tests/`, run with `cd tests && npm ci && npm test` (Node 22, Python 3 and Playwright’s Chromium). GitHub Actions (`.github/workflows/tests.yml`) runs them on every push and pull request. On a push to `main` its `publish` job then puts the site live, only if every test passed. Until the Pages source is set to “GitHub Actions” (step 1), that job is skipped and GitHub publishes `main` by itself, tests or not. The app, both workers’ self-update and the PC tracker all read from the live site, so a failed test holds all of them back. Runs on a branch go one at a time, so an older push never publishes over a newer one.
   - **Without a browser** (`static.test.mjs`): `node --check` on every script block in `index.html`, `sw.js` and both workers; each worker’s `WORKER_VERSION` = the app’s `ART_WANT` or `PSN_WANT`; `$TrackerVersion` = `tracker/version.txt`.
   - **In the browser** (`app.spec.mjs`, `helpers.mjs`): served on port 8790 with service workers blocked, a fixed clock, `hb-games` and `hb-sessions` seeded in localStorage, both services mocked and every other outside request refused. Every tab opens with no page errors; time shows as hours and minutes; deleted sessions stay gone; automatic sessions never change a game’s status; dropping sets no date by itself.
   - **Known bugs** (`knownBug`) are written down as tests that fail once the bug is fixed, so they get turned into normal checks. Today there are none.
