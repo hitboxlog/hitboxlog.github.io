@@ -44,6 +44,11 @@ test("poster service: WORKER_VERSION matches ART_WANT", () => {
     find("index.html", /\bART_WANT = "([\d.]+)"/),
     find("worker/hitbox-art-worker.js", /^const WORKER_VERSION = "([\d.]+)"/m));
 });
+test("PS5 and PC service: WORKER_VERSION matches PSN_WANT", () => {
+  assert.equal(
+    find("index.html", /\bPSN_WANT = "([\d.]+)"/),
+    find("worker/hitbox-psn-worker.js", /^const WORKER_VERSION = "([\d.]+)"/m));
+});
 test("PC tracker: $TrackerVersion matches tracker/version.txt", () => {
   assert.equal(
     read("tracker/version.txt").trim(),

@@ -7,7 +7,8 @@ export { expect };
 export const NOW = "2026-12-15T12:00:00Z";
 export const PSN = "https://psn.test";
 const ART = "https://hitbox-art.maximn93.workers.dev";
-const VERSION = readFileSync(new URL("../worker/hitbox-art-worker.js", import.meta.url), "utf8").match(/const WORKER_VERSION = "([\d.]+)"/)[1];
+const versionOf = file => readFileSync(new URL("../worker/" + file, import.meta.url), "utf8").match(/^const WORKER_VERSION = "([\d.]+)"/m)[1];
+const ART_VERSION = versionOf("hitbox-art-worker.js"), PSN_VERSION = versionOf("hitbox-psn-worker.js");
 
 export const game = (id, status, more) => ({ id, name: id, status, addedAt: 1, igdbTried: 1, ...more });
 export const session = (id, gameId, date, mins, more) => ({ id, gameId, date, mins, src: "manual", createdAt: 1, ...more });
@@ -21,7 +22,7 @@ export const played = (id, title, start, mins, platform = "PS5") => ({
 function artAnswer(url, over) {
   const card = { id: 901, name: "Mock Quest", year: 2027, released: "2027-02-03", cover: "", platforms: "PC, PS5", genres: ["RPG"], themes: [], rating: 88, votes: 40, hype: 12, summary: "A mock.", steam: "" };
   const routes = {
-    "/version": { version: VERSION, selfUpdate: true },
+    "/version": { version: ART_VERSION, selfUpdate: true },
     "/ttb": { times: {}, wait: 0 },
     "/discover": { results: [card], more: false },
     "/search": { results: [card] },
@@ -54,6 +55,8 @@ export const test = base.extend({
         if (url.pathname === "/sessions") return json({ ...service, owner: true });
         if (url.pathname === "/pcconfig") return json({ ignore: [] });
         if (url.pathname === "/spaces") return json({ requests: [], spaces: [] });
+        if (url.pathname === "/version") return json({ version: PSN_VERSION, selfUpdate: true });
+        unknown.push(url.href);
       }
       return route.abort(); /* fonts, Firebase, pictures: Hitbox has to work without them */
     });
@@ -114,7 +117,7 @@ export const test = base.extend({
     };
     await use(hb);
     expect(errors, "page errors").toEqual([]);
-    expect(unknown, "poster service routes without a mock").toEqual([]);
+    expect(unknown, "service routes without a mock").toEqual([]);
   }
 });
 
