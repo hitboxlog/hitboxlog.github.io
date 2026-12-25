@@ -21,7 +21,7 @@
    so it stays inside the free plan. */
 
 const SERVICE = "hitbox-psn";
-const WORKER_VERSION = "2026.12.25.3";
+const WORKER_VERSION = "2026.12.25.4";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-psn-worker.js";
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
 const CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891";
@@ -292,11 +292,13 @@ export default {
       }
       const m = raw.match(/"npsso"\s*:\s*"([A-Za-z0-9]{40,})"/) || raw.match(/^\s*([A-Za-z0-9]{40,})\s*$/);
       if (!m) return json(req, { error: "That doesn't look like the code from Sony's page. Copy the whole page and paste it again." }, 400);
+      /* Sony hands out the same code while you stay signed in there, and with it the same end date */
+      const same = m[1] === c.npsso || m[1] === c.npssoAlt;
       let auth;
       try { auth = await connect(c, m[1]); }
       catch (e) { return json(req, { error: "Sony didn't accept that code (" + String(e.message) + "). Sign in at playstation.com again and copy a fresh one." }, 400); }
       if (!c.owner && !ps.includes(c.sp)) { ps.push(c.sp); await putJ(ROOT(env), "ps5spaces", ps); }
-      return json(req, { ok: true, connected: true, refreshEnds: new Date(auth.refreshEnds).toISOString() });
+      return json(req, { ok: true, connected: true, same, refreshEnds: new Date(auth.refreshEnds).toISOString() });
     }
     if (url.pathname === "/sessions") {
       const since = Date.parse(url.searchParams.get("since") || "") || 0;
@@ -306,6 +308,7 @@ export default {
         now: cur ? { title: cur.title, platform: cur.platform, start: new Date(cur.start).toISOString() } : null,
         pcNow: pcNow && Date.now() - pcNow.at < 20 * 60e3 ? { title: pcNow.title, exe: pcNow.exe, platform: "PC", start: pcNow.start } : null,
         error: st.error || "", signedIn: !!auth.accountId, refreshEnds: auth.refreshEnds ? new Date(auth.refreshEnds).toISOString() : "",
+        renewedAt: auth.npssoUsed ? new Date(auth.npssoUsed).toISOString() : "",
         owner: !!c.owner, ps5: !!c.npsso
       });
     }

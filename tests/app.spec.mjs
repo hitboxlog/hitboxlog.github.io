@@ -292,7 +292,7 @@ test.describe("The Sony sign-in", () => {
     await bar(page).getByText("Renew now").click();
     hb.sony.error = "Sony didn't accept that code.";
     await page.locator("#trkNp").fill(code);
-    await expect(page.locator("#trkMsg")).toHaveText(hb.sony.error);
+    await expect(page.locator("#trkMsg")).toHaveText("Not renewed. " + hb.sony.error);
     hb.sony.error = ""; hb.sony.answer.refreshEnds = "2027-02-13T11:00:00Z";
     await page.locator("#trkNp").fill(code);
     await expect(page.locator("#trk")).toContainText("Lasts until 13 Feb");
@@ -302,6 +302,24 @@ test.describe("The Sony sign-in", () => {
     await hb.pull();
     await expect(bar(page)).toBeHidden();
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("x".repeat(64));
+  });
+
+  test("Says so when Sony accepts a code but the end date stays", async ({ hb, page }) => {
+    await hb.open({ games: [game("Alpha", "playing")] });
+    signedIn(hb, "2026-12-21T11:00:00Z", { renewedAt: "2026-10-22T11:00:00Z" });
+    await hb.pull();
+    await expect(page.locator("#trk")).toContainText("Sony last accepted a code on 22 Oct");
+    Object.assign(hb.sony.answer, { same: true, refreshEnds: "2026-12-21T11:00:05Z" });
+    await page.locator("#trkNp").fill(code);
+    await expect(page.locator("#trkMsg")).toContainText("the same code as before, so it still ends on 21 Dec");
+    /* it stays through the next check, and the box is ready for another code */
+    await hb.pull();
+    await expect(page.locator("#trkMsg")).toContainText("Sign out at playstation.com");
+    await expect(page.locator("#trk")).toContainText("Sony last accepted a code on 15 Dec");
+    Object.assign(hb.sony.answer, { same: false, refreshEnds: "2027-02-13T11:00:00Z" });
+    await page.locator("#trkNp").fill(code);
+    await expect(page.locator("#trk")).toContainText("Lasts until 13 Feb");
+    await expect(page.locator("#trkMsg")).toHaveCount(0);
   });
 
   test("Says nothing while there is plenty of time, and Later hides the warning for 3 days", async ({ hb, page }) => {

@@ -3719,7 +3719,7 @@ function psnGet(path) {
 }
 /* the PS5 and PC service version this app needs; an older one that can update itself is asked to, with your key
    (bump with WORKER_VERSION in worker/hitbox-psn-worker.js) */
-var PSN_WANT = "2026.12.25.3", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
+var PSN_WANT = "2026.12.25.4", psnVer = { v: "", self: false, upd: "", warn: "", at: 0 };
 function psnVerCheck() {
   if (!psn.url || !psn.key || psn.role !== "owner" || Date.now() - psnVer.at < 6e5) return;
   psnVer.at = Date.now();
@@ -3759,10 +3759,10 @@ function sonyDate() { return new Date(psnState.ends).toLocaleDateString("en-GB",
 /* your own service takes the code from Hitbox since 2026.12.25.3; before that it was a secret in Cloudflare */
 function sonyPaste() { return psn.role === "friend" || !psnVer.v || !verLess(psnVer.v === "old" ? "0" : psnVer.v, "2026.12.25.3"); }
 function sonyTake(j) {
-  var ends = Date.parse(j.refreshEnds || "") || 0, err = j.error || "";
+  var ends = Date.parse(j.refreshEnds || "") || 0, used = Date.parse(j.renewedAt || "") || 0, err = j.error || "";
   /* right after renewing, the service can still answer from before it for a minute or two */
-  if (Date.now() - (psnState.renewed || 0) < 18e4) { ends = Math.max(ends, psnState.ends || 0); if (/npsso|token|refused|not connected/i.test(err)) err = ""; }
-  psnState.ends = ends; psnState.err = err; if ("ps5" in j) psnState.ps5 = !!j.ps5;
+  if (Date.now() - (psnState.renewed || 0) < 18e4) { ends = Math.max(ends, psnState.ends || 0); used = Math.max(used, psnState.used || 0); if (/npsso|token|refused|not connected/i.test(err)) err = ""; }
+  psnState.ends = ends; psnState.used = used; psnState.err = err; if ("ps5" in j) psnState.ps5 = !!j.ps5;
 }
 function psnPull(manual) {
   if (!psn.url || !psn.key || psnState.busy) return Promise.resolve();
@@ -3930,9 +3930,10 @@ function sonyBox() {
   var btns = (open ? "" : '<button class="btn sm" id="trkRenew">Renew now</button>') + (ok && psn.role === "friend" ? '<button class="btn sm" id="trkPsOff">Disconnect</button>' : "");
   return (bad ? '<span class="trkbad">Sony\'s sign-in has expired. Connect again below.</span>' : soon ? '<span class="trkbad">Sony\'s sign-in runs out on ' + esc(sonyDate()) + ". Renew it below.</span>" :
       ok ? '<span class="trkok">Connected ✓' + (psnState.ends ? " Lasts until " + esc(sonyDate()) + "." : "") + "</span>" : "") +
+    (ok && psnState.used ? '<span class="muted" style="font-size:13px">Sony last accepted a code on ' + esc(new Date(psnState.used).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " at " + hhmm(new Date(psnState.used))) + ".</span>" : "") +
     (btns ? '<div class="row-btns">' + btns + "</div>" : "") +
-    (open ? '<ol class="ilist"><li><a href="https://www.playstation.com/" target="_blank" rel="noopener">Sign in at playstation.com</a> (your password only goes to Sony).</li><li>Then open <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener">your PlayStation code</a>, select everything on that page (Ctrl+A or long-press → Select all) and copy it.</li><li>Paste it here:</li></ol>' +
-      '<textarea id="trkNp" rows="2" aria-label="Your PlayStation code" autocomplete="off" spellcheck="false" placeholder=\'{"npsso":"…"}\'></textarea><p class="muted" style="font-size:13px;margin:0">The code is kept on ' + (psn.role === "friend" ? "the tracking service so it can see what your PS5 is playing. You can disconnect any time." : "your tracking service, not in Hitbox. Don\'t share it with anyone.") + '</p><p class="msg" id="trkMsg"></p>' : "");
+    (open ? '<ol class="ilist"><li><a href="https://www.playstation.com/" target="_blank" rel="noopener">Sign in at playstation.com</a> (your password only goes to Sony). Already signed in? Sign out there and sign in again first, or Sony gives you the same code with the same end date.</li><li>Then open <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener">your PlayStation code</a>, select everything on that page (Ctrl+A or long-press → Select all) and copy it.</li><li>Paste it here:</li></ol>' +
+      '<textarea id="trkNp" rows="2" aria-label="Your PlayStation code" autocomplete="off" spellcheck="false" placeholder=\'{"npsso":"…"}\'></textarea><p class="muted" style="font-size:13px;margin:0">The code is kept on ' + (psn.role === "friend" ? "the tracking service so it can see what your PS5 is playing. You can disconnect any time." : "your tracking service, not in Hitbox. Don\'t share it with anyone.") + '</p><p class="msg trkbad" id="trkMsg" role="status">' + esc(psnState.pasted || "") + "</p>" : "");
 }
 function trkPaint() {
   var el = $("trk"); if (!el) return; var h = "", role = psn.role, own = $("psnOwn");
@@ -3986,7 +3987,7 @@ document.addEventListener("click", function (e) {
   if (b.id === "trkCheck") { psnPull(true); return; }
   if (b.id === "trkCancel") { psn.role = ""; psnSet("", ""); psnState = { pending: [], now: null, err: "", at: 0, busy: false }; psnPaint(); return; }
   if (b.id === "trkPc") { trkPcFile(); return; }
-  if (b.id === "trkRenew") { psnState.renewOpen = true; trkPaint(); $("trkNp").scrollIntoView({ block: "center" }); return; }
+  if (b.id === "trkRenew") { psnState.renewOpen = true; psnState.pasted = ""; trkPaint(); $("trkNp").scrollIntoView({ block: "center" }); return; }
   if (b.id === "trkPsOff") { trkPost("/npsso", { npsso: "" }).then(function () { psnState.ps5 = false; psnState.err = ""; psnPaint(); toast("PlayStation disconnected"); }).catch(function (x) { toast(x.message); }); return; }
   if (b.dataset.trkok) { trkFriends({ approve: b.dataset.trkok }); toast("Approved"); return; }
   if (b.dataset.trkno) { trkFriends({ decline: b.dataset.trkno }); return; }
@@ -3995,11 +3996,16 @@ document.addEventListener("click", function (e) {
 /* pasting Sony's page connects straight away (the service checks the code with Sony first) */
 document.addEventListener("input", function (e) {
   if (!e.target || e.target.id !== "trkNp") return; var v = e.target.value; if (!/npsso|[A-Za-z0-9]{40,}/.test(v)) return;
-  $("trkMsg").textContent = "Checking with Sony…"; e.target.disabled = true;
+  $("trkMsg").textContent = "Checking with Sony…"; e.target.disabled = true; var before = psnState.ps5 ? psnState.ends || 0 : 0;
+  function done(msg) { psnState.pasted = msg; $("trk")._h = null; psnPaint(); }
   trkPost("/npsso", { npsso: v }).then(function (j) {
-    psnState.ps5 = true; psnState.err = ""; psnState.ends = Date.parse(j.refreshEnds || "") || 0; psnState.renewed = Date.now(); psnState.renewOpen = false; delete psn.renewLater; lsSet("hb-psn", psn);
-    $("trk")._h = null; psnPaint(); toast("PlayStation connected" + (psnState.ends ? " until " + sonyDate() : "")); setTimeout(function () { psnPull(false); }, 1500); })
-    .catch(function (x) { if ($("trkNp")) { $("trkNp").disabled = false; $("trkNp").value = ""; } if ($("trkMsg")) $("trkMsg").textContent = /fetch|network|load failed/i.test(x.message) ? "Couldn't reach your tracking service. Try again." : x.message; });
+    psnState.ps5 = true; psnState.err = ""; psnState.ends = Date.parse(j.refreshEnds || "") || 0; psnState.renewed = psnState.used = Date.now();
+    /* accepted, but the end date didn't move: the code belongs to the sign-in you already had */
+    var kept = before && psnState.ends - before < 864e5; psnState.renewOpen = !!kept;
+    if (!kept) { delete psn.renewLater; lsSet("hb-psn", psn); }
+    done(kept ? "Sony accepted this code, but it's " + (j.same ? "the same code as before" : "from the same sign-in as before") + ", so it still ends on " + sonyDate() + ". Sign out at playstation.com, sign in again, then copy the new code." : "");
+    toast(kept ? "The end date hasn't moved" : "PlayStation connected" + (psnState.ends ? " until " + sonyDate() : "")); setTimeout(function () { psnPull(false); }, 1500); })
+    .catch(function (x) { done("Not renewed. " + (/fetch|network|load failed/i.test(x.message) ? "Couldn't reach your tracking service. Try again." : x.message)); });
 });
 /* a personal setup file: double-click and the PC tracker installs with this service and key, nothing to type */
 function trkPcFile() {

@@ -50,6 +50,13 @@ test("The owner renews by pasting Sony's whole page", async () => {
   assert.deepEqual([after.error, after.ps5, after.refreshEnds], ["", true, r.refreshEnds]);
   assert.ok(!JSON.stringify([r, after]).includes(NEW), "the code is never sent back");
 });
+test("It says when the code is the one already in use", async () => {
+  const s = setup({ good: [OLD, NEW], store: { auth: inUse() }, env: { NPSSO: OLD } });
+  assert.equal((await s.call("/npsso", { npsso: OLD })).same, true);
+  assert.equal((await s.call("/npsso", { npsso: NEW })).same, false);
+  assert.equal((await s.call("/npsso", { npsso: NEW })).same, true);
+  assert.ok(Date.now() - Date.parse((await s.call("/sessions")).renewedAt) < 60e3);
+});
 test("A refused code leaves the working sign-in alone", async () => {
   for (const o of [{ paste: BAD }, { paste: "hello" }, { paste: "" }, { paste: NEW, presence: 500 }]) {
     const auth = inUse(), s = setup({ store: { auth, npsso: OLD }, presence: o.presence });
