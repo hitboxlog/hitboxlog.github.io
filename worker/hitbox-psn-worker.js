@@ -9,11 +9,19 @@
    - Secrets: NPSSO (Sony sign-in cookie, from https://ca.account.sony.com/api/v1/ssocookie while signed in
      at playstation.com) and KEY (any long random text; paste the same text into Hitbox)
    - Cron trigger: * * * * *
+   For self-updating (optional, then you never paste code again):
+   - CF_TOKEN   Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
+   - CF_ACCOUNT Text: your Cloudflare account ID
+   - SCRIPT_NAME Text, only if this Worker isn't called hitbox-psn
+   Every change to this file must bump WORKER_VERSION (and PSN_WANT in index.html).
    Friends: they ask in Hitbox (/request) and you approve them in your Settings (/spaces); each gets their own space
    and key. Their sessions, PC list and (if they connect it) PlayStation sign-in are kept apart from yours under "s:<id>:".
    Writes to KV only when something changes (start, end, a 5-minute "still playing" mark, a token refresh),
    so it stays inside the free plan. */
 
+const SERVICE = "hitbox-psn";
+const WORKER_VERSION = "2026.12.25.1";
+const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-psn-worker.js";
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
 const CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891";
 const BASIC_AUTH = "Basic MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=";
@@ -143,6 +151,61 @@ async function removeSpace(env, sp) {
   const ps = await getJ(ROOT(env), "ps5spaces", []); if (ps.includes(sp)) await putJ(ROOT(env), "ps5spaces", ps.filter((x) => x !== sp));
 }
 
+/* ---------- Self-update ----------
+   Fetch this file from Hitbox's GitHub site and, when it's newer, deploy it over itself through the Cloudflare API.
+   Only you (the KEY) can start it, and it only ever installs code from CODE_URL. The upload replaces the code alone
+   (Cloudflare's "content" route), so the PSN store, secrets, compatibility date and cron stay as they are; they are read
+   before and after to make sure. */
+let lastUpd = 0;
+const verNum = (v) => String(v || "0").split(".").map(Number);
+const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+/* What a whole, real copy of this file must have. The installed version judges the next one, so keep these lines in every version. */
+const MUST_HAVE = [/^const SERVICE = "hitbox-psn";$/m, /^async function selfUpdate\(/m, /^async function spaceFor\(/m, /^async function tick\(/m, /^export default \{$/m, /^ {2}async scheduled\(/m, /^ {2}async fetch\(/m];
+const END_MARK = "/* end of hitbox-psn */";
+const looksRight = (code) => code.length > 8000 && code.length < 1e6 && MUST_HAVE.every((re) => re.test(code)) && code.trimEnd().endsWith(END_MARK);
+async function cfApi(env, path, init) {
+  const r = await fetch("https://api.cloudflare.com/client/v4/accounts/" + env.CF_ACCOUNT.trim() + "/workers/scripts/" + (env.SCRIPT_NAME || SERVICE) + path,
+    Object.assign({ signal: AbortSignal.timeout(20000) }, init, { headers: Object.assign({ authorization: "Bearer " + env.CF_TOKEN.trim() }, (init || {}).headers) }));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.success) throw new Error("Cloudflare refused: " + (((j.errors || [])[0] || {}).message || "error " + r.status));
+  return j.result || {};
+}
+const readBindings = async (env) => ((await cfApi(env, "/settings")).bindings || []).map((b) => b.type + ":" + b.name);
+const readCrons = async (env) => ((await cfApi(env, "/schedules")).schedules || []).map((s) => s.cron);
+async function selfUpdate(env) {
+  const no = (reason, more) => Object.assign({ updated: false, version: WORKER_VERSION, reason }, more);
+  if (!env.CF_TOKEN || !env.CF_ACCOUNT) return no("not set up");
+  if (Date.now() - lastUpd < 60000) return no("checked just now");
+  lastUpd = Date.now();
+  let code, to, binds, crons;
+  try {
+    const r = await fetch(CODE_URL + "?t=" + Date.now(), { redirect: "manual", cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return no("couldn't fetch the new code");
+    code = await r.text();
+  } catch (e) { return no("couldn't fetch the new code"); }
+  to = (code.match(/^const WORKER_VERSION = "(\d+(?:\.\d+)+)";$/m) || [])[1];
+  if (!to || !looksRight(code)) return no("the new code looks wrong");
+  if (!newer(to, WORKER_VERSION)) return no("already the newest", { latest: to });
+  try {
+    binds = await readBindings(env); crons = await readCrons(env);
+    /* the wrong Worker name would put this code over another service */
+    if (!binds.includes("kv_namespace:PSN") || !binds.includes("secret_text:KEY")) return no("that Cloudflare Worker doesn't look like this service");
+    const form = new FormData();
+    form.append("metadata", new Blob([JSON.stringify({ main_module: "worker.js" })], { type: "application/json" }));
+    form.append("worker.js", new Blob([code], { type: "application/javascript+module" }), "worker.js");
+    await cfApi(env, "/content", { method: "PUT", body: form });
+  } catch (e) { return no(String(e.message)); }
+  /* the new code is in: check that nothing around it changed, and put the cron back if it did */
+  const done = { updated: true, from: WORKER_VERSION, to };
+  try {
+    const now = await readBindings(env), lost = binds.filter((b) => !now.includes(b)).map((b) => b.split(":")[1]);
+    if (lost.length) done.warning = "check these in Cloudflare, they went missing: " + lost.join(", ");
+    const left = await readCrons(env);
+    if (crons.some((x) => !left.includes(x))) await cfApi(env, "/schedules", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify([...new Set(crons.concat(left))].map((cron) => ({ cron }))) });
+  } catch (e) { done.warning = [done.warning, "couldn't confirm the settings after the update"].filter(Boolean).join("; "); }
+  return done;
+}
+
 export default {
   async scheduled(event, env, ctx) {
     /* your PS5, then each friend who connected PlayStation, one after another (at most 15) */
@@ -170,6 +233,12 @@ export default {
     if (!c) {
       if (key && (await env.PSN.get("pend:" + key))) return json(req, { error: "Waiting for approval", pending: true }, 403);
       return json(req, { error: "Wrong key" }, 401);
+    }
+    if (url.pathname === "/version") return json(req, { service: SERVICE, version: WORKER_VERSION, selfUpdate: !!(c.owner && env.CF_TOKEN && env.CF_ACCOUNT) });
+    if (url.pathname === "/selfupdate") {
+      if (!c.owner) return json(req, { error: "Only the owner can update this service" }, 403);
+      if (req.method !== "POST") return json(req, { error: "Use POST" }, 405);
+      return json(req, await selfUpdate(env));
     }
     /* yours only: who asked, who's in, approve / decline / remove */
     if (url.pathname === "/spaces") {
@@ -250,3 +319,4 @@ export default {
     return json(req, { error: "Not found" }, 404);
   }
 };
+/* end of hitbox-psn */
