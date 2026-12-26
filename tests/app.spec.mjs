@@ -488,3 +488,65 @@ test.describe("Backup reminder", () => {
     await expect(page.locator("#bkBar")).toBeHidden();
   });
 });
+
+test.describe("Trailers say when they were updated", () => {
+  const now = Date.parse("2026-12-15T12:00:00Z"), H = 36e5;
+  const quest = (vid, id = 901, name = "Mock Quest") => ({ id, name, released: "2027-02-03", cover: "", platforms: "PS5", hype: 12, videos: [{ vid, id: "abcdefghijk", name: "Trailer" }] });
+  const saved = (ago, results = [quest(5)]) => ({ "hb-trl": { at: now - ago, results }, "hb-trlseen": { at: { 5: 0 }, played: [] } });
+  const go = async hb => { await hb.tab("discover"); await hb.page.locator('[data-dt="trl"]').click(); };
+  /* holds the poster service's answer until let go, or refuses it */
+  const hold = async (page, answers) => {
+    let free; const wait = new Promise(r => { free = r; });
+    await page.route("**/trailers?*", async route => { await wait; const a = answers.shift(); return a ? route.fulfill({ json: { results: a }, headers: { "access-control-allow-origin": "*" } }) : route.abort(); });
+    return free;
+  };
+
+  test("Checking, then updated with the number of new ones", async ({ hb, page }) => {
+    await hb.open({ storage: saved(5 * H) });
+    const free = await hold(page, [[quest(5), quest(9, 902, "Fresh Quest")]]);
+    await go(hb);
+    await expect(page.locator("#tUpd")).toContainText("Checking for new trailers… Last updated 5h ago");
+    await expect(page.locator("#dscTrl")).toContainText("Mock Quest");
+    free();
+    await expect(page.locator("#tUpd")).toHaveText(/^Updated 12:0\d · 1 new trailer · next at 15:0\d$/);
+    await expect(page.locator("#dscTrl")).toContainText("Fresh Quest");
+  });
+
+  test("Says when there's nothing new", async ({ hb, page }) => {
+    await hb.open({ storage: saved(5 * H) });
+    await go(hb);
+    await expect(page.locator("#tUpd")).toContainText("· nothing new ·");
+  });
+
+  test("Left open, it checks again by itself when due", async ({ hb, page }) => {
+    await hb.open({ storage: saved(2.99 * H) });
+    await go(hb);
+    await expect(page.locator("#tUpd")).toContainText("Updated 09:00");
+    await page.clock.runFor(3 * 60e3);
+    await expect(page.locator("#tUpd")).toContainText("Updated 12:0");
+  });
+
+  test("A failed check keeps the list and can be tried again", async ({ hb, page }) => {
+    await hb.open({ storage: saved(5 * H) });
+    (await hold(page, [null, [quest(5)]]))();
+    await go(hb);
+    await expect(page.locator("#tUpd")).toContainText("Couldn't check for new trailers. Last updated 5h ago");
+    await expect(page.locator("#dscTrl")).toContainText("Mock Quest");
+    await page.locator("#tRetry").click();
+    await expect(page.locator("#tUpd")).toContainText("Updated 12:0");
+  });
+
+  test("A fresh list waits while a video plays", async ({ hb, page }) => {
+    await hb.open({ storage: saved(5 * H) });
+    await page.route("https://www.youtube-nocookie.com/**", r => r.fulfill({ contentType: "text/html", body: "video" })); /* a refused frame counts as a page error */
+    const free = await hold(page, [[quest(5), quest(9, 902, "Fresh Quest")]]);
+    await go(hb);
+    await page.locator("#dscTrl [data-yt]").first().click();
+    free();
+    await expect(page.locator("#tUpd")).toContainText("Updated list ready");
+    await expect(page.locator("#dscTrl iframe")).toHaveCount(1);
+    await page.locator("#tShow").click();
+    await expect(page.locator("#dscTrl")).toContainText("Fresh Quest");
+    await expect(page.locator("#tUpd")).toContainText("1 new trailer");
+  });
+});

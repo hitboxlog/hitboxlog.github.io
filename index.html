@@ -834,6 +834,8 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .dgplay { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; }
 .dgplay svg { width: 26px; height: 26px; margin-left: 3px; }
 .tcard { margin: 0 0 22px; }
+.tupd { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; color: var(--muted); font-size: 14px; } .tupd[hidden] { display: none; } .tupd svg { flex: none; width: 16px; height: 16px; }
+.tupd b { color: var(--ink); } @media (prefers-reduced-motion: no-preference) { .tupd.busy svg { animation: pkSpin 1s linear infinite; } }
 .tcard .tbig { display: block; width: 100%; flex: none; aspect-ratio: 16 / 9; border-radius: 12px; cursor: pointer; }
 .tnew { position: absolute; left: 10px; top: 10px; background: var(--playing); color: var(--bg); font: 600 12px var(--f); padding: 3px 9px; border-radius: 99px; letter-spacing: .02em; }
 .tmeta { padding: 8px 2px 0; }
@@ -1249,7 +1251,7 @@ button.stat b { padding-right: 10px; }
     <div id="dBrowse"></div>
   </div>
   <div id="dscNewsW" hidden><label class="dq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nQ" type="search" placeholder="Search news, or any game" autocomplete="off" enterkeyhint="search"></label><div id="nChips" class="nchips"></div><div id="dscNews"></div></div>
-  <div id="dscTrlW" hidden><div id="tChips" class="nchips"></div><div id="dscTrl"></div></div>
+  <div id="dscTrlW" hidden><div id="tChips" class="nchips"></div><p id="tUpd" class="tupd" role="status" hidden></p><div id="dscTrl"></div></div>
 </section>
 
 <section id="view-friends" class="view" hidden>
@@ -4228,7 +4230,7 @@ var HELP = {
   ribbons: ["Ribbons", ["Each game as a ribbon from the day you started to the day you finished (✓) or dropped (✕), month by month.", "Tap a ribbon to open the game. The icons at the top right switch back to the Calendar."]],
   friends: ["Friends", ["Add friends with their code (tap <b>+</b>); your own code is there too. You see each other once both have accepted.", "The feed shows what they played, started and finished. React with an emoji or 💬 to comment.", "Friends see your games, hours and sessions, never your notes. You can stop sharing at the bottom of this tab."]],
   stats: ["Stats", ["Your play in numbers for a week, month, year or all time: hours, games, records and when you usually play.", "In <b>Year</b>, ▶ Wrapped plays your year as stories. <b>Share</b> makes a picture to send."]],
-  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for the most anticipated games that aren't out yet. It refreshes by itself, and fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
+  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for the most anticipated games that aren't out yet. It refreshes by itself every 3 hours: the line with the clock says when it last did and if that brought anything new. Fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
   settings: ["Settings", ["<b>Account</b>: sign in with Google so your log is saved and syncs between devices.", "<b>Automatic tracking</b>: let Hitbox log your PC and PS5 games by itself.", "<b>Your data</b>: backups, spreadsheets, and imports from Backloggd or PlayCounter. <b>Advanced</b> is only for whoever runs Hitbox."]]
 };
 function helpOpen(k) {
@@ -5021,7 +5023,7 @@ document.addEventListener("click", function (e) {
   var f = e.target.closest && e.target.closest("[data-ngame]"); if (f) { dgOpen(f.dataset.ngame); return; }
 });
 /* Trailers: the most anticipated unreleased games, newest videos first. Refreshed every 3 hours; a video is "New" for a week after it first shows up, until you play it */
-var trlData = null, trlBusy = false, trlChip = "all", trlShow = 12, trlSort = "new"; try { trlSort = localStorage.getItem("hb-trlsort") || "new"; } catch (e) {}
+var trlData = null, trlBusy = false, trlChip = "all", trlShow = 12, trlNext = null, trlErr = false, TRL_EVERY = 3 * 36e5, trlSort = "new"; try { trlSort = localStorage.getItem("hb-trlsort") || "new"; } catch (e) {}
 function trlSeen() { try { return JSON.parse(localStorage.getItem("hb-trlseen") || "null"); } catch (e) { return null; } }
 function trlMark(list) {
   var seen = trlSeen(), first = !seen, now = Date.now(), ch = false; seen = seen || { at: {}, played: [] };
@@ -5036,17 +5038,41 @@ function trlOut(d) { if (!d) return "No release date yet"; if (/-12-31$/.test(d)
 function trlVidHTML(g, v, isNew) {
   return '<button class="dgvid tbig" data-yt="' + esc(v.id) + '" data-tvid="' + v.vid + '" aria-label="Play ' + esc(g.name + " " + v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' + (isNew ? '<span class="tnew">New</span>' : "") + "</button>";
 }
+function trlList(d) { return d.results.filter(function (g) { return g.videos && g.videos.length && (!g.released || g.released > todayKey()); }).sort(function (a, b) { return b.videos[0].vid - a.videos[0].vid; }); }
+/* how many games in a fresh answer lead with a video this device hasn't listed yet; null the very first time */
+function trlFresh(d) { var seen = trlSeen(); return seen ? trlList(d).filter(function (g) { return seen.at[g.videos[0].vid] == null; }).length : null; }
+function trlPlaying() { return !!$("dscTrl").querySelector("iframe"); }
+/* the line above the list: checking now, updated at (and if that brought anything), or couldn't check */
+function trlUpd() {
+  var el = $("tUpd"), h = "", ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">' + (trlBusy ? '<path d="M12 3a9 9 0 1 0 9 9"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') + "</svg>";
+  if (artUrl && trlData) {
+    var f = trlData.fresh;
+    if (trlBusy) h = "Checking for new trailers… Last updated " + agoTxt(trlData.at);
+    else if (trlNext) h = 'Updated list ready. <button class="linkb" id="tShow">Show it</button>';
+    else if (trlErr) h = "Couldn't check for new trailers. Last updated " + agoTxt(trlData.at) + '. <button class="linkb" id="tRetry">Try again</button>';
+    else h = "Updated " + hhmm(new Date(trlData.at)) + (f == null ? "" : f ? " · <b>" + f + " new trailer" + (f === 1 ? "" : "s") + "</b>" : " · nothing new") + " · next at " + hhmm(new Date(trlData.at + TRL_EVERY));
+  }
+  el.hidden = !h; el.classList.toggle("busy", trlBusy); h = h && ic + "<span>" + h + "</span>";
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+}
+/* left open, the tab checks again by itself when it's due, but never under a playing video */
+setInterval(function () {
+  if (document.hidden || view !== "discover" || dsc.tab !== "trl" || !trlData || trlBusy) return;
+  if (Date.now() - trlData.at > TRL_EVERY && !trlErr && !trlPlaying()) renderTrailers(); else trlUpd();
+}, 60e3);
 function renderTrailers() {
   var el = $("dscTrl");
+  if (trlNext) { trlData = trlNext; trlNext = null; }
   if (!trlData) { var c = null; try { c = JSON.parse(localStorage.getItem("hb-trl") || "null"); } catch (e) {} if (c && c.results) trlData = c; }
-  if (!artUrl) { el.innerHTML = '<div class="empty"><span>Trailers come from the poster service. Set it up in Settings first.</span></div>'; $("tChips").innerHTML = ""; return; }
-  if ((!trlData || Date.now() - trlData.at > 3 * 36e5) && !trlBusy) {
-    trlBusy = true;
-    art("/trailers", { t: Math.floor(Date.now() / 36e5) }).then(function (j) { trlBusy = false; trlData = { at: Date.now(), results: j.results || [] }; try { localStorage.setItem("hb-trl", JSON.stringify(trlData)); } catch (e) {} if (view === "discover" && dsc.tab === "trl") renderTrailers(); })
-      .catch(function (e) { trlBusy = false; if (trlData) return; el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with trailers in it. Open Settings and let it update, or paste the new hitbox-art-worker.js into Cloudflare." : "Couldn't load trailers right now.") + '</span><button class="btn sm" id="tRetry">Try again</button></div>'; });
+  if (!artUrl) { el.innerHTML = '<div class="empty"><span>Trailers come from the poster service. Set it up in Settings first.</span></div>'; $("tChips").innerHTML = ""; trlUpd(); return; }
+  if ((!trlData || Date.now() - trlData.at > TRL_EVERY) && !trlBusy) {
+    trlBusy = true; trlErr = false;
+    art("/trailers", { t: Math.floor(Date.now() / 36e5) }).then(function (j) { trlBusy = false; trlNext = { at: Date.now(), results: j.results || [] }; trlNext.fresh = trlFresh(trlNext); try { localStorage.setItem("hb-trl", JSON.stringify(trlNext)); } catch (e) {} if (view === "discover" && dsc.tab === "trl") { if (trlPlaying()) trlUpd(); else renderTrailers(); } })
+      .catch(function (e) { trlBusy = false; trlErr = true; if (trlData) { trlUpd(); return; } el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with trailers in it. Open Settings and let it update, or paste the new hitbox-art-worker.js into Cloudflare." : "Couldn't load trailers right now.") + '</span><button class="btn sm" id="tRetry">Try again</button></div>'; });
   }
+  trlUpd();
   if (!trlData) { el.innerHTML = '<p class="muted dload">Loading trailers…</p>'; return; }
-  var list = trlData.results.filter(function (g) { return g.videos && g.videos.length && (!g.released || g.released > todayKey()); }).sort(function (a, b) { return b.videos[0].vid - a.videos[0].vid; }), seen = trlMark(list);
+  var list = trlList(trlData), seen = trlMark(list);
   var mine = list.filter(trlMine);
   if (trlChip === "mine" && !mine.length) trlChip = "all";
   var nNew = list.filter(function (g) { return trlIsNew(seen, g.videos[0]); }).length;
@@ -5073,7 +5099,7 @@ document.addEventListener("click", function (e) {
   var so = e.target.closest && e.target.closest("[data-tsort]");
   if (so) { trlSort = so.dataset.tsort; try { localStorage.setItem("hb-trlsort", trlSort); } catch (er) {} trlShow = 12; renderTrailers(); return; }
   if (e.target.closest && e.target.closest("#tMore")) { trlShow += 12; renderTrailers(); return; }
-  if (e.target.closest && e.target.closest("#tRetry")) { trlData = null; renderTrailers(); return; }
+  if (e.target.closest && e.target.closest("#tRetry, #tShow")) { renderTrailers(); return; }
   var p = e.target.closest && e.target.closest("[data-tpick]");
   if (p) {
     var card = p.closest(".tcard"), g = trlData && trlData.results.find(function (x) { return String(x.id) === card.dataset.tg; }); if (!g) return;
