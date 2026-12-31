@@ -550,3 +550,55 @@ test.describe("Trailers say when they were updated", () => {
     await expect(page.locator("#tUpd")).toContainText("1 new trailer");
   });
 });
+
+test.describe("New Year fireworks", () => {
+  const ov = page => page.locator(".festov"), EVE = "2026-12-31T20:00:00Z";
+  test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "no-preference" }));
+
+  test("Play once on New Year's Eve, end by themselves, and again at midnight", async ({ hb, page }) => {
+    await hb.open({ now: "2026-12-31T23:58:00Z" });
+    await page.clock.runFor(2000);
+    await expect(ov(page)).toHaveAttribute("aria-label", "Fireworks: happy 2027");
+    await page.clock.runFor(18_000);
+    await expect(ov(page)).toHaveCount(0);
+    await page.clock.runFor(60_000);
+    await expect(ov(page)).toHaveCount(0);
+    await page.clock.runFor(41_000);
+    await expect(ov(page)).toHaveAttribute("aria-label", "Fireworks: happy 2027");
+  });
+
+  test("A tap closes them and a reload the same day stays quiet", async ({ hb, page }) => {
+    await hb.open({ now: EVE });
+    await page.clock.runFor(2000);
+    await ov(page).click();
+    await page.clock.runFor(1000);
+    await expect(ov(page)).toHaveCount(0);
+    await page.reload();
+    await page.clock.runFor(3000);
+    await expect(ov(page)).toHaveCount(0);
+  });
+
+  test("Stay away on other days, when switched off, and with reduced motion", async ({ hb, page }) => {
+    await hb.open();
+    await page.clock.runFor(3000);
+    await expect(ov(page)).toHaveCount(0);
+    await page.evaluate(() => localStorage.setItem("hb-festoff", "1"));
+    await page.clock.setSystemTime(new Date(EVE));
+    await page.clock.runFor(31_000);
+    await expect(ov(page)).toHaveCount(0);
+    await page.evaluate(() => localStorage.removeItem("hb-festoff"));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.runFor(31_000);
+    await expect(ov(page)).toHaveCount(0);
+  });
+
+  test("Wait while a window is open", async ({ hb, page }) => {
+    await hb.open({ now: EVE });
+    await page.locator("#addBtn").click();
+    await page.clock.runFor(3000);
+    await expect(ov(page)).toHaveCount(0);
+    await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); document.activeElement.blur(); });
+    await page.clock.runFor(31_000);
+    await expect(ov(page)).toHaveCount(1);
+  });
+});

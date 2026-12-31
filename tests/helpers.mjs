@@ -68,9 +68,9 @@ export const test = base.extend({
 
     const hb = {
       page, service, sony,
-      async open({ games = [], sessions = [], storage = {}, art = {} } = {}) {
+      async open({ games = [], sessions = [], storage = {}, art = {}, now = NOW } = {}) {
         artOver = art;
-        await page.clock.install({ time: new Date(NOW) });
+        await page.clock.install({ time: new Date(now) });
         const seed = { "hb-games": games, "hb-sessions": sessions, "hb-psn": { url: PSN, key: "test" }, "hb-welcomed": 1, ...storage };
         /* only once, so a reload keeps what the app saved */
         await page.addInitScript(s => {

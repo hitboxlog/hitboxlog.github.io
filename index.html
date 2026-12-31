@@ -855,6 +855,12 @@ html.pkopen { overflow: hidden; }
 .pkov { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; overflow: hidden;
   background: radial-gradient(circle at 50% 42%, rgba(90,49,80,.96), rgba(20,12,22,.98) 70%); color: #f8e8da; animation: pkFade .3s ease both; touch-action: none; }
 .pkov.bye { animation: pkFade .25s ease reverse both; }
+/* holiday shows: a night sky over the whole app */
+.festov { position: fixed; inset: 0; z-index: 60; background: url("paper-dark.png") 0 0 / 384px 384px, linear-gradient(#1d1220 0%, #2b1d29 40%, #6e3d44 74%, #c0764a 92%); background-blend-mode: soft-light, normal; animation: pkFade .5s ease both; cursor: pointer; }
+.festov.bye { opacity: 0; transition: opacity .4s; animation: none; pointer-events: none; }
+.festov canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.festov svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 20%; }
+.festov small { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 18px); text-align: center; color: #f2dcc8; opacity: .7; font: 400 14px var(--f); }
 @keyframes pkFade { from { opacity: 0; } to { opacity: 1; } }
 .pk-x { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; color: #f8e8da; background: rgba(255,255,255,.1); }
 .pk-rays { position: absolute; left: 50%; top: 44%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; opacity: 0; pointer-events: none;
@@ -1290,6 +1296,9 @@ button.stat b { padding-right: 10px; }
       <label class="imp-opt"><input type="checkbox" id="ttbOnMine"><span>Progress bar on each game's Mine side</span></label>
       <label class="imp-opt"><input type="checkbox" id="ttbOnInfo"><span>Lengths on each game's Info page</span></label>
       <label class="imp-opt" id="tiltRow" hidden><input type="checkbox" id="tiltOn"><span>Posters tilt and shine as you move or scroll</span></label>
+      <p class="muted" style="margin:6px 0 0;font-size:14px">Holidays</p>
+      <label class="imp-opt"><input type="checkbox" id="festOn"><span>Fireworks on New Year (on this device)</span></label>
+      <div class="row-btns"><button id="festTry" class="btn sm">Play the fireworks</button></div>
     </div>
   </details>
   <details class="setsec" id="secData">
@@ -5303,6 +5312,81 @@ document.addEventListener("click", function (e) {
   }
 });
 $("dlgDG").addEventListener("close", function () { dgStack = []; dgFromAdd = false; var f = $("dgBody").querySelector("iframe"); if (f) f.remove(); });
+
+/* ---------- Holidays: New Year fireworks ---------- */
+/* Hitbox's own look: square sparks in the status colours, each burst framed by the logo's corners, the year as a page-title sticker */
+function fireworks(cv, year, done) {
+  var c = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1), W, H, P = [], R = [], B = [], t0 = 0, last = 0, next = 0, raf = 0, END = 10, WORD = 4.2;
+  var COL = ["#e0889c", "#7eaaf0", "#b997ee", "#f89a5a", "#5ccdc1", "#ecd067", "#88d281"], CREAM = "#f9eddc", TERRA = "#b8572f";
+  function pick() { return COL[Math.random() * COL.length | 0]; }
+  W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function sq(x, y, r) { c.fillRect(Math.round(x - r / 2), Math.round(y - r / 2), r, r); }
+  /* the four corners of the Hitbox logo, w × h around x, y */
+  function corners(x, y, w, h, k, col) {
+    var a = Math.max(8, Math.min(w, h) * .3); c.fillStyle = col;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { var X = x + s[0] * w / 2, Y = y + s[1] * h / 2; c.fillRect(s[0] < 0 ? X : X - a, s[1] < 0 ? Y : Y - k, a, k); c.fillRect(s[0] < 0 ? X : X - k, s[1] < 0 ? Y : Y - a, k, a); });
+  }
+  function burst(x, y) {
+    var n = 44 + Math.random() * 20 | 0, v = 130 + Math.random() * 90, a = pick(), b = Math.random() < .5 ? CREAM : a, ring = Math.random() < .35;
+    B.push({ x: x, y: y, l: 0 });
+    for (var i = 0; i < n; i++) { var an = i / n * 6.283, s = v * (ring ? 1 : Math.sqrt(Math.random()) * .9 + .15);
+      P.push({ x: x, y: y, vx: Math.cos(an) * s, vy: Math.sin(an) * s, l: 0, m: 1.4 + Math.random() * .6, k: i % 2 ? a : b, r: 3 + (Math.random() * 3 | 0) }); }
+  }
+  function rocket() { var y1 = H * (.08 + Math.random() * .42); R.push({ x: W * (.12 + Math.random() * .76), y: H * .86, y1: y1, vy: -Math.sqrt(2 * 420 * (H * .86 - y1)), k: pick() }); }
+  function word(t) {
+    var f = Math.min(W * .21, 130), y = H * .34, a = Math.min(1, t / .25) * Math.min(1, Math.max(0, (END + .6 - WORD - t) / .5)), z = t < .3 ? 1.35 - .35 * (1 - Math.pow(1 - t / .3, 3)) : 1; if (a <= 0) return;
+    c.save(); c.globalAlpha = a; c.translate(W / 2, y); c.scale(z, z);
+    c.font = "400 " + f + "px Bungee, Impact, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+    var w = c.measureText(year).width, d = f * .06; c.lineWidth = f * .1;
+    c.fillStyle = c.strokeStyle = TERRA; c.strokeText(year, d, d); c.fillText(year, d, d);
+    c.strokeStyle = "#4a2c1d"; c.strokeText(year, 0, 0); c.fillStyle = CREAM; c.fillText(year, 0, 0);
+    corners(0, -f * .04, w + f * .75, f * 1.7, Math.max(4, f * .07), CREAM); c.restore();
+  }
+  function frame(now) {
+    if (!t0) t0 = last = now; var dt = Math.min(.04, (now - last) / 1000), t = (now - t0) / 1000; last = now;
+    c.clearRect(0, 0, W, H);
+    if (t > next && t < END - 2) { rocket(); if (Math.random() < .4) rocket(); next = t + .38 + Math.random() * .35; }
+    R = R.filter(function (r) { r.vy += 420 * dt; r.y += r.vy * dt; c.fillStyle = r.k; for (var i = 0; i < 4; i++) { c.globalAlpha = .9 - i * .22; sq(r.x, r.y + i * 8, 4); } if (r.vy >= -40 || r.y <= r.y1) { burst(r.x, r.y); return false; } return true; });
+    B = B.filter(function (b) { b.l += dt; var q = b.l / .7; if (q >= 1) return false; c.globalAlpha = 1 - q * q; var z = 34 + 50 * (1 - Math.pow(1 - q, 3)); corners(b.x, b.y, z, z, 3, CREAM); if (q < .4) { c.fillStyle = TERRA; c.beginPath(); c.arc(b.x, b.y, 7, 0, 6.3); c.fill(); } return true; });
+    P = P.filter(function (p) { p.l += dt; var q = p.l / p.m; if (q >= 1) return false; var f = Math.exp(-1.7 * dt); p.vx *= f; p.vy = p.vy * f + 55 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      var a = q < .55 ? 1 : (1 - q) / .45; c.fillStyle = p.k; c.globalAlpha = a; sq(p.x, p.y, p.r); c.globalAlpha = a * .35; sq(p.x - p.vx * .07, p.y - p.vy * .07, Math.max(2, p.r - 1)); return true; });
+    c.globalAlpha = 1; if (t > WORD) word(t - WORD);
+    if (t < END + .6 || P.length || R.length) raf = requestAnimationFrame(frame); else done();
+  }
+  raf = requestAnimationFrame(frame);
+  return function () { cancelAnimationFrame(raf); };
+}
+/* which holiday show belongs to this day (device's own clock) */
+function festFor(d) {
+  if (d.getMonth() === 11 && d.getDate() === 31) return { id: "ny-eve-" + d.getFullYear(), year: d.getFullYear() + 1 };
+  if (d.getMonth() === 0 && d.getDate() === 1) return { id: "ny-day-" + d.getFullYear(), year: d.getFullYear() };
+  return null;
+}
+var festT = null;
+function festPlay(year) {
+  if (document.querySelector(".festov")) return;
+  var ov = document.createElement("div"), stop = null; ov.className = "festov"; ov.setAttribute("role", "img"); ov.setAttribute("aria-label", "Fireworks: happy " + year); ov.innerHTML = '<canvas></canvas><svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><path fill="#6e3d44" d="M0 62Q70 8 160 52T400 34V150H0Z"/><path fill="#4a2c38" d="M0 98Q110 44 220 88T400 74V150H0Z"/><path fill="#2b1d29" d="M0 128Q90 92 210 118T400 108V150H0Z"/></svg><small>Tap to close</small>';
+  function key(e) { if (e.key === "Escape") close(); }
+  function close() { if (stop) stop(); stop = null; document.removeEventListener("keydown", key); ov.classList.add("bye"); setTimeout(function () { ov.remove(); }, 400); }
+  document.body.appendChild(ov); ov.addEventListener("click", close); document.addEventListener("keydown", key);
+  stop = fireworks(ov.firstChild, String(year), close);
+}
+/* once a day per device, never over an open window or while typing; while Hitbox stays open it also looks at midnight */
+function festTick() {
+  clearTimeout(festT);
+  var d = new Date(), f = festFor(d), a = document.activeElement, seen = "";
+  festT = setTimeout(festTick, Math.min(30000, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d + 50));
+  if (!f || document.hidden || !festOn() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (document.querySelector("dialog[open], .pkov, .festov") || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  try { seen = localStorage.getItem("hb-fest"); if (seen === f.id) return; localStorage.setItem("hb-fest", f.id); } catch (e) { return; }
+  festPlay(f.year);
+}
+function festOn() { try { return localStorage.getItem("hb-festoff") !== "1"; } catch (e) { return true; } }
+$("festOn").checked = festOn();
+$("festOn").addEventListener("change", function () { try { if ($("festOn").checked) localStorage.removeItem("hb-festoff"); else localStorage.setItem("hb-festoff", "1"); } catch (e) {} });
+$("festTry").addEventListener("click", function () { var d = new Date(); festPlay(d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : d.getFullYear() + 1); });
+setTimeout(festTick, 1500);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) festTick(); });
 
 /* ---------- Start ---------- */
 (function start() {
