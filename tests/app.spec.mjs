@@ -602,3 +602,58 @@ test.describe("New Year fireworks", () => {
     await expect(ov(page)).toHaveCount(1);
   });
 });
+
+test.describe("Holiday shows", () => {
+  const ov = page => page.locator(".festov"), SHOWS = ["rosh", "sukkot", "hanukkah", "tubishvat", "purim", "pesach", "atzmaut", "lagbaomer", "shavuot", "valentine", "halloween", "christmas"];
+
+  test("Each falls on the right day", async ({ hb, page }) => {
+    await hb.open();
+    const on = list => page.evaluate(l => l.map(([y, m, d, h]) => festFor(new Date(y, m - 1, d, h)).map(x => x.show + (x.show === "hanukkah" ? x.n : "")).join("+")), list);
+    /* day, hour: the evening before, the day itself, and nothing once it is over */
+    expect(await on([[2027, 1, 22, 17], [2027, 1, 22, 18], [2027, 1, 23, 12], [2027, 1, 23, 18]])).toEqual(["", "tubishvat", "tubishvat", ""]);
+    expect(await on([[2027, 3, 23, 12], [2027, 2, 21, 12], [2026, 3, 3, 12], [2027, 4, 22, 12], [2027, 5, 25, 12], [2027, 6, 11, 12]])).toEqual(["purim", "", "purim", "pesach", "lagbaomer", "shavuot"]);
+    expect(await on([[2027, 10, 1, 19], [2027, 10, 3, 12], [2027, 10, 11, 12], [2027, 10, 16, 12]])).toEqual(["rosh", "rosh", "", "sukkot"]);
+    expect(await on([[2026, 12, 4, 19], [2026, 12, 12, 12], [2026, 12, 12, 19], [2027, 12, 25, 12], [2027, 12, 31, 19]])).toEqual(["hanukkah1", "hanukkah8", "", "hanukkah1+christmas", "hanukkah8+newyear"]);
+    /* Independence Day as kept in Israel: 2024 moved from Monday, 2025 from Saturday, 2026 on Wednesday, 2028 from Monday */
+    expect(await on([[2024, 5, 14, 12], [2024, 5, 13, 12], [2025, 5, 1, 12], [2025, 5, 3, 12], [2026, 4, 22, 12], [2027, 5, 12, 12], [2028, 5, 2, 12]])).toEqual(["atzmaut", "", "atzmaut", "", "atzmaut", "atzmaut", "atzmaut"]);
+    expect(await on([[2027, 2, 14, 12], [2027, 10, 31, 12], [2026, 9, 21, 12]])).toEqual(["valentine", "halloween", ""]);
+  });
+
+  test("Every show plays from Settings, on a phone and on a PC, and ends by itself", async ({ hb, page }) => {
+    await hb.open();
+    for (const size of [{ width: 390, height: 700 }, { width: 1600, height: 900 }]) {
+      await page.setViewportSize(size);
+      for (const s of SHOWS) {
+        await page.evaluate(x => festPlay(x, 8), s);
+        await page.clock.runFor(1500);
+        await expect(ov(page)).toHaveCount(1);
+        await page.evaluate(() => document.querySelector(".festov").click());
+        await page.clock.runFor(500);
+        await expect(ov(page)).toHaveCount(0);
+      }
+    }
+    await page.locator("#setBtn").click();
+    await page.locator("#secCal > summary").click();
+    await page.locator("#festPick").selectOption("purim");
+    await page.locator("#festTry").click();
+    await expect(ov(page)).toHaveAttribute("aria-label", "Purim");
+    await page.clock.runFor(11_000);
+    await expect(ov(page)).toHaveCount(0);
+  });
+
+  test("Two holidays on one day: the second waits for the next opening", async ({ hb, page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await hb.open({ now: "2027-12-25T10:00:00Z" });
+    await page.clock.runFor(2000);
+    await expect(ov(page)).toHaveAttribute("aria-label", "Hanukkah, night 1");
+    await page.clock.runFor(60_000);
+    await expect(ov(page)).toHaveCount(0);
+    await page.reload();
+    await page.clock.runFor(2000);
+    await expect(ov(page)).toHaveAttribute("aria-label", "Christmas");
+    await page.clock.runFor(12_000);
+    await page.reload();
+    await page.clock.runFor(3000);
+    await expect(ov(page)).toHaveCount(0);
+  });
+});

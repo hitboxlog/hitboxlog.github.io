@@ -34,7 +34,7 @@ Hitbox is the user's game log. Three parts and their tests live in this repo (br
 - Games tab: `renderLibrary`, `shelfHTML`, `shelfSub`, `tileHTML`, `tileSub`, `SORTS`, `soonHTML` / `soonCardOpts` (Coming out packs), `playCardOpts`, `ambFor` / `ambSet` (game glow), `openMenu` (poster menu), `removeGame`, `addGame`, `autoMatch` / `cleanSvcName` (IGDB lookup for games added by name), Up next drag (`blKeep`, `saveBacklogOrder`), `ttbQueueHTML` (pace).
 - Game sheet: `openGame`, `dgStatsHTML`, `ttbBarHTML`, `ttbInfoHTML`, `bigRingHTML`, `rateWord`, `askEnd` (`#dlgDrop`), `setStatus`, `startOf`.
 - Holo packs: `packOpen`, `packRarity`, `holoCardHTML`, `packAfterEnd`; CSS scoped under `.pkov`.
-- Holiday shows: `festFor` (which day), `festTick` (when), `festPlay` (`.festov`), `fireworks` (canvas); localStorage `hb-fest`, `hb-festoff`.
+- Holiday shows: `festFor` / `festJewish` / `hebDate` (which day), `festTick` (when), `festPlay` (`.festov`), `fireworks` (New Year), `festScenes` (the other 12); localStorage `hb-fest`, `hb-festoff`.
 - Calendar `renderCal` / `renderDay`, Ribbons `renderRibbons`, Stats `renderStats`, Wrapped `wrapOpen`.
 - Discover: `renderDiscover`, `renderFind`, `dPillsHTML` / `dPanelHTML` / `dFiltPaint` (filter pills), `filtUpdate`, `renderNews`, `renderTrailers`, `dgOpen` / `dgPaint` (game page).
 - Friends: `fr*` functions, reactions `rx*`. Help `HELP` / `helpOpen`. Settings `renderSettings`, Advanced rows `advPaint` (`.advrow`).
