@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2026.12.16.1";
+const WORKER_VERSION = "2027.1.2.1";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -22,6 +22,7 @@ const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //   /news?steam=1145360,292030  gaming headlines (IGN, GameSpot, PC Gamer, Eurogamer) plus official Steam news for your games
 //   /ttb?ids=113112,228525     time to beat (hours: rushed, normal, everything) for up to 500 games
 //   /trailers                  trailers of the most anticipated games that aren't out yet, newest videos first
+//   /vdates?ids=KdKa-Pw_rzM,U38-9iHDxKo   the day each YouTube video came out, up to 20 (IGDB doesn't know)
 //   /img?u=<poster url>         a poster passed through with CORS (share picture, smooth posters)
 
 const ORIGINS = ["https://hitboxlog.github.io", "http://localhost:8790"];
@@ -118,6 +119,32 @@ async function trailers(env) {
     return { id: g.id, name: g.name, released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : "", cover: img(g.cover && g.cover.image_id, "cover_big"), hype: g.hypes || 0, platforms: (g.platforms || []).map(p => p.abbreviation).filter(Boolean).slice(0, 5).join(", "), videos: v };
   }).filter(g => g.videos.length).sort((a, b) => b.videos[0].vid - a.videos[0].vid);
   return { results: out };
+}
+/* The day a video came out, straight from YouTube (IGDB has no dates for videos). No key needed: these are the calls YouTube's own site makes,
+   and the field mask keeps each answer under 200 bytes. "player" leaves some videos out, "next" (the text under the video) has those.
+   Two calls a video at most, so 20 videos stay under Cloudflare's 50 calls a request. */
+async function ytAsk(what, id, mask) {
+  const r = await fetch("https://www.youtube.com/youtubei/v1/" + what + "?prettyPrint=false", {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Goog-FieldMask": mask },
+    body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion: "2.20250101.00.00", hl: "en", gl: "US" } }, videoId: id })
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error("YouTube error " + r.status);
+  return t;
+}
+async function videoDate(id) {
+  const a = await ytAsk("player", id, "microformat.playerMicroformatRenderer(publishDate,uploadDate)").catch(() => "");
+  const m = a.match(/"publishDate":"(\d{4}-\d{2}-\d{2})/) || a.match(/"uploadDate":"(\d{4}-\d{2}-\d{2})/);
+  if (m) return m[1];
+  const b = await ytAsk("next", id, "contents.twoColumnWatchNextResults.results.results.contents.videoPrimaryInfoRenderer.dateText");
+  const d = b.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}), (\d{4})/); /* "Premiered Dec 16, 2026" */
+  return d ? d[3] + "-" + String("JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(d[1]) / 3 + 1).padStart(2, "0") + "-" + d[2].padStart(2, "0") : "";
+}
+/* "" = YouTube has no date for it (removed or private); a video left out = YouTube didn't answer, ask again later */
+async function videoDates(url) {
+  const ids = [...new Set((url.searchParams.get("ids") || "").split(","))].filter(x => /^[\w-]{6,20}$/.test(x)).slice(0, 20), dates = {};
+  await Promise.all(ids.map(async id => { try { dates[id] = await videoDate(id); } catch (e) {} }));
+  return { dates };
 }
 /* One game's page in Discover */
 const GFIELDS = "fields name,summary,storyline,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,videos.video_id,videos.name," +
@@ -336,6 +363,7 @@ async function handle(url, env) {
   if (p === "/discover") return discover(url, env);
   if (p === "/news") return news(url);
   if (p === "/trailers") return trailers(env);
+  if (p === "/vdates") return videoDates(url);
   if (p === "/game") return gamePage(url, env);
   if (p === "/version") return { version: WORKER_VERSION, selfUpdate: !!(env.CF_TOKEN && env.CF_ACCOUNT) };
   if (p === "/selfupdate") return selfUpdate(env);
@@ -361,7 +389,7 @@ export default {
     }
     try {
       const body = await handle(url, env);
-      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/discover" ? 21600 : p === "/trailers" ? 10800 : /^\/(version|selfupdate|ttb)$/.test(p) ? 0 : p === "/game" ? 21600 : 86400; /* time to beat comes in batches, so never from the browser's cache */ /* news goes stale fast */
+      const p = url.pathname.replace(/\/+$/, ""), age = p === "/news" ? 900 : p === "/discover" ? 21600 : p === "/trailers" ? 10800 : /^\/(version|selfupdate|ttb|vdates)$/.test(p) ? 0 : p === "/game" ? 21600 : 86400; /* time to beat comes in batches, so never from the browser's cache */ /* news goes stale fast */
       return new Response(JSON.stringify(body), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message || "Failed" }), { status: e.status || 502, headers: { ...cors, "Content-Type": "application/json" } });

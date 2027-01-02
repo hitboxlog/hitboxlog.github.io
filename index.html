@@ -839,14 +839,17 @@ dialog.wide { width: min(760px, calc(100vw - 20px)); }
 .tcard .tbig { display: block; width: 100%; flex: none; aspect-ratio: 16 / 9; border-radius: 12px; cursor: pointer; }
 .tnew { position: absolute; left: 10px; top: 10px; background: var(--playing); color: var(--bg); font: 600 12px var(--f); padding: 3px 9px; border-radius: 99px; letter-spacing: .02em; }
 .tmeta { padding: 8px 2px 0; }
-.thead { display: flex; align-items: flex-end; gap: 12px; margin-top: -40px; padding-left: 10px; position: relative; transition: margin-top .25s ease; }
+.thead { display: flex; align-items: flex-start; gap: 12px; margin-top: -40px; padding-left: 10px; position: relative; transition: margin-top .25s ease; }
 .tcard.tplay .thead { margin-top: 0; padding-left: 0; } /* playing: keep the video's controls uncovered */
 .tpost { flex: none; width: 62px; aspect-ratio: 3 / 4; padding: 0; border: 2px solid var(--bg); border-radius: 8px; overflow: hidden; background: var(--card); cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
 .tpost img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ttxt { min-width: 0; padding-bottom: 2px; } .ttxt .tname { display: block; } .tmeta p { margin: 2px 0 0; font-size: 13px; }
+.ttxt { min-width: 0; padding: 38px 0 2px; } .tcard.tplay .ttxt { padding-top: 0; } /* the text always starts below the video, however many lines it has */ .ttxt .tname { display: block; } .tmeta p { margin: 2px 0 0; font-size: 13px; }
 .tname { border: 0; background: none; padding: 0; color: var(--ink); font: 600 16px var(--f); text-align: left; cursor: pointer; }
 .tst { font-size: 12px; font-weight: 600; color: var(--c); border: 1px solid var(--c); border-radius: 99px; padding: 1px 8px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; }
 .tmeta .tvn { color: var(--muted); margin-top: 8px; }
+.tmeta .tout { font-size: 15px; color: var(--ink); } .tout b { font-weight: 700; color: var(--acc); } .tout span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.tmeta .tvd { margin-top: 10px; color: var(--ink); } .tmeta .tvd:has([hidden]) { display: none; } .tvd + .tvn { margin-top: 2px; }
+.dgvid em .vdate { display: block; font-size: 12px; opacity: .9; } .vdate[hidden], .dgvid em .vdate[hidden] { display: none; }
 .tvids { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; overscroll-behavior-x: contain; } .tvids::-webkit-scrollbar { display: none; }
 .tvids button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 4px 11px; font: 13px var(--f); white-space: nowrap; cursor: pointer; }
 .tvids button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
@@ -1535,7 +1538,7 @@ var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; }
 /* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
 var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
 /* the poster service version this app needs; if the service is older and can update itself, Hitbox asks it to (bump with WORKER_VERSION) */
-var ART_WANT = "2026.12.16.1", artVer = { v: "", self: false, upd: "" };
+var ART_WANT = "2027.1.2.1", artVer = { v: "", self: false, upd: "" };
 function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function artCheck() {
   if (!artUrl || offline()) return;
@@ -4277,7 +4280,7 @@ var HELP = {
   ribbons: ["Ribbons", ["Each game as a ribbon from the day you started to the day you finished (✓) or dropped (✕), month by month.", "Tap a ribbon to open the game. The icons at the top right switch back to the Calendar."]],
   friends: ["Friends", ["Add friends with their code (tap <b>+</b>); your own code is there too. You see each other once both have accepted.", "The feed shows what they played, started and finished. React with an emoji or 💬 to comment.", "Friends see your games, hours and sessions, never your notes. You can stop sharing at the bottom of this tab."]],
   stats: ["Stats", ["Your play in numbers for a week, month, year or all time: hours, games, records and when you usually play.", "In <b>Year</b>, ▶ Wrapped plays your year as stories. <b>Share</b> makes a picture to send."]],
-  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for the most anticipated games that aren't out yet. It refreshes by itself every 3 hours: the line with the clock says when it last did and if that brought anything new. Fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
+  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for the most anticipated games that aren't out yet. It refreshes by itself every 3 hours: the line with the clock says when it last did and if that brought anything new. Each one shows when the game comes out and when the trailer was released. Fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
   settings: ["Settings", ["<b>Account</b>: sign in with Google so your log is saved and syncs between devices.", "Without internet Hitbox still opens and you can log as usual. Changes sync by themselves once you're back online.", "<b>Automatic tracking</b>: let Hitbox log your PC and PS5 games by itself.", "<b>Your data</b>: backups, spreadsheets, and imports from Backloggd or PlayCounter. <b>Advanced</b> is only for whoever runs Hitbox."]]
 };
 function helpOpen(k) {
@@ -5081,7 +5084,38 @@ function trlMark(list) {
 function trlIsNew(seen, v) { var t = seen.at[v.vid]; return !!t && Date.now() - t < 7 * 864e5 && seen.played.indexOf(v.vid) < 0; }
 function trlPlayed(vid) { var seen = trlSeen(); if (!seen) return; vid = Number(vid); if (seen.played.indexOf(vid) < 0) { seen.played.push(vid); seen.played = seen.played.slice(-400); try { localStorage.setItem("hb-trlseen", JSON.stringify(seen)); } catch (e) {} } }
 function trlMine(g) { return games.find(function (x) { return x.igdbId && String(x.igdbId) === String(g.id); }); }
-function trlOut(d) { if (!d) return "No release date yet"; if (/-12-31$/.test(d)) return "Out " + d.slice(0, 4) + " · no exact date yet"; /* IGDB marks year-only dates as 31 Dec */ if (/-12-31$/.test(d)) return "Out in " + d.slice(0, 4); var x = parseYmd(d); return "Out " + x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+function trlDay(x) { return x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+/* when the game comes out: the date, and how long that is from now */
+function trlOutHTML(d) {
+  if (!d) return "<b>No release date yet</b>";
+  if (/-12-31$/.test(d)) return "Game out <b>" + d.slice(0, 4) + "</b> <span>no exact date yet</span>"; /* IGDB marks year-only dates as 31 Dec */
+  var x = parseYmd(d), n = Math.round((x - parseYmd(todayKey())) / 864e5);
+  return "Game out <b>" + trlDay(x) + "</b>" + (n < 1 || n > 365 ? "" : " <span>" + (n === 1 ? "tomorrow" : n < 14 ? "in " + n + " days" : n < 61 ? "in " + Math.round(n / 7) + " weeks" : "in " + Math.round(n / 30.4) + " months") + "</span>");
+}
+/* When each video came out on YouTube, from the poster service's /vdates. A date never changes, so it's kept in hb-vdate for good; a number there = YouTube had none, asked at that time (again after a day) */
+var vDates = lsGet("hb-vdate", {}), vdBusy = false, vdWait = 0;
+function vDateTxt(id) {
+  var d = vDates[id]; if (typeof d !== "string") return "";
+  var x = parseYmd(d), n = Math.round((parseYmd(todayKey()) - x) / 864e5);
+  return trlDay(x) + (n < 0 || n > 30 ? "" : n === 0 ? " · today" : n === 1 ? " · yesterday" : " · " + n + " days ago");
+}
+function vDateHTML(id, pre) { var t = vDateTxt(id); return '<span class="vdate" data-vd="' + esc(id) + '" data-vpre="' + esc(pre) + '"' + (t ? "" : " hidden") + ">" + (t ? esc(pre + t) : "") + "</span>"; }
+/* asks for the dates missing on screen and fills them in where they stand, so a playing video is never redrawn */
+function vDatesFill() {
+  if (vdBusy || !artUrl || offline() || Date.now() < vdWait) return;
+  var ids = []; document.querySelectorAll("[data-vd]").forEach(function (el) { var id = el.dataset.vd, d = vDates[id]; if (ids.indexOf(id) < 0 && typeof d !== "string" && !(d && Date.now() - d < 864e5)) ids.push(id); });
+  if (!ids.length) return;
+  vdBusy = true; ids = ids.slice(0, 20);
+  art("/vdates", { ids: ids.join(",") }).then(function (j) {
+    var got = j.dates || {}; vdBusy = false;
+    ids.forEach(function (id) { if (/^\d{4}-\d\d-\d\d$/.test(got[id] || "")) vDates[id] = got[id]; else if (got[id] != null) vDates[id] = Date.now(); });
+    var all = Object.keys(vDates); if (all.length > 1500) all.slice(0, all.length - 1500).forEach(function (k) { delete vDates[k]; });
+    lsSet("hb-vdate", vDates);
+    document.querySelectorAll("[data-vd]").forEach(function (el) { var t = vDateTxt(el.dataset.vd); if (t && el.hidden) { el.textContent = el.dataset.vpre + t; el.hidden = false; } });
+    if (ids.some(function (id) { return got[id] == null; })) vdWait = Date.now() + 6e5; /* YouTube didn't answer for some: leave it a while */
+    vDatesFill();
+  }).catch(function () { vdBusy = false; vdWait = Date.now() + 6e4; }); /* no internet, or a poster service that hasn't updated itself yet */
+}
 function trlVidHTML(g, v, isNew) {
   return '<button class="dgvid tbig" data-yt="' + esc(v.id) + '" data-tvid="' + v.vid + '" aria-label="Play ' + esc(g.name + " " + v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' + (isNew ? '<span class="tnew">New</span>' : "") + "</button>";
 }
@@ -5105,7 +5139,7 @@ function trlUpd() {
 /* left open, the tab checks again by itself when it's due, but never under a playing video */
 setInterval(function () {
   if (document.hidden || view !== "discover" || dsc.tab !== "trl" || !trlData || trlBusy) return;
-  if (Date.now() - trlData.at > TRL_EVERY && !trlErr && !trlPlaying()) renderTrailers(); else trlUpd();
+  if (Date.now() - trlData.at > TRL_EVERY && !trlErr && !trlPlaying()) renderTrailers(); else { trlUpd(); vDatesFill(); }
 }, 60e3);
 function renderTrailers() {
   var el = $("dscTrl");
@@ -5136,9 +5170,11 @@ function renderTrailers() {
     var v = g.videos[0], m = trlMine(g), st = m ? m.status : "";
     return '<article class="tcard" data-tg="' + g.id + '">' + trlVidHTML(g, v, trlIsNew(seen, v)) +
       '<div class="tmeta"><div class="thead"><button class="tpost" data-dopen="' + g.id + '" aria-label="' + esc(g.name) + ' details"' + (g.cover ? "" : ' style="background:hsl(' + hueOf(g.name) + ' 35% 35%)"') + ">" + (g.cover ? '<img src="' + esc(thumb(g.cover)) + '" alt="" loading="lazy">' : "") + '</button><div class="ttxt"><button class="tname" data-dopen="' + g.id + '">' + esc(g.name) + (m ? ' <span class="tst" style="--c:var(--' + esc(st) + ')">' + esc(ST_NAME[st] || "") + "</span>" : "") + '</button>' +
-      '<p class="muted">' + esc(trlOut(g.released)) + (g.platforms ? " · " + esc(g.platforms) : "") + "</p></div></div>" +
+      '<p class="tout">' + trlOutHTML(g.released) + "</p>" + (g.platforms ? '<p class="muted">' + esc(g.platforms) + "</p>" : "") + "</div></div>" +
+      '<p class="tvd">' + vDateHTML(v.id, "Trailer released ") + "</p>" +
       (g.videos.length > 1 ? '<div class="tvids">' + g.videos.map(function (x, i) { return '<button data-tpick="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(x.name) + (trlIsNew(seen, x) ? " ·&nbsp;new" : "") + "</button>"; }).join("") + "</div>" : '<p class="tvn">' + esc(v.name) + "</p>") + "</div></article>";
   }).join("") + (show.length > trlShow ? '<button class="btn sm tmore" id="tMore">Show more</button>' : "");
+  vDatesFill();
 }
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-tchip]");
@@ -5153,6 +5189,7 @@ document.addEventListener("click", function (e) {
     var v = g.videos[Number(p.dataset.tpick)], old = card.querySelector(".tbig, .dgvid.playing");
     card.querySelectorAll("[data-tpick]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === p)); });
     old.outerHTML = '<div class="dgvid tbig playing"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
+    card.querySelector(".tvd").innerHTML = vDateHTML(v.id, "Trailer released "); vDatesFill();
     card.classList.add("tplay"); trlPlayed(v.vid); return;
   }
   var t = e.target.closest && e.target.closest("#dscTrl [data-yt]");
@@ -5293,7 +5330,7 @@ function dgPaint(o, root, embedded) {
   if (o.summary) h += sec("About", '<p class="dgabout">' + esc(o.summary) + "</p>" + (o.storyline ? '<details class="dgmore"><summary>The story</summary><p>' + esc(o.storyline) + "</p></details>" : ""));
   /* 5: trailer (loads only when you tap play) */
   if (o.videos && o.videos.length) h += sec(o.videos.length > 1 ? "Trailers" : "Trailer", '<div class="dgvids">' + o.videos.map(function (v) {
-    return '<button class="dgvid" data-yt="' + esc(v.id) + '" aria-label="Play ' + esc(v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><em>' + esc(v.name) + "</em></button>"; }).join("") + "</div>");
+    return '<button class="dgvid" data-yt="' + esc(v.id) + '" aria-label="Play ' + esc(v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><em>' + esc(v.name) + vDateHTML(v.id, "Released ") + "</em></button>"; }).join("") + "</div>");
   /* 4: screenshots */
   if (o.screenshots && o.screenshots.length) h += sec("Screenshots", '<div class="dgshots">' + o.screenshots.map(function (s, i) { return '<button data-shot="' + i + '" aria-label="Screenshot ' + (i + 1) + '"><img src="' + esc(s.thumb) + '" alt="" loading="lazy"></button>'; }).join("") + "</div>");
   /* 6: news (filled in after) */
@@ -5310,7 +5347,7 @@ function dgPaint(o, root, embedded) {
   if (links.length) h += sec("Links", '<div class="dglinks">' + links.map(function (l) { return '<a class="btn sm" href="' + esc(l.u) + '" target="_blank" rel="noopener">' + esc(l.n) + " ↗</a>"; }).join("") + "</div>");
   h += '<div class="dgshot" hidden><img alt="Screenshot"><button class="ib dgsp" data-sh="-1" aria-label="Previous">‹</button><button class="ib dgsn" data-sh="1" aria-label="Next">›</button></div>';
   if (!embedded) h += washHTML(mine && mine.cover || o.cover);
-  root.innerHTML = h; dgNews(o, root);
+  root.innerHTML = h; dgNews(o, root); vDatesFill();
   if (dgWantSim && !embedded) { dgWantSim = false; var sim = root.querySelector(".dgsim"); if (sim) setTimeout(function () { sim.parentElement.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120); }
 }
 function dgNews(o, root) {

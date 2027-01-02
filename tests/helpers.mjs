@@ -29,6 +29,7 @@ function artAnswer(url, over) {
     "/games": { results: [] },
     "/news": { results: [{ source: "IGN", title: "Mock Quest gets a date", url: "https://news.test/1", date: Date.parse(NOW) - 36e5, img: "", summary: "News." }], at: Date.parse(NOW) },
     "/trailers": { results: [{ ...card, videos: [{ vid: 5, id: "abcdefghijk", name: "Trailer" }] }] },
+    "/vdates": { dates: { abcdefghijk: "2026-12-12" } },
     "/art": { cover: "", artworks: [], screenshots: [], grids: [] },
     "/game": { ...card, banner: "", screenshots: [], videos: [], similar: [], releases: [], companies: [], links: [] },
     ...over

@@ -551,6 +551,50 @@ test.describe("Trailers say when they were updated", () => {
   });
 });
 
+test.describe("Trailers and games show their release dates", () => {
+  const vid = (n, id, name) => ({ vid: n, id, name });
+  const game = (over = {}) => ({ id: 901, name: "Mock Quest", released: "2027-02-03", cover: "", platforms: "PS5", hype: 12, videos: [vid(5, "abcdefghijk", "Story Trailer"), vid(4, "older_video", "Teaser")], ...over });
+  const go = async hb => { await hb.tab("discover"); await hb.page.locator('[data-dt="trl"]').click(); };
+  const art = (results, dates) => ({ "/trailers": { results }, "/vdates": { dates } });
+
+  test("The card says when the game is out and when the trailer was released", async ({ hb, page }) => {
+    await hb.open({ art: art([game(), game({ id: 902, released: "2027-12-31", videos: [vid(3, "yearonly_vd", "Trailer")] }), game({ id: 903, released: "", videos: [vid(2, "nodate_game", "Trailer")] })], { abcdefghijk: "2026-12-12", older_video: "2025-06-01", yearonly_vd: "", nodate_game: "2026-12-15" }) });
+    await go(hb);
+    const c = page.locator(".tcard");
+    await expect(c.nth(0).locator(".tout")).toHaveText("Game out 3 Feb 2027 in 7 weeks");
+    await expect(c.nth(0).locator(".tvd")).toHaveText("Trailer released 12 Dec 2026 · 3 days ago");
+    const box = async s => c.nth(0).locator(s).boundingBox(), video = await box(".tbig"), name = await box(".tname");
+    expect(name.y).toBeGreaterThanOrEqual(video.y + video.height); /* the name never sits on the video */
+    await expect(c.nth(1).locator(".tout")).toHaveText("Game out 2027 no exact date yet");
+    await expect(c.nth(1).locator(".tvd")).toBeHidden();
+    await expect(c.nth(2).locator(".tout")).toHaveText("No release date yet");
+    await expect(c.nth(2).locator(".tvd")).toHaveText("Trailer released 15 Dec 2026 · today");
+  });
+
+  test("Picking another video shows that one's date", async ({ hb, page }) => {
+    await page.route("https://www.youtube-nocookie.com/**", r => r.fulfill({ contentType: "text/html", body: "video" }));
+    await hb.open({ art: art([game()], { abcdefghijk: "2026-12-12", older_video: "2025-06-01" }) });
+    await go(hb);
+    await page.locator('[data-tpick="1"]').click();
+    await expect(page.locator(".tvd")).toHaveText("Trailer released 1 Jun 2025");
+    await expect(page.locator("#dscTrl iframe")).toHaveCount(1);
+  });
+
+  test("A known date is kept on the device, and a poster service without dates does no harm", async ({ hb, page }) => {
+    await hb.open({ storage: { "hb-vdate": { abcdefghijk: "2026-12-14" } }, art: { "/trailers": { results: [game(), game({ id: 902, videos: [vid(3, "unknown_vid", "Trailer")] })] }, "/vdates": { error: "Unknown route" } } });
+    await go(hb);
+    await expect(page.locator(".tvd").nth(0)).toHaveText("Trailer released 14 Dec 2026 · yesterday");
+    await expect(page.locator(".tvd").nth(1)).toBeHidden();
+  });
+
+  test("A game's page shows the date on each trailer", async ({ hb, page }) => {
+    await hb.open({ art: { "/game": { id: 901, name: "Mock Quest", released: "2027-02-03", cover: "", platforms: "PS5", genres: [], themes: [], summary: "", banner: "", screenshots: [], videos: [{ id: "abcdefghijk", name: "Story Trailer" }], similar: [], releases: [], links: [] } } });
+    await go(hb);
+    await page.locator(".tname").first().click();
+    await expect(page.locator("#dlgDG .dgvid em")).toContainText("Released 12 Dec 2026 · 3 days ago");
+  });
+});
+
 test.describe("New Year fireworks", () => {
   const ov = page => page.locator(".festov"), EVE = "2026-12-31T20:00:00Z";
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "no-preference" }));
