@@ -42,3 +42,23 @@ test("/vdates: bad ids are dropped and 20 videos stay under 50 calls", async () 
   assert.equal(Object.keys(r.dates).length, 20);
   assert.ok(r.calls.length <= 40);
 });
+
+test("/trailers: a less followed game with a fresh video joins the popular ones, with its date", async () => {
+  const real = globalThis.fetch, g = (id, vid, hypes) => ({ id, name: "G" + id, hypes, videos: [{ id: vid, video_id: "video_id_" + vid, name: "T" }] });
+  let freshFails = false;
+  globalThis.fetch = async (url, o) => {
+    const u = String(url), ok = a => new Response(JSON.stringify(a));
+    if (u.includes("id.twitch.tv")) return ok({ access_token: "t", expires_in: 9999 });
+    if (u.endsWith("/v4/games")) return ok([g(1, 10, 500)]);
+    if (u.endsWith("/v4/game_videos")) { assert.match(o.body, /sort id desc/); return freshFails ? new Response("", { status: 500 }) : ok([{ id: 20, game: g(2, 20, 3) }, { id: 10, game: g(1, 10, 500) }]); }
+    return ok(player("2026-12-30T09:00:00-08:00"));
+  };
+  try {
+    const get = async () => (await worker.fetch(new Request("https://art.test/trailers"), {})).json();
+    const r = await get();
+    assert.deepEqual(r.results.map(x => x.id), [2, 1]);
+    assert.equal(r.results[0].videos[0].date, "2026-12-30");
+    freshFails = true;
+    assert.deepEqual((await get()).results.map(x => x.id), [1]);
+  } finally { globalThis.fetch = real; }
+});

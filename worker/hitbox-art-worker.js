@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2027.1.2.1";
+const WORKER_VERSION = "2027.1.2.2";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -21,7 +21,7 @@ const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //   /game?id=113112             everything for one game's page: art, screenshots, trailers, similar games, release dates, links
 //   /news?steam=1145360,292030  gaming headlines (IGN, GameSpot, PC Gamer, Eurogamer) plus official Steam news for your games
 //   /ttb?ids=113112,228525     time to beat (hours: rushed, normal, everything) for up to 500 games
-//   /trailers                  trailers of the most anticipated games that aren't out yet, newest videos first
+//   /trailers                  trailers of games that aren't out yet: the most followed ones plus the newest videos, newest first
 //   /vdates?ids=KdKa-Pw_rzM,U38-9iHDxKo   the day each YouTube video came out, up to 20 (IGDB doesn't know)
 //   /img?u=<poster url>         a poster passed through with CORS (share picture, smooth posters)
 
@@ -109,16 +109,23 @@ async function discover(url, env) {
   const rows = await igdb(env, "games", DFIELDS + " where " + w.join(" & ") + "; " + order + " limit 30; offset " + off + ";");
   return { results: rows.map(dshape), more: rows.length === 30 };
 }
-/* Trailers tab: the most anticipated unreleased games that have videos. IGDB video ids grow over time, so a higher id = a newer video */
+/* Trailers tab: upcoming games that have videos, from two lists: the 100 most followed games, and the games behind the newest videos IGDB got
+   (so a less followed game with a fresh trailer isn't missed). IGDB video ids grow over time, so a higher id = added later.
+   The newest 18 come with their YouTube day, so old videos added late don't pass for new ones. */
+const TGAME = ["name", "first_release_date", "cover.image_id", "hypes", "platforms.abbreviation", "videos.id", "videos.video_id", "videos.name"];
 async function trailers(env) {
-  const now = Math.floor(Date.now() / 1000);
-  const rows = await igdb(env, "games", "fields name,first_release_date,cover.image_id,hypes,platforms.abbreviation,videos.id,videos.video_id,videos.name;" +
-    " where version_parent = null & videos != null & hypes >= 3 & (first_release_date > " + now + " | first_release_date = null); sort hypes desc; limit 100;");
-  const out = rows.map(g => {
+  const now = Math.floor(Date.now() / 1000), soon = p => "(" + p + "first_release_date > " + now + " | " + p + "first_release_date = null)";
+  let note = "";
+  const popular = await igdb(env, "games", "fields " + TGAME.join(",") + "; where version_parent = null & videos != null & hypes >= 3 & " + soon("") + "; sort hypes desc; limit 100;");
+  const fresh = await igdb(env, "game_videos", "fields " + TGAME.map(f => "game." + f).join(",") + "; where game.version_parent = null & game.hypes >= 3 & " + soon("game.") + "; sort id desc; limit 200;").catch(e => { note = e.message; return []; });
+  const by = {};
+  popular.concat(fresh.map(v => v.game)).forEach(g => { if (g && g.id) by[g.id] = g; });
+  const out = Object.values(by).map(g => {
     const v = (g.videos || []).filter(x => /^[\w-]{6,}$/.test(x.video_id || "")).sort((a, b) => b.id - a.id).slice(0, 6).map(x => ({ vid: x.id, id: x.video_id, name: x.name || "Trailer" }));
     return { id: g.id, name: g.name, released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : "", cover: img(g.cover && g.cover.image_id, "cover_big"), hype: g.hypes || 0, platforms: (g.platforms || []).map(p => p.abbreviation).filter(Boolean).slice(0, 5).join(", "), videos: v };
   }).filter(g => g.videos.length).sort((a, b) => b.videos[0].vid - a.videos[0].vid);
-  return { results: out };
+  await Promise.all(out.slice(0, 18).map(async g => { try { g.videos[0].date = await videoDate(g.videos[0].id); } catch (e) {} }));
+  return { results: out, dated: true, fresh: fresh.length, note };
 }
 /* The day a video came out, straight from YouTube (IGDB has no dates for videos). No key needed: these are the calls YouTube's own site makes,
    and the field mask keeps each answer under 200 bytes. "player" leaves some videos out, "next" (the text under the video) has those.

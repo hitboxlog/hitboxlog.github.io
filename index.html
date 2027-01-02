@@ -1538,7 +1538,7 @@ var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; }
 /* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
 var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
 /* the poster service version this app needs; if the service is older and can update itself, Hitbox asks it to (bump with WORKER_VERSION) */
-var ART_WANT = "2027.1.2.1", artVer = { v: "", self: false, upd: "" };
+var ART_WANT = "2027.1.2.2", artVer = { v: "", self: false, upd: "" };
 function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function artCheck() {
   if (!artUrl || offline()) return;
@@ -4280,7 +4280,7 @@ var HELP = {
   ribbons: ["Ribbons", ["Each game as a ribbon from the day you started to the day you finished (✓) or dropped (✕), month by month.", "Tap a ribbon to open the game. The icons at the top right switch back to the Calendar."]],
   friends: ["Friends", ["Add friends with their code (tap <b>+</b>); your own code is there too. You see each other once both have accepted.", "The feed shows what they played, started and finished. React with an emoji or 💬 to comment.", "Friends see your games, hours and sessions, never your notes. You can stop sharing at the bottom of this tab."]],
   stats: ["Stats", ["Your play in numbers for a week, month, year or all time: hours, games, records and when you usually play.", "In <b>Year</b>, ▶ Wrapped plays your year as stories. <b>Share</b> makes a picture to send."]],
-  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for the most anticipated games that aren't out yet. It refreshes by itself every 3 hours: the line with the clock says when it last did and if that brought anything new. Each one shows when the game comes out and when the trailer was released. Fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
+  discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for games that aren't out yet. It refreshes by itself every 3 hours: the line with the clock says when it last did and if that brought anything new. Each one shows when the game comes out and when the trailer was released. Fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
   settings: ["Settings", ["<b>Account</b>: sign in with Google so your log is saved and syncs between devices.", "Without internet Hitbox still opens and you can log as usual. Changes sync by themselves once you're back online.", "<b>Automatic tracking</b>: let Hitbox log your PC and PS5 games by itself.", "<b>Your data</b>: backups, spreadsheets, and imports from Backloggd or PlayCounter. <b>Advanced</b> is only for whoever runs Hitbox."]]
 };
 function helpOpen(k) {
@@ -5072,7 +5072,7 @@ document.addEventListener("click", function (e) {
     renderNews(); return; }
   var f = e.target.closest && e.target.closest("[data-ngame]"); if (f) { dgOpen(f.dataset.ngame); return; }
 });
-/* Trailers: the most anticipated unreleased games, newest videos first. Refreshed every 3 hours; a video is "New" for a week after it first shows up, until you play it */
+/* Trailers: unreleased games, the most followed ones plus the newest videos, newest first. Refreshed every 3 hours; a video is "New" for a week after it first shows up, until you play it */
 var trlData = null, trlBusy = false, trlChip = "all", trlShow = 12, trlNext = null, trlErr = false, TRL_EVERY = 3 * 36e5, trlSort = "new"; try { trlSort = localStorage.getItem("hb-trlsort") || "new"; } catch (e) {}
 function trlSeen() { try { return JSON.parse(localStorage.getItem("hb-trlseen") || "null"); } catch (e) { return null; } }
 function trlMark(list) {
@@ -5081,7 +5081,9 @@ function trlMark(list) {
   if (ch || first) try { localStorage.setItem("hb-trlseen", JSON.stringify(seen)); } catch (e) {}
   return seen;
 }
-function trlIsNew(seen, v) { var t = seen.at[v.vid]; return !!t && Date.now() - t < 7 * 864e5 && seen.played.indexOf(v.vid) < 0; }
+/* an old video added late to the database isn't new. Without a date: only trusted from a poster service that doesn't send dates */
+function trlRecent(v, d) { var x = vDates[v.id]; return typeof x === "string" ? Date.now() - parseYmd(x) < 15 * 864e5 : !(d && d.dated); }
+function trlIsNew(seen, v) { var t = seen.at[v.vid]; return !!t && trlRecent(v, trlData) && Date.now() - t < 7 * 864e5 && seen.played.indexOf(v.vid) < 0; }
 function trlPlayed(vid) { var seen = trlSeen(); if (!seen) return; vid = Number(vid); if (seen.played.indexOf(vid) < 0) { seen.played.push(vid); seen.played = seen.played.slice(-400); try { localStorage.setItem("hb-trlseen", JSON.stringify(seen)); } catch (e) {} } }
 function trlMine(g) { return games.find(function (x) { return x.igdbId && String(x.igdbId) === String(g.id); }); }
 function trlDay(x) { return x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
@@ -5119,9 +5121,18 @@ function vDatesFill() {
 function trlVidHTML(g, v, isNew) {
   return '<button class="dgvid tbig" data-yt="' + esc(v.id) + '" data-tvid="' + v.vid + '" aria-label="Play ' + esc(g.name + " " + v.name) + '"><img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="dgplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' + (isNew ? '<span class="tnew">New</span>' : "") + "</button>";
 }
-function trlList(d) { return d.results.filter(function (g) { return g.videos && g.videos.length && (!g.released || g.released > todayKey()); }).sort(function (a, b) { return b.videos[0].vid - a.videos[0].vid; }); }
+/* newest first by the day on YouTube. One without a date yet takes the day of those added around the same time */
+function trlList(d) {
+  var got = false, cur = todayKey(), key = {};
+  d.results.forEach(function (g) { (g.videos || []).forEach(function (v) { if (/^\d{4}-\d\d-\d\d$/.test(v.date || "") && vDates[v.id] !== v.date) { vDates[v.id] = v.date; got = true; } }); });
+  if (got) lsSet("hb-vdate", vDates);
+  var list = trlAll(d);
+  list.forEach(function (g) { var x = vDates[g.videos[0].id]; if (typeof x !== "string") { key[g.id] = cur; return; } key[g.id] = x; if (x < cur && parseYmd(cur) - parseYmd(x) < 60 * 864e5) cur = x; /* a bigger jump back is an old video added late */ });
+  return list.sort(function (a, b) { var x = key[a.id], y = key[b.id]; return x < y ? 1 : x > y ? -1 : b.videos[0].vid - a.videos[0].vid; });
+}
+function trlAll(d) { return d.results.filter(function (g) { return g.videos && g.videos.length && (!g.released || g.released > todayKey()); }).sort(function (a, b) { return b.videos[0].vid - a.videos[0].vid; }); }
 /* how many games in a fresh answer lead with a video this device hasn't listed yet; null the very first time */
-function trlFresh(d) { var seen = trlSeen(); return seen ? trlList(d).filter(function (g) { return seen.at[g.videos[0].vid] == null; }).length : null; }
+function trlFresh(d) { var seen = trlSeen(); return seen ? trlList(d).filter(function (g) { return seen.at[g.videos[0].vid] == null && trlRecent(g.videos[0], d); }).length : null; }
 function trlPlaying() { return !!$("dscTrl").querySelector("iframe"); }
 /* the line above the list: checking now, updated at (and if that brought anything), or couldn't check */
 function trlUpd() {
@@ -5148,7 +5159,7 @@ function renderTrailers() {
   if (!artUrl) { el.innerHTML = '<div class="empty"><span>Trailers come from the poster service. Set it up in Settings first.</span></div>'; $("tChips").innerHTML = ""; trlUpd(); return; }
   if ((!trlData || Date.now() - trlData.at > TRL_EVERY) && !trlBusy) {
     trlBusy = true; trlErr = false;
-    art("/trailers", { t: Math.floor(Date.now() / 36e5) }).then(function (j) { trlBusy = false; trlNext = { at: Date.now(), results: j.results || [] }; trlNext.fresh = trlFresh(trlNext); try { localStorage.setItem("hb-trl", JSON.stringify(trlNext)); } catch (e) {} if (view === "discover" && dsc.tab === "trl") { if (trlPlaying()) trlUpd(); else renderTrailers(); } })
+    art("/trailers", { t: Math.floor(Date.now() / 36e5) }).then(function (j) { trlBusy = false; trlNext = { at: Date.now(), results: j.results || [], dated: !!j.dated }; trlNext.fresh = trlFresh(trlNext); try { localStorage.setItem("hb-trl", JSON.stringify(trlNext)); } catch (e) {} if (view === "discover" && dsc.tab === "trl") { if (trlPlaying()) trlUpd(); else renderTrailers(); } })
       .catch(function (e) { trlBusy = false; trlErr = true; if (trlData) { trlUpd(); return; } el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with trailers in it. Open Settings and let it update, or paste the new hitbox-art-worker.js into Cloudflare." : offTxt("Trailers load", "Couldn't load trailers right now.")) + '</span><button class="btn sm" id="tRetry">Try again</button></div>'; });
   }
   trlUpd();
