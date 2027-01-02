@@ -1509,6 +1509,10 @@ function hash32(s, seed) { var h = seed >>> 0; for (var i = 0; i < s.length; i++
 function hashId(s) { return hash32(s, 2166136261).toString(36) + hash32(s.split("").reverse().join(""), 0x9747b28c).toString(36); }
 function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+/* no internet on this device. A network can also be there and not answer, so failed requests are checked with netErr too */
+function offline() { return navigator.onLine === false; }
+function netErr(e) { return /Failed to fetch|NetworkError|Load failed/.test((e && e.message) || ""); }
+function offTxt(what, t) { return offline() ? "You're offline. " + what + " when you have internet." : t; }
 function dayName(key) {
   var t = todayKey(); if (key === t) return "Today";
   var y = new Date(); y.setDate(y.getDate() - 1); if (key === ymd(y)) return "Yesterday";
@@ -1534,7 +1538,7 @@ var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
 var ART_WANT = "2026.12.16.1", artVer = { v: "", self: false, upd: "" };
 function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function artCheck() {
-  if (!artUrl) return;
+  if (!artUrl || offline()) return;
   var last = 0; try { last = Number(localStorage.getItem("hb-artchk")) || 0; } catch (e) {}
   art("/version", { t: Date.now() }).then(function (j) {
     artVer.v = j.version || ""; artVer.self = !!j.selfUpdate; paintArtVer();
@@ -1674,7 +1678,7 @@ var toastT = null;
 function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
 
 /* ---------- Writes: local first, then the account ---------- */
-function persist(name) { lsSet(COL[name].key, COL[name].get()); }
+function persist(name) { lsSet(COL[name].key, COL[name].get()); if (name === "games") keepSoon(); }
 function putMany(name, objs) {
   if (!objs.length) return;
   var list = COL[name].get(), idx = {}; list.forEach(function (x, i) { idx[x.id] = i; });
@@ -1783,8 +1787,8 @@ function watchSyncDoc() {
   }, function () {});
 }
 function setPend() {
-  var n = (pendN.games || 0) + (pendN.sessions || 0), d = $("syncDot"), s = cloud ? (syncErr ? "err" : n ? "pend" : "ok") : "";
-  d.dataset.s = s; var t = !cloud ? "Saved on this device only" : syncErr ? "Sync isn't working: " + syncErr : n ? "Saving to your account…" : "Synced with your account";
+  var n = (pendN.games || 0) + (pendN.sessions || 0), d = $("syncDot"), s = cloud ? (offline() ? (n ? "pend" : "") : syncErr ? "err" : n ? "pend" : "ok") : "";
+  d.dataset.s = s; var t = offline() ? "You're offline. Changes are saved on this device" + (cloud || authUser ? " and sync by themselves later" : "") : !cloud && authUser ? "Saved on this device, waiting for your account" : !cloud ? "Saved on this device only" : syncErr ? "Sync isn't working: " + syncErr : n ? "Saving to your account…" : "Synced with your account";
   d.title = t; d.setAttribute("aria-label", t);
 }
 function listenCol(name, user, before, uploadAll, pend) {
@@ -1847,29 +1851,59 @@ var syncErr = "";
 function syncMsg(t) { $("syncMsg").textContent = t; $("bannerMsg").textContent = t; syncErr = t || ""; setPend(); }
 function renderSyncUI(user) {
   $("signInBtn").hidden = !!user || !fbAuth; $("signOutBtn").hidden = !user;
-  $("syncState").textContent = user ? "Syncing as " + (user.email || "your Google account") : "Not syncing. Your log is only on this device.";
+  $("syncState").textContent = user ? (offline() || !cloud ? "Signed in as " : "Syncing as ") + (user.email || "your Google account") + (offline() ? ". You're offline: changes are saved on this device and sync by themselves later." : !cloud ? ". Waiting for your account to answer." : "") : "Not syncing. Your log is only on this device.";
   $("banner").hidden = !!user || !authKnown || bannerLater || !fbAuth;
+}
+var syncStarting = false, authUser = null, attachBusy = false, attachT = null;
+/* Firebase keeps its own copy of your account on the device. If that copy is missing or incomplete, its lists come up short and
+   would replace the log you have here, so get the account's answer first. Without internet: keep working locally (hb-pend) until then. */
+function cloudReady(user) {
+  var owner = ""; try { owner = localStorage.getItem("hb-owner") || ""; } catch (e) {}
+  if (owner !== user.uid) return Promise.resolve(true);
+  return Promise.all(["games", "sessions"].map(function (name) {
+    if (!COL[name].get().length) return true;
+    var col = fbDb.collection("users").doc(user.uid).collection(name), sk = "hb-sync-" + name + "-" + user.uid;
+    return (fbPersist ? col.get({ source: "cache" }) : Promise.resolve({ size: 0 })).then(function (s) { return s.size > 0 && s.size >= (syncGet(sk).n || 0); }, function () { return false; }).then(function (ok) {
+      if (ok) return true;
+      return (fbPersist ? col : col.limit(1)).get({ source: "server" }).then(function (s) {
+        if (fbPersist) { var st = syncGet(sk); st.full = Date.now(); st.hi = syncHi(s.docs, st.hi); st.n = s.size; syncSet(sk, st); }
+        return true;
+      }, function (e) { return !!e && e.code === "permission-denied"; /* attach, so the reason is shown */ });
+    });
+  })).then(function (r) { return r[0] && r[1]; });
+}
+function tryAttach() {
+  var user = authUser; if (!user || cloud || attachBusy) return;
+  attachBusy = true; clearTimeout(attachT); renderSyncUI(user); setPend();
+  cloudReady(user).catch(function () { return false; }).then(function (ok) {
+    attachBusy = false; if (cloud) return;
+    if (authUser !== user) { tryAttach(); return; }
+    if (ok) attachCloud(user); else { renderSyncUI(user); setPend(); attachT = setTimeout(tryAttach, 60e3); }
+  });
 }
 function startSync() {
   var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
-  var load = window.firebase ? Promise.resolve() : loadScript(base + "firebase-app-compat.js").then(function () { return Promise.all([loadScript(base + "firebase-auth-compat.js"), loadScript(base + "firebase-firestore-compat.js")]); });
+  if (syncStarting || fbAuth) return; syncStarting = true;
+  var load = window.firebase && firebase.auth && firebase.firestore ? Promise.resolve() : loadScript(base + "firebase-app-compat.js").then(function () { return Promise.all([loadScript(base + "firebase-auth-compat.js"), loadScript(base + "firebase-firestore-compat.js")]); });
   load.then(function () {
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     fbAuth = firebase.auth(); fbDb = firebase.firestore();
     return fbDb.enablePersistence({ synchronizeTabs: true }).then(function () { fbPersist = true; }, function () { /* private mode: online-only */ });
   }).then(function () {
-    fbAuth.getRedirectResult().catch(function (err) { syncMsg(signInError(err)); });
-    fbAuth.onAuthStateChanged(function (user) { authKnown = true; if (user) attachCloud(user); else { detachCloud(); setTimeout(bootPull, 300); } });
-  }).catch(function () { syncMsg("Couldn't load sync. Check your connection. Your log still works on this device."); });
+    fbAuth.getRedirectResult().catch(function (err) { if (err && err.code === "auth/network-request-failed") return; syncMsg(signInError(err)); });
+    fbAuth.onAuthStateChanged(function (user) { authKnown = true; authUser = user; if (cloud) detachCloud(); if (user) tryAttach(); else { detachCloud(); setTimeout(bootPull, 300); } });
+  }).catch(function () { syncMsg("Couldn't load sync. Check your connection. Your log still works on this device."); }).then(function () { syncStarting = false; });
 }
 function signInError(err) {
   var c = err && err.code;
   if (c === "auth/unauthorized-domain") return "This address isn't allowed yet. In Firebase → Authentication → Settings → Authorized domains, add: " + location.hostname;
   if (c === "auth/operation-not-allowed") return "Google sign-in isn't switched on. In Firebase → Authentication → Sign-in method, enable Google.";
+  if (c === "auth/network-request-failed") return "Couldn't reach Google. Sign in once you have internet.";
   if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return "";
   return c ? "Sign-in failed (" + c + ")." : "";
 }
 function signIn() {
+  if (offline()) { syncMsg(offTxt("Sign in")); return; }
   if (!fbAuth) { syncMsg("Still loading sync… try again in a moment."); return; }
   var provider = new firebase.auth.GoogleAuthProvider();
   fbAuth.signInWithPopup(provider).then(function () { syncMsg(""); }, function (err) {
@@ -1882,7 +1916,8 @@ $("bannerSignIn").addEventListener("click", signIn);
 $("bannerLater").addEventListener("click", function () { bannerLater = true; try { sessionStorage.setItem("hb-banner-later", "1"); } catch (e) {} $("banner").hidden = true; });
 /* Signing out leaves nothing of yours on this device: wait for every change to reach your account first */
 $("signOutBtn").addEventListener("click", function () {
-  if (!fbAuth) return; var btn = $("signOutBtn"); btn.disabled = true; syncMsg("Signing out…");
+  if (!fbAuth) return; var btn = $("signOutBtn");
+  if (offline() || !cloud) { syncMsg("Connect to the internet before signing out, so every change reaches your account first."); return; } btn.disabled = true; syncMsg("Signing out…");
   Promise.race([fbDb.waitForPendingWrites(), new Promise(function (_, no) { setTimeout(function () { no("slow"); }, 8000); })]).then(function () {
     return fbAuth.signOut().catch(function () {});
   }).then(function () {
@@ -2228,7 +2263,7 @@ function ttbMain(t) { return t ? (t.n || t.h || t.c) : 0; }
 function ttbH(h) { return fmtMins(h >= 10 ? Math.round(h) * 60 : Math.round(h * 2) * 30 || h * 60); }
 var ttbRounds = 0;
 function ttbLoad(again) {
-  if (ttbBusy || !artUrl) return; var now = Date.now();
+  if (ttbBusy || !artUrl || offline()) return; var now = Date.now();
   /* the hourly pause only applies when nothing is half-fetched (closing the app mid-way carries on next time) */
   var half = games.some(function (g) { var t = g.igdbId && ttbData[g.igdbId]; return g.igdbId && (!t || t.v !== 4 || t.more); });
   if (!again) { try { if (!half && now - (Number(localStorage.getItem("hb-ttbchk4")) || 0) < 36e5) return; } catch (e) {} ttbRounds = 0; }
@@ -3115,7 +3150,7 @@ function gInfoPaint(g) {
   if (dgCache[g.igdbId]) { if (box._dg !== dgCache[g.igdbId]) dgPaint(dgCache[g.igdbId], box, true); return; }
   box.innerHTML = '<p class="muted dload">Loading…</p>';
   art("/game", { id: g.igdbId, tv: 2 }).then(function (o) { dgCache[g.igdbId] = o; gBanSet(g, o); if ($("gInfo") && openGameId === g.id) dgPaint(o, $("gInfo"), true); })
-    .catch(function (e) { if ($("gInfo")) $("gInfo").innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Game info needs the poster service update. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load the game info right now.") + "</span></div>"; });
+    .catch(function (e) { if ($("gInfo")) $("gInfo").innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Game info needs the poster service update. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : offTxt("Game info loads", "Couldn't load the game info right now.")) + "</span></div>"; });
 }
 function washHTML(cover) { return cover ? '<div class="gamb" aria-hidden="true"><img src="' + esc(thumb(cover)) + '" alt="" decoding="async" onload="this.parentNode.classList.add(\'on\')"></div>' : ""; }
 function gBanSet(g, o) { var b = $("gBody").querySelector(".gban"); if (!b || openGameId !== g.id || !o || !o.banner || b.classList.contains("on")) return; var im = new Image(); im.onload = function () { b.style.setProperty("--ban", "url('" + o.banner.replace(/'/g, "%27") + "')"); b.classList.add("on"); }; im.src = o.banner; }
@@ -3272,7 +3307,7 @@ function doSearch() {
       if (seq !== srSeq) return;
       srItems = (r.results || []).map(function (x) { return { igdbId: x.id, name: x.name, year: x.year, released: x.released || "", cover: x.cover, platforms: x.platforms, steamId: x.steam }; });
       showResults(q, "IGDB");
-    }, function () { if (seq !== srSeq) return; $("srMsg").textContent = "Couldn't reach your poster service. Check the address in Settings."; $("srResults").innerHTML = manualRow(q); });
+    }, function () { if (seq !== srSeq) return; $("srMsg").textContent = offTxt("You can add the game by name now: its poster and details come", "Couldn't reach your poster service. Check the address in Settings."); $("srResults").innerHTML = manualRow(q); });
     return;
   }
   if (!rawgKeyVal) { $("srResults").innerHTML = manualRow(q); $("srMsg").textContent = "No RAWG key yet, so there's no search. Add the key in Settings."; return; }
@@ -3318,7 +3353,7 @@ function addGame(x, status) {
 function cleanSvcName(n) { return String(n || "").replace(/[\u2122\u00ae\u00a9]/g, "").replace(/\s*[\(\[]?\b(PS4|PS5|PlayStation\s?\d)\b(\s*(&|and|\/)\s*(PS4|PS5))?(\s*(Edition|Version))?[\)\]]?\s*$/i, "").trim(); }
 var autoMatchQ = [], autoMatchBusy = false;
 function autoMatch(ids) {
-  if (!artUrl) return;
+  if (!artUrl || offline()) return; /* tried again when the internet is back (matchNew) */
   ids.forEach(function (id) { if (autoMatchQ.indexOf(id) < 0) autoMatchQ.push(id); });
   if (autoMatchBusy) return; autoMatchBusy = true;
   (function next() {
@@ -3338,10 +3373,11 @@ function autoMatch(ids) {
     }, function () {}).then(function () { setTimeout(next, 300); });
   })();
 }
-setTimeout(function () {
+function matchNew() {
   var since = Date.now() - 30 * 864e5;
   autoMatch(games.filter(function (g) { return (g.addedAt || 0) >= since && (!g.igdbId || !g.cover) && !g.igdbTried; }).map(function (g) { return g.id; }));
-}, 9000);
+}
+setTimeout(matchNew, 9000);
 
 /* ---------- Log / edit a session ---------- */
 var lgEditing = null;
@@ -3785,6 +3821,7 @@ function sonyTake(j) {
 }
 function psnPull(manual) {
   if (!psn.url || !psn.key || psnState.busy) return Promise.resolve();
+  if (offline()) { if (manual) $("psnMsg").textContent = offTxt("New sessions come in by themselves"); return Promise.resolve(); } /* not a problem with the service */
   psnState.busy = true; if (manual) $("psnMsg").textContent = "Checking your PS5 service…";
   return psnGoneSync().then(function () { return psnGet("/sessions?since=" + encodeURIComponent(new Date(Date.now() - 100 * 864e5).toISOString())).then(function (j) {
     psnState.busy = false; psnState.at = Date.now(); psnState.wait = false; trkRole(j); psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; sonyTake(j); nowSave(); nowPaint();
@@ -3799,7 +3836,7 @@ function psnPull(manual) {
       toast("Played: " + Object.keys(names).map(function (n) { return n + " " + fmtMins(names[n]); }).join(", ") + (res.fill ? (res.add ? " · " : "") + "times set on " + res.fill + " of yours" : ""));
     }
     psnPaint(manual ? res : null); psnVerCheck();
-  }); }).catch(function (e) { psnState.busy = false; if (e.pending) { psnState.wait = true; psnState.err = ""; psnPaint(); return; } psnState.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Couldn't reach the service. Check the address and that the Worker is deployed." : e.message; psnPaint(); });
+  }); }).catch(function (e) { psnState.busy = false; if (e.pending) { psnState.wait = true; psnState.err = ""; psnPaint(); return; } if (offline()) { psnPaint(); return; } psnState.err = netErr(e) ? "Couldn't reach the service. Check the address and that the Worker is deployed." : e.message; psnPaint(); });
 }
 /* "Playing now" on the Games tab: what your PS5 and PC are running right now, from your service */
 function nowPaint() {
@@ -3816,7 +3853,7 @@ setInterval(function () { if (!document.hidden) nowPaint(); }, 60e3);
 /* on load: show the last known "playing now" at once (if it's fresh), then ask the service right away */
 function nowSave() { try { localStorage.setItem("hb-now", JSON.stringify({ at: Date.now(), now: psnState.now || null, pcNow: psnState.pcNow || null })); } catch (e) {} }
 function nowQuick() {
-  if (!psn || !psn.url || !psn.key) return;
+  if (!psn || !psn.url || !psn.key || offline()) return;
   psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) { psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; sonyTake(j); nowSave(); nowPaint(); svcBarPaint(); }).catch(function () {});
 }
 (function () {
@@ -3825,7 +3862,7 @@ function nowQuick() {
 })();
 /* while Hitbox is open on Games, check what's playing every 2 minutes (a light read on your service) */
 setInterval(function () {
-  if (document.hidden || !psn || !psn.url || !psn.key || psnState.busy) return;
+  if (document.hidden || !psn || !psn.url || !psn.key || psnState.busy || offline()) return;
   var was = [psnState.now, psnState.pcNow].map(function (x) { return x ? x.title : ""; }).join("|");
   psnGet("/sessions?since=" + encodeURIComponent(new Date().toISOString())).then(function (j) {
     psnState.now = j.now || null; psnState.pcNow = j.pcNow || null; nowSave(); nowPaint();
@@ -4241,7 +4278,7 @@ var HELP = {
   friends: ["Friends", ["Add friends with their code (tap <b>+</b>); your own code is there too. You see each other once both have accepted.", "The feed shows what they played, started and finished. React with an emoji or 💬 to comment.", "Friends see your games, hours and sessions, never your notes. You can stop sharing at the bottom of this tab."]],
   stats: ["Stats", ["Your play in numbers for a week, month, year or all time: hours, games, records and when you usually play.", "In <b>Year</b>, ▶ Wrapped plays your year as stories. <b>Share</b> makes a picture to send."]],
   discover: ["Discover", ["<b>Find games</b>: browse by release date, platform and genre, or search any game. Games you already have show in their status colour.", "<b>News</b>: headlines about upcoming games and the ones you play. Search to find news about any game.", "<b>Trailers</b>: the newest videos for the most anticipated games that aren't out yet. It refreshes by itself every 3 hours: the line with the clock says when it last did and if that brought anything new. Fresh trailers get a New tag until you watch them.", "Tap a game for its page: trailers, rating, how long it takes, and buttons to add it."]],
-  settings: ["Settings", ["<b>Account</b>: sign in with Google so your log is saved and syncs between devices.", "<b>Automatic tracking</b>: let Hitbox log your PC and PS5 games by itself.", "<b>Your data</b>: backups, spreadsheets, and imports from Backloggd or PlayCounter. <b>Advanced</b> is only for whoever runs Hitbox."]]
+  settings: ["Settings", ["<b>Account</b>: sign in with Google so your log is saved and syncs between devices.", "Without internet Hitbox still opens and you can log as usual. Changes sync by themselves once you're back online.", "<b>Automatic tracking</b>: let Hitbox log your PC and PS5 games by itself.", "<b>Your data</b>: backups, spreadsheets, and imports from Backloggd or PlayCounter. <b>Advanced</b> is only for whoever runs Hitbox."]]
 };
 function helpOpen(k) {
   var h = HELP[k]; if (!h) return;
@@ -4364,7 +4401,7 @@ function pickMatch(name, results) {
 }
 function coverMsg(t) { $("coverMsg").textContent = t; }
 function findCovers() {
-  if (coverRun) return;
+  if (coverRun) return; if (offline()) { coverMsg(offTxt("Covers can be looked up")); return; }
   if (!rawgKeyVal) { coverMsg("Add your RAWG key to find covers."); return; }
   var todo = games.filter(function (g) { return !g.cover && !g.rawgId && !g.coverTried; }).map(function (g) { return g.id; });
   if (!todo.length) { coverMsg("Every game has a cover, or has been looked up already."); return; }
@@ -4379,7 +4416,7 @@ function findCovers() {
     return rawg("games", { search: g.name, page_size: 6 }).then(function (r) {
       var b = pickMatch(g.name, r.results || []); if (b) found++;
       buf.push(b ? { id: id, rawgId: b.id, cover: b.background_image || "", year: b.released ? b.released.slice(0, 4) : "" } : { id: id });
-    }, function (e) { if (e.message === "badkey") { stop = true; coverMsg("RAWG didn't accept your key."); } else todo.push(id); })
+    }, function (e) { if (e.message === "badkey") { stop = true; coverMsg("RAWG didn't accept your key."); } else if (offline()) { stop = true; coverMsg(offTxt("Covers can be looked up")); } else todo.push(id); })
       .then(function () { done++; if (buf.length >= 20) flush(); if (!stop) coverMsg("Finding covers… " + done + " of " + total); return new Promise(function (res) { setTimeout(res, 120); }); }).then(one);
   }
   Promise.all([one(), one(), one()]).then(function () {
@@ -4417,7 +4454,7 @@ $("artAll").addEventListener("click", function () { if (!artUrl) { $("coverMsg")
 /* match every game to IGDB: Backloggd games by their id (Backloggd runs on IGDB), the rest by name; never replaces a poster you chose */
 var igdbRun = false;
 function relFill() {
-  if (!artUrl || relFill.busy) return;
+  if (!artUrl || relFill.busy || offline()) return;
   var chk = lsGet("hb-relchk", {}), today = todayKey(), wk = Date.now() - 7 * 864e5;
   function soonOpen(g) { return g.status === "wishlist" && (!g.released || g.released >= today) && (chk[g.id] || 0) < wk; }
   var todo = games.filter(function (g) { return g.igdbId && ((!g.released && !g.relTried) || soonOpen(g)); }).slice(0, 200); if (!todo.length) return;
@@ -4438,7 +4475,7 @@ function relFill() {
 }
 setTimeout(relFill, 9000);
 function igdbCovers(force) {
-  if (igdbRun || !artUrl) return; igdbRun = true;
+  if (igdbRun || !artUrl) return; if (offline()) { $("coverMsg").textContent = offTxt("Posters can be looked up"); return; } igdbRun = true;
   var todo = games.filter(function (g) { return !g.igdbId && (force || !g.igdbTried); });
   var total = todo.length, done = 0, got = 0, buf = [];
   if (!total) { igdbRun = false; $("coverMsg").textContent = "Every game is matched to IGDB."; return; }
@@ -4461,7 +4498,7 @@ function igdbCovers(force) {
   }, Promise.resolve()).then(function () {
     function one() {
       var g = rest.shift(); if (!g) return Promise.resolve();
-      return art("/search", { q: g.name }).then(function (r) { apply(g.id, pickMatch(g.name, r.results || [])); }, function () { apply(g.id, null); })
+      return art("/search", { q: g.name }).then(function (r) { apply(g.id, pickMatch(g.name, r.results || [])); }, function (e) { if (!offline() && !netErr(e)) apply(g.id, null); })
         .then(function () { done++; prog(); return new Promise(function (res) { setTimeout(res, 260); }); }).then(one);
     }
     return Promise.all([one(), one()]);
@@ -4545,7 +4582,7 @@ $("pkMatch").addEventListener("click", function () { var g = gameById(pk.id); $(
 /* swap RAWG landscape art for Steam box art where the game is on Steam (never touches posters you chose) */
 var boxRun = false;
 function boxArt() {
-  if (boxRun || !rawgKeyVal) return; boxRun = true;
+  if (boxRun || !rawgKeyVal || offline()) return; boxRun = true;
   var todo = games.filter(function (g) { return g.rawgId && !g.boxTried && !g.coverPicked; }).map(function (g) { return g.id; }), total = todo.length, done = 0, got = 0, buf = [];
   if (!total) { boxRun = false; coverMsg("Box art is up to date."); return; }
   function flush() { var ch = buf.map(function (b) { var g = gameById(b.id); if (!g || g.coverPicked) return null; var c = Object.assign({}, g); c.boxTried = 1; if (b.url) { c.cover = b.url; c.steamId = b.app; delete c.coverPos; } return c; }).filter(Boolean); buf = []; putMany("games", ch); }
@@ -4889,7 +4926,7 @@ function dscLoad(more) {
     if (key !== dscKey) return; dscRes = dscRes.concat(j.results || []); dscMore = !!j.more; dscBusy = false; dscPrev = []; paintFind();
   }).catch(function (e) {
     if (key !== dscKey) return; dscBusy = false;
-    $("dRes").innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with Discover in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load games right now. Try again in a moment.") + "</span></div>";
+    $("dRes").innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with Discover in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : offTxt("Games load", "Couldn't load games right now. Try again in a moment.")) + "</span></div>";
   });
 }
 function paintFind() {
@@ -4960,7 +4997,7 @@ function newsWin() { return [ymd(new Date(Date.now() - 91 * 864e5)), todayKey(),
 function newsGamesLoad() {
   if (newsGames) return Promise.resolve(newsGames);
   var c = null; try { c = JSON.parse(localStorage.getItem("hb-newsgames") || "null"); } catch (e) {}
-  if (c && Date.now() - c.at < 12 * 36e5 && c.list && c.list.length) { newsGames = c.list; return Promise.resolve(newsGames); }
+  if (c && (offline() || Date.now() - c.at < 12 * 36e5) && c.list && c.list.length) { newsGames = c.list; return Promise.resolve(newsGames); }
   var w = newsWin(), calls = [[w[1], w[2], 0], [w[1], w[2], 30], [w[1], w[2], 60], [w[1], w[2], 90], [w[0], w[1], 0], [w[0], w[1], 30], [w[0], w[1], 60]];
   return Promise.all(calls.map(function (k) { return art("/discover", { from: k[0], to: k[1], sort: "hype", offset: k[2] }).then(function (j) { return j.results || []; }).catch(function () { return null; }); })).then(function (rs) {
     if (rs.every(function (r) { return r === null; })) throw new Error("discover failed");
@@ -5078,7 +5115,7 @@ function renderTrailers() {
   if ((!trlData || Date.now() - trlData.at > TRL_EVERY) && !trlBusy) {
     trlBusy = true; trlErr = false;
     art("/trailers", { t: Math.floor(Date.now() / 36e5) }).then(function (j) { trlBusy = false; trlNext = { at: Date.now(), results: j.results || [] }; trlNext.fresh = trlFresh(trlNext); try { localStorage.setItem("hb-trl", JSON.stringify(trlNext)); } catch (e) {} if (view === "discover" && dsc.tab === "trl") { if (trlPlaying()) trlUpd(); else renderTrailers(); } })
-      .catch(function (e) { trlBusy = false; trlErr = true; if (trlData) { trlUpd(); return; } el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with trailers in it. Open Settings and let it update, or paste the new hitbox-art-worker.js into Cloudflare." : "Couldn't load trailers right now.") + '</span><button class="btn sm" id="tRetry">Try again</button></div>'; });
+      .catch(function (e) { trlBusy = false; trlErr = true; if (trlData) { trlUpd(); return; } el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with trailers in it. Open Settings and let it update, or paste the new hitbox-art-worker.js into Cloudflare." : offTxt("Trailers load", "Couldn't load trailers right now.")) + '</span><button class="btn sm" id="tRetry">Try again</button></div>'; });
   }
   trlUpd();
   if (!trlData) { el.innerHTML = '<p class="muted dload">Loading trailers…</p>'; return; }
@@ -5125,13 +5162,13 @@ function renderNews() {
   var el = $("dscNews");
   if (!newsData) {
     var cached = null; try { cached = JSON.parse(localStorage.getItem("hb-news") || "null"); } catch (e) {}
-    if (cached && Date.now() - cached.at < 15 * 6e4) newsData = cached;
+    if (cached && (offline() || Date.now() - cached.at < 15 * 6e4)) newsData = cached;
   }
   if (!newsGames) {
     el.innerHTML = '<p class="muted dload">Loading news…</p>';
     if (newsGBusy) return; newsGBusy = true;
     newsGamesLoad().then(function () { newsGBusy = false; if (view === "discover" && dsc.tab === "news") renderNews(); })
-      .catch(function () { newsGBusy = false; el.innerHTML = '<div class="empty"><span>Couldn\'t load the news right now.</span><button class="btn sm" id="nRetry">Try again</button></div>'; });
+      .catch(function () { newsGBusy = false; el.innerHTML = '<div class="empty"><span>' + offTxt("News loads", "Couldn't load the news right now.") + '</span><button class="btn sm" id="nRetry">Try again</button></div>'; });
     return;
   }
   if (!newsData) {
@@ -5139,7 +5176,7 @@ function renderNews() {
     if (newsBusy) return; newsBusy = true;
     var steam = newsInWin().map(function (g) { return g.steam; }).filter(Boolean).slice(0, 25).join(",");
     art("/news", { steam: steam }).then(function (j) { newsBusy = false; newsData = { at: Date.now(), results: j.results || [] }; try { localStorage.setItem("hb-news", JSON.stringify(newsData)); } catch (e) {} if (view === "discover" && dsc.tab === "news") renderNews(); })
-      .catch(function (e) { newsBusy = false; el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with News in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load the news right now.") + '</span><button class="btn sm" id="nRetry">Try again</button></div>'; });
+      .catch(function (e) { newsBusy = false; el.innerHTML = '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with News in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : offTxt("News loads", "Couldn't load the news right now.")) + '</span><button class="btn sm" id="nRetry">Try again</button></div>'; });
     return;
   }
   var items = newsMatch(newsData.results.slice());
@@ -5194,7 +5231,7 @@ function dgOpen(id, push) {
   if (dgCache[id]) return dgPaint(dgCache[id]);
   $("dgBody").innerHTML = dgHead() + '<p class="muted dload">Loading…</p>';
   art("/game", { id: id, tv: 2 }).then(function (o) { dgCache[id] = o; dgPaint(o); }).catch(function (e) {
-    $("dgBody").innerHTML = dgHead() + '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with game pages in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : "Couldn't load this game right now.") + "</span></div>";
+    $("dgBody").innerHTML = dgHead() + '<div class="empty"><span>' + (/Unknown route/.test(e.message) ? "Your poster service needs the update with game pages in it. Paste the new hitbox-art-worker.js into Cloudflare and deploy." : offTxt("This page loads", "Couldn't load this game right now.")) + "</span></div>";
   });
 }
 function dgHead() { return '<div class="dgtop">' + (dgStack.length ? '<button class="ib" id="dgBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>' : "") + '<button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'; }
@@ -5540,6 +5577,34 @@ $("festTry").addEventListener("click", function () { var d = new Date(), v = $("
 setTimeout(festTick, 1500);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) { festLast = ""; festTick(); } });
 
+/* ---------- Without internet ---------- */
+/* sw.js keeps a copy of what Hitbox needs to open and look right: fonts, the Firebase library and the posters of your games */
+var keepT = null, keepSent = "";
+function keepSoon() { clearTimeout(keepT); keepT = setTimeout(keepOffline, 8000); }
+function keepOffline() {
+  if (!("serviceWorker" in navigator) || offline()) return;
+  var fb = "https://www.gstatic.com/firebasejs/" + FB_VER + "/", css = document.querySelector('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]');
+  var want = { assets: [fb + "firebase-app-compat.js", fb + "firebase-auth-compat.js", fb + "firebase-firestore-compat.js"].concat(css ? [css.href] : []),
+    posters: games.map(function (g) { return thumb(g.cover).replace(/(images\.igdb\.com\/.*)\/t_[a-z0-9_]+\//, "$1/t_cover_big_2x/"); }).filter(function (u, i, a) { return /^https:/.test(u) && a.indexOf(u) === i; }),
+    save: !!(navigator.connection && navigator.connection.saveData) /* data saver on: don't fetch posters ahead */ };
+  var key = JSON.stringify(want); if (key === keepSent) return;
+  navigator.serviceWorker.ready.then(function (r) { if (r.active) { r.active.postMessage({ keep: want }); keepSent = key; } });
+  /* ask the browser not to clear Hitbox when space runs low (Firefox would show a question, so not there) */
+  if (games.length && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist().catch(function () {});
+}
+function offSay() { toast("You're offline. Hitbox still works, and syncs later."); }
+function netPaint() { setPend(); renderSyncUI(authUser); svcBarPaint(); }
+window.addEventListener("offline", function () { netPaint(); offSay(); });
+/* back online: do everything that had to wait */
+window.addEventListener("online", function () {
+  crispOff = false; crispFails = 0; trlErr = false;
+  if (newsData && Date.now() - newsData.at > 15 * 6e4) newsData = null;
+  if (!fbAuth) { syncMsg(""); startSync(); } else tryAttach();
+  netPaint(); if (view === "discover" && !trlPlaying()) renderDiscover();
+  /* a moment later, so deletions from your other devices arrive before new PS5/PC sessions are added */
+  setTimeout(function () { if (offline()) return; psnMaybe(); artCheck(); ttbLoad(); relFill(); matchNew(); keepSent = ""; keepOffline(); }, 5000);
+});
+
 /* ---------- Start ---------- */
 (function start() {
   var t = null; try { t = localStorage.getItem("hb-tab2"); } catch (e) {}
@@ -5548,7 +5613,12 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
   setPend(); renderSyncUI(null); startSync();
   setTimeout(artCheck, 4000); /* keep the poster service current */
   setTimeout(ttbLoad, 6000);
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.addEventListener("controllerchange", function () { keepSent = ""; keepSoon(); });
+    setTimeout(keepOffline, 5000);
+  }
+  if (offline()) offSay();
   /* the calendar's "today" moves at midnight */
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { statsCache = null; renderAll(); } });
 })();

@@ -39,6 +39,7 @@ Hitbox is the user's game log. Three parts and their tests live in this repo (br
 - Discover: `renderDiscover`, `renderFind`, `dPillsHTML` / `dPanelHTML` / `dFiltPaint` (filter pills), `filtUpdate`, `renderNews`, `renderTrailers`, `dgOpen` / `dgPaint` (game page).
 - Friends: `fr*` functions, reactions `rx*`. Help `HELP` / `helpOpen`. Settings `renderSettings`, Advanced rows `advPaint` (`.advrow`).
 - PS5/PC: `psnPull`, `psnRows`, `pcGroups` / `pcPlan` / `pcCommit`, `psnNoteRemoved`, `psnGoneSync`, `psnVerCheck` / `paintPsnVer` (service version, self-update), `sonyTake` / `sonySoon` / `sonyBox` (Sony sign-in: end date, warning, paste box), `svcBarPaint` (bar on Games).
+- Offline: `sw.js` (bump `VERSION` when it changes), `offline` / `netErr` / `offTxt`, `keepOffline` (what sw.js keeps), `cloudReady` / `tryAttach` (never let an empty Firebase copy replace the log), the `online` handler; tests in `tests/offline.spec.mjs`. A new background lookup must skip when `offline()` and not mark games as tried on `netErr`.
 - Format: `fmtMins` (`fmtHours` just calls it).
 
 ## Versions (always bump together)

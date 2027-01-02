@@ -170,7 +170,11 @@ This tab describes Hitbox completely enough for an AI to rebuild it from nothing
 
 One file, `index.html`: HTML, CSS and plain JavaScript, no framework and no build step. GitHub Pages serves it from the repo root.
 
-- **Offline:** `sw.js` caches the app shell; `manifest.webmanifest` makes it installable (icons 180, 192, 512 px).
+- **Offline:** after one visit online, Hitbox opens and works without internet: every tab of your own log, logging, editing, adding a game by name. `manifest.webmanifest` makes it installable (icons 180, 192, 512 px).
+  - `sw.js` (bump its `VERSION` when it changes) keeps the page and its files (network first, the saved copy when there’s no answer or none within 4 seconds), the fonts and Firebase library, one copy of each of your games’ posters (`hitbox-mine`, used for any size when the network fails), the last 400 pictures seen and the last 150 game pages and Discover lists opened. The page sends it the list (`keepOffline`: on start, when games change, when back online; no posters ahead with data saver on).
+  - Offline the sync light is grey, or orange with changes waiting, and a toast says so once. Background lookups and PS5/PC checks wait, without warnings or marking games as tried. The `online` event then syncs, pulls sessions, and looks up games added offline.
+  - Changes made before Firebase is attached wait in `hb-pend`; after that Firestore’s own queue holds them. `cloudReady` checks that Firestore’s on-device copy is complete before attaching: if it’s short, Hitbox stays on the local log until the account answers, so an empty copy never replaces it.
+  - Needs internet: first sign-in, signing out, search, new Discover lists, videos, fresh friends’ news, PS5/PC sessions.
 - **Firebase:** the compat SDKs (app, auth, firestore) loaded from gstatic only after first paint. Google sign-in. Firestore with offline persistence.
 - **Local first:** every list lives in localStorage and renders instantly; Firestore syncs in the background. Write helpers `put`, `putMany`, `delMany` save locally first, then to the cloud.
 - **Cheap sync:** listeners read only the local cache; a delta query `where("syncAt", ">", lastSeen)` fetches changes, every write stamps `syncAt` with server time, and deletions are listed in `users/{uid}/meta/sync.dels` so other devices remove them. A full resync runs at most daily.
@@ -178,6 +182,7 @@ One file, `index.html`: HTML, CSS and plain JavaScript, no framework and no buil
 - **Tests:** in `tests/`, run with `cd tests && npm ci && npm test` (Node 22, Python 3 and Playwright’s Chromium). GitHub Actions (`.github/workflows/tests.yml`) runs them on every push and pull request. On a push to `main` its `publish` job then puts the site live, only if every test passed. Until the Pages source is set to “GitHub Actions” (step 1), that job is skipped and GitHub publishes `main` by itself, tests or not. The app, both workers’ self-update and the PC tracker all read from the live site, so a failed test holds all of them back. Runs on a branch go one at a time, so an older push never publishes over a newer one.
   - **Without a browser** (`static.test.mjs`): `node --check` on every script block in `index.html`, `sw.js` and both workers; each worker’s `WORKER_VERSION` = the app’s `ART_WANT` or `PSN_WANT`; `$TrackerVersion` = `tracker/version.txt`.
   - **In the browser** (`app.spec.mjs`, `helpers.mjs`): served on port 8790 with service workers blocked, a fixed clock, `hb-games` and `hb-sessions` seeded in localStorage, both services mocked and every other outside request refused. Every tab opens with no page errors; time shows as hours and minutes; deleted sessions stay gone; automatic sessions never change a game’s status; dropping sets no date by itself.
+  - **Offline** (`offline.spec.mjs`, service worker on): opens with no network and with one that never answers, posters and fonts included; offline changes stay and go up later; a missing Firebase copy never empties the log.
   - **Known bugs** (`knownBug`) are written down as tests that fail once the bug is fixed, so they get turned into normal checks. Today there are none.
 
 ## Look and feel
