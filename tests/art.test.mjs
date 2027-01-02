@@ -96,6 +96,11 @@ test("/trailers: YouTube titles find their upcoming game", async () => {
   assert.equal(r.results[0].id, 4);
   assert.ok(r.results.every(g => g.videos[0].vid > 1e10 && g.videos[0].near));
 });
+test("/trailers: a shared name goes to the followed game, whatever number IGDB gave it", async () => {
+  const big = G(2, "exodus--5", { cover: 1, hypes: 171, videos: [{ id: 5, video_id: "video_cccc2", name: "T" }] });
+  const r = await trailers({ popular: [big], games: [G(1, "exodus", { cover: 1 }), big], uploads: [[PS, "Exodus - Cinematic Trailer | PS5 Games", "1 day ago", "video_cccc1"]] });
+  assert.deepEqual(r.results.map(g => [g.id, g.videos.length]), [[2, 2]]);
+});
 test("/trailers: games already out, clips and repeats stay away", async () => {
   const r = await trailers({
     games: [G(1, "fortnite", { first_release_date: 1 }), G(2, "fortnite-doomsday-show", { first_release_date: 1 }), G(3, "armatus", { cover: 1, videos: [{ id: 5, video_id: "video_bbbb3", name: "T" }] })],

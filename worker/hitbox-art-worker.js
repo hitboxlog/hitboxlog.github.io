@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2027.1.2.4";
+const WORKER_VERSION = "2027.1.2.5";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -171,14 +171,16 @@ function ytLabel(rest, title) {
 }
 /* a number for a YouTube video, far above IGDB's own video ids, the same one every time */
 const ytVid = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return 1e10 + h; };
-async function ytTrailers(env, now, notes) {
+async function ytTrailers(env, now, notes, known) {
   const lists = await Promise.all(YT_CHANNELS.map(c => ytUploads(c).catch(e => { notes.push(c.name + ": " + e.message); return []; })));
   const vids = lists.flat().filter(v => v.days <= 45 && /trailer|teaser|reveal|official.*gameplay/i.test(v.title) && !/#|\bmovie\b/i.test(v.title)).map(v => ({ ...v, names: ytNames(v.title) })).sort((a, b) => a.days - b.days);
   const want = new Set();
   vids.forEach(v => v.names.forEach(n => { want.add(n.slug); if (n.slug.split("-").length < 3) { want.add(n.slug + "--1"); want.add(n.slug + "--2"); } })); /* short names are often shared: babel, babel--1 */
   const all = [...want].slice(0, 2000), by = {};
+  const add = g => { const k = String(g.slug || "").replace(/--\d+$/, ""), l = by[k] = by[k] || []; if (!l.some(x => x.id === g.id)) l.push(g); };
+  known.forEach(add); /* a followed game can be exodus--5 */
   for (let i = 0; i < all.length; i += 500)
-    (await igdb(env, "games", 'fields slug,first_release_date,hypes,cover; where slug = ("' + all.slice(i, i + 500).join('","') + '"); limit 500;')).forEach(g => { const k = g.slug.replace(/--\d+$/, ""); (by[k] = by[k] || []).push(g); });
+    (await igdb(env, "games", 'fields slug,first_release_date,hypes,cover; where slug = ("' + all.slice(i, i + 500).join('","') + '"); limit 500;')).forEach(add);
   const found = {};
   vids.forEach(v => {
     const n = v.names.find(x => by[x.slug]); if (!n) return;
@@ -201,7 +203,7 @@ async function trailers(env) {
   popular.forEach(add); fresh.forEach(v => add(v.game));
   let yt = {};
   try {
-    yt = await ytTrailers(env, now, notes);
+    yt = await ytTrailers(env, now, notes, Object.values(by));
     const more = Object.keys(yt).filter(id => !by[id]).slice(0, 500);
     if (more.length) (await igdb(env, "games", "fields " + TGAME.join(",") + "; where id = (" + more.join(",") + "); limit 500;")).forEach(add);
   } catch (e) { miss("YouTube")(e); } /* IGDB's own list still shows */

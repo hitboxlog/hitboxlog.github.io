@@ -154,7 +154,7 @@ Names and addresses as they stand today. Secret values are never written here, o
 | App | https://hitboxlog.github.io |
 | Repo | `hitboxlog/hitboxlog.github.io`, branch `main`; `tests.yml` publishes the repo root to Pages after the tests pass (Pages source: GitHub Actions) |
 | Firebase project | `hitbox-f91bd` (Google sign-in, Firestore in production mode) |
-| Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2027.1.2.4 |
+| Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2027.1.2.5 |
 | Poster service secrets | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `SGDB_KEY`, `CF_TOKEN`; text `CF_ACCOUNT` |
 | PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev, version 2026.12.25.5 |
 | PS5 and PC service setup | KV binding `PSN`, cron `* * * * *`, secrets `KEY` and `CF_TOKEN` (an older `NPSSO` secret is only a fallback); text `CF_ACCOUNT` |
