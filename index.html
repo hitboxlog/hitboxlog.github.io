@@ -1538,7 +1538,7 @@ var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; }
 /* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
 var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
 /* the poster service version this app needs; if the service is older and can update itself, Hitbox asks it to (bump with WORKER_VERSION) */
-var ART_WANT = "2027.1.2.2", artVer = { v: "", self: false, upd: "" };
+var ART_WANT = "2027.1.2.3", artVer = { v: "", self: false, upd: "" };
 function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function artCheck() {
   if (!artUrl || offline()) return;
@@ -5072,7 +5072,7 @@ document.addEventListener("click", function (e) {
     renderNews(); return; }
   var f = e.target.closest && e.target.closest("[data-ngame]"); if (f) { dgOpen(f.dataset.ngame); return; }
 });
-/* Trailers: unreleased games, the most followed ones plus the newest videos, newest first. Refreshed every 3 hours; a video is "New" for a week after it first shows up, until you play it */
+/* Trailers: unreleased games, from the big YouTube channels and the games database (IGDB), newest first. Refreshed every 3 hours; a video is "New" for a week after it first shows up, until you play it */
 var trlData = null, trlBusy = false, trlChip = "all", trlShow = 12, trlNext = null, trlErr = false, TRL_EVERY = 3 * 36e5, trlSort = "new"; try { trlSort = localStorage.getItem("hb-trlsort") || "new"; } catch (e) {}
 function trlSeen() { try { return JSON.parse(localStorage.getItem("hb-trlseen") || "null"); } catch (e) { return null; } }
 function trlMark(list) {
@@ -5082,7 +5082,9 @@ function trlMark(list) {
   return seen;
 }
 /* an old video added late to the database isn't new. Without a date: only trusted from a poster service that doesn't send dates */
-function trlRecent(v, d) { var x = vDates[v.id]; return typeof x === "string" ? Date.now() - parseYmd(x) < 15 * 864e5 : !(d && d.dated); }
+/* the exact day once known, else the rough one YouTube's lists give ("2 weeks ago") */
+function trlDayOf(v) { var x = vDates[v.id]; return typeof x === "string" ? x : v.near || ""; }
+function trlRecent(v, d) { var x = trlDayOf(v); return x ? Date.now() - parseYmd(x) < 15 * 864e5 : !(d && d.dated); }
 function trlIsNew(seen, v) { var t = seen.at[v.vid]; return !!t && trlRecent(v, trlData) && Date.now() - t < 7 * 864e5 && seen.played.indexOf(v.vid) < 0; }
 function trlPlayed(vid) { var seen = trlSeen(); if (!seen) return; vid = Number(vid); if (seen.played.indexOf(vid) < 0) { seen.played.push(vid); seen.played = seen.played.slice(-400); try { localStorage.setItem("hb-trlseen", JSON.stringify(seen)); } catch (e) {} } }
 function trlMine(g) { return games.find(function (x) { return x.igdbId && String(x.igdbId) === String(g.id); }); }
@@ -5127,7 +5129,7 @@ function trlList(d) {
   d.results.forEach(function (g) { (g.videos || []).forEach(function (v) { if (/^\d{4}-\d\d-\d\d$/.test(v.date || "") && vDates[v.id] !== v.date) { vDates[v.id] = v.date; got = true; } }); });
   if (got) lsSet("hb-vdate", vDates);
   var list = trlAll(d);
-  list.forEach(function (g) { var x = vDates[g.videos[0].id]; if (typeof x !== "string") { key[g.id] = cur; return; } key[g.id] = x; if (x < cur && parseYmd(cur) - parseYmd(x) < 60 * 864e5) cur = x; /* a bigger jump back is an old video added late */ });
+  list.forEach(function (g) { var x = trlDayOf(g.videos[0]); if (!x) { key[g.id] = cur; return; } key[g.id] = x; if (!g.videos[0].near && x < cur && parseYmd(cur) - parseYmd(x) < 60 * 864e5) cur = x; /* a bigger jump back is an old video added late */ });
   return list.sort(function (a, b) { var x = key[a.id], y = key[b.id]; return x < y ? 1 : x > y ? -1 : b.videos[0].vid - a.videos[0].vid; });
 }
 function trlAll(d) { return d.results.filter(function (g) { return g.videos && g.videos.length && (!g.released || g.released > todayKey()); }).sort(function (a, b) { return b.videos[0].vid - a.videos[0].vid; }); }

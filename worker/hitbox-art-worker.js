@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2027.1.2.2";
+const WORKER_VERSION = "2027.1.2.3";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -21,7 +21,7 @@ const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //   /game?id=113112             everything for one game's page: art, screenshots, trailers, similar games, release dates, links
 //   /news?steam=1145360,292030  gaming headlines (IGN, GameSpot, PC Gamer, Eurogamer) plus official Steam news for your games
 //   /ttb?ids=113112,228525     time to beat (hours: rushed, normal, everything) for up to 500 games
-//   /trailers                  trailers of games that aren't out yet: the most followed ones plus the newest videos, newest first
+//   /trailers                  trailers of games that aren't out yet: the big YouTube channels, then IGDB's videos, newest first
 //   /vdates?ids=KdKa-Pw_rzM,U38-9iHDxKo   the day each YouTube video came out, up to 20 (IGDB doesn't know)
 //   /img?u=<poster url>         a poster passed through with CORS (share picture, smooth posters)
 
@@ -109,41 +109,129 @@ async function discover(url, env) {
   const rows = await igdb(env, "games", DFIELDS + " where " + w.join(" & ") + "; " + order + " limit 30; offset " + off + ";");
   return { results: rows.map(dshape), more: rows.length === 30 };
 }
-/* Trailers tab: upcoming games that have videos, from two lists: the 100 most followed games, and the games behind the newest videos IGDB got
-   (so a less followed game with a fresh trailer isn't missed). IGDB video ids grow over time, so a higher id = added later.
-   The newest 18 come with their YouTube day, so old videos added late don't pass for new ones. */
-const TGAME = ["name", "first_release_date", "cover.image_id", "hypes", "platforms.abbreviation", "videos.id", "videos.video_id", "videos.name"];
+/* Trailers tab: upcoming games that have videos. The big YouTube trailer channels come first (a trailer is there the day it's out), matched to
+   IGDB games by name; then the 100 most followed games and the newest videos in IGDB, which people add by hand, so often late. */
+const TGAME = ["name", "slug", "first_release_date", "cover.image_id", "hypes", "platforms.abbreviation", "videos.id", "videos.video_id", "videos.name"];
+/* uploads playlists: "VLUU" + the channel id without its "UC". pages: 100 videos each (GameTrailers posts about 10 a day, so two) */
+const YT_CHANNELS = [
+  { name: "GameTrailers", list: "VLUUJx5KP-pCUmL9eZUv-mIcNw", pages: 2 },
+  { name: "PlayStation", list: "VLUU-2Y8dQb0S6DtpxNgAKoJKA", pages: 1 },
+  { name: "Xbox", list: "VLUUjBp_7RuDBUYbd1LegWEJ8g", pages: 1 },
+  { name: "Nintendo", list: "VLUUGIY_O-8vW4rfX98KlMkvRg", pages: 1 }
+];
+const YT_ITEM = "lockupViewModel(contentId,metadata.lockupMetadataViewModel(title.content,metadata.contentMetadataViewModel.metadataRows.metadataParts.text.content))";
+/* "3 days ago" -> days. Weeks and months are only roughly known: take the middle */
+function agoDays(s) {
+  const m = String(s).match(/(\d+) (second|minute|hour|day|week|month|year)s? ago/);
+  return m ? Math.round({ second: 0, minute: 0, hour: m[1] / 24, day: +m[1], week: m[1] * 7 + 3, month: m[1] * 30 + 15, year: m[1] * 365 }[m[2]]) : null;
+}
+async function ytUploads(ch) {
+  const out = []; let next = null;
+  for (let n = 0; n < ch.pages; n++) {
+    const d = JSON.parse(await ytAsk("browse", next ? { continuation: next } : { browseId: ch.list }, next ? "onResponseReceivedActions.appendContinuationItemsAction.continuationItems." + YT_ITEM :
+      "contents.twoColumnBrowseResultsRenderer.tabs.tabRenderer.content.sectionListRenderer.contents.itemSectionRenderer.contents(" + YT_ITEM + ",continuationItemViewModel.continuationCommand.innertubeCommand.continuationCommand.token)"));
+    next = null;
+    (function walk(o) { /* wherever YouTube puts them */
+      if (!o || typeof o !== "object") return;
+      if (o.lockupViewModel) {
+        const l = o.lockupViewModel, m = (l.metadata || {}).lockupMetadataViewModel || {}, texts = [];
+        JSON.stringify(m.metadata || {}, (k, v) => { if (k === "content") texts.push(v); return v; });
+        const days = texts.map(agoDays).find(x => x != null);
+        if (l.contentId && m.title && days != null) out.push({ id: l.contentId, title: String(m.title.content || ""), days });
+        return;
+      }
+      if (typeof o.token === "string") { next = o.token; return; }
+      Object.values(o).forEach(walk);
+    })(d);
+    if (!next) break;
+  }
+  return out;
+}
+/* a name the way IGDB writes its slugs: "Gungrave G.O.R.E" -> gungrave-gore */
+const slugOf = s => s.replace(/[™®©]/g, "").normalize("NFKD").replace(/[\u0300-\u036f'’‘ʻ`.,]/g, "").toLowerCase().replace(/&/g, " and ").replace(/\//g, " slash ").replace(/\+/g, " plus ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const YT_CUT = /\s+[-–—]+\s*|:\s+|\s+(?=(?:official|release|launch|reveal|announce\w*|gameplay|story|teaser|trailer|demo|pre-?order|wishlist|xbox|nintendo|early access|version)\b)/gi;
+/* the game names a video title can hold, longest first: "Ace Combat 8: Wing of Theve - Demo Trailer | PS5 Games" */
+function ytNames(title) {
+  const out = [];
+  title.split(/\s*\|\s*/).slice(0, 2).forEach(seg => {
+    if (/^(ps\s?(\d|vr)|playstation|xbox|nintendo|the game awards|trailer$)/i.test(seg)) return; /* not a game */
+    const cuts = [...seg.matchAll(YT_CUT)].map(m => m.index).slice(0, 6).concat(seg.length).sort((a, b) => b - a);
+    cuts.forEach(c => {
+      const s = slugOf(seg.slice(0, c)); if (s.length < 3) return;
+      const own = [s]; if (/&/.test(seg.slice(0, c))) own.push(slugOf(seg.slice(0, c).replace(/&/g, " ")));
+      own.forEach(x => { if (!out.some(o => o.slug === x)) out.push({ slug: x, rest: seg.slice(c) + " | " + title.split(/\s*\|\s*/).filter(y => y !== seg).join(" | ") }); });
+    });
+  });
+  return out;
+}
+/* what's left of the title: "Demo Trailer" */
+function ytLabel(rest, title) {
+  const p = rest.split(/\s*\|\s*|\s+[-–—]+\s+|^\s*[-–—:]+\s*/).map(x => x.trim()).find(x => /trailer|teaser|reveal|gameplay/i.test(x)) || "";
+  return p.replace(/^official\s+/i, "").slice(0, 60) || (/teaser/i.test(title) ? "Teaser" : "Trailer");
+}
+/* a number for a YouTube video, far above IGDB's own video ids, the same one every time */
+const ytVid = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return 1e10 + h; };
+async function ytTrailers(env, now, notes) {
+  const lists = await Promise.all(YT_CHANNELS.map(c => ytUploads(c).catch(e => { notes.push(c.name + ": " + e.message); return []; })));
+  const vids = lists.flat().filter(v => v.days <= 45 && /trailer|teaser|reveal|official.*gameplay/i.test(v.title) && !/#|\bmovie\b/i.test(v.title)).map(v => ({ ...v, names: ytNames(v.title) })).sort((a, b) => a.days - b.days);
+  const want = new Set();
+  vids.forEach(v => v.names.forEach(n => { want.add(n.slug); if (n.slug.split("-").length < 3) { want.add(n.slug + "--1"); want.add(n.slug + "--2"); } })); /* short names are often shared: babel, babel--1 */
+  const all = [...want].slice(0, 2000), by = {};
+  for (let i = 0; i < all.length; i += 500)
+    (await igdb(env, "games", 'fields slug,first_release_date; where slug = ("' + all.slice(i, i + 500).join('","') + '"); limit 500;')).forEach(g => { const k = g.slug.replace(/--\d+$/, ""); (by[k] = by[k] || []).push(g); });
+  const found = {};
+  vids.forEach(v => {
+    const n = v.names.find(x => by[x.slug]); if (!n) return;
+    /* the longest name that is a game decides: a trailer for something already out is left out, not given to a shorter name */
+    const g = by[n.slug].filter(x => !x.first_release_date || x.first_release_date > now).sort((a, b) => !!b.first_release_date - !!a.first_release_date || b.id - a.id)[0];
+    if (!g) return;
+    const list = found[g.id] = found[g.id] || [], name = ytLabel(n.rest, v.title), key = slugOf(name);
+    if (list.some(x => x.id === v.id || (slugOf(x.name) === key && Math.abs(x.days - v.days) < 6))) return; /* the same trailer on another channel */
+    list.push({ vid: ytVid(v.id), id: v.id, name, days: v.days, near: new Date(Date.now() - v.days * 864e5).toISOString().slice(0, 10) });
+  });
+  notes.push("YouTube: " + vids.length + " trailers, " + Object.keys(found).length + " upcoming games");
+  return found;
+}
 async function trailers(env) {
-  const now = Math.floor(Date.now() / 1000), soon = p => "(" + p + "first_release_date > " + now + " | " + p + "first_release_date = null)";
-  let note = "";
+  const now = Math.floor(Date.now() / 1000), soon = p => "(" + p + "first_release_date > " + now + " | " + p + "first_release_date = null)", notes = [];
+  const miss = what => e => { notes.push(what + ": " + e.message); return []; };
   const popular = await igdb(env, "games", "fields " + TGAME.join(",") + "; where version_parent = null & videos != null & hypes >= 3 & " + soon("") + "; sort hypes desc; limit 100;");
-  const fresh = await igdb(env, "game_videos", "fields " + TGAME.map(f => "game." + f).join(",") + "; where game.version_parent = null & game.hypes >= 3 & " + soon("game.") + "; sort id desc; limit 200;").catch(e => { note = e.message; return []; });
-  const by = {};
-  popular.concat(fresh.map(v => v.game)).forEach(g => { if (g && g.id) by[g.id] = g; });
+  const fresh = await igdb(env, "game_videos", "fields " + TGAME.map(f => "game." + f).join(",") + "; where game.version_parent = null & game.hypes >= 3 & " + soon("game.") + "; sort id desc; limit 200;").catch(miss("IGDB videos"));
+  const by = {}, add = g => { if (g && g.id) by[g.id] = g; };
+  popular.forEach(add); fresh.forEach(v => add(v.game));
+  let yt = {};
+  try {
+    yt = await ytTrailers(env, now, notes);
+    const more = Object.keys(yt).filter(id => !by[id]).slice(0, 500);
+    if (more.length) (await igdb(env, "games", "fields " + TGAME.join(",") + "; where id = (" + more.join(",") + "); limit 500;")).forEach(add);
+  } catch (e) { miss("YouTube")(e); } /* IGDB's own list still shows */
   const out = Object.values(by).map(g => {
-    const v = (g.videos || []).filter(x => /^[\w-]{6,}$/.test(x.video_id || "")).sort((a, b) => b.id - a.id).slice(0, 6).map(x => ({ vid: x.id, id: x.video_id, name: x.name || "Trailer" }));
-    return { id: g.id, name: g.name, released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : "", cover: img(g.cover && g.cover.image_id, "cover_big"), hype: g.hypes || 0, platforms: (g.platforms || []).map(p => p.abbreviation).filter(Boolean).slice(0, 5).join(", "), videos: v };
-  }).filter(g => g.videos.length).sort((a, b) => b.videos[0].vid - a.videos[0].vid);
-  await Promise.all(out.slice(0, 18).map(async g => { try { g.videos[0].date = await videoDate(g.videos[0].id); } catch (e) {} }));
-  return { results: out, dated: true, fresh: fresh.length, note };
+    const y = (yt[g.id] || []).sort((a, b) => a.days - b.days).map(({ days, ...v }) => v);
+    const v = (g.videos || []).filter(x => /^[\w-]{6,}$/.test(x.video_id || "") && !y.some(z => z.id === x.video_id)).sort((a, b) => b.id - a.id).map(x => ({ vid: x.id, id: x.video_id, name: x.name || "Trailer" }));
+    return { id: g.id, name: g.name, released: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : "", cover: img(g.cover && g.cover.image_id, "cover_big"), hype: g.hypes || 0, platforms: (g.platforms || []).map(p => p.abbreviation).filter(Boolean).slice(0, 5).join(", "), videos: y.concat(v).slice(0, 6) };
+  }).filter(g => g.videos.length).sort((a, b) => (b.videos[0].near || "").localeCompare(a.videos[0].near || "") || b.videos[0].vid - a.videos[0].vid);
+  /* exact days: the newest from YouTube, and the newest only IGDB has (an old video added late mustn't pass for new). Kept to 16: Cloudflare allows 50 calls a request */
+  const near = out.filter(g => g.videos[0].near).slice(0, 6), late = out.filter(g => !g.videos[0].near).slice(0, 10);
+  await Promise.all(near.concat(late).map(async g => { try { g.videos[0].date = await videoDate(g.videos[0].id); } catch (e) {} }));
+  return { results: out, dated: true, notes };
 }
 /* The day a video came out, straight from YouTube (IGDB has no dates for videos). No key needed: these are the calls YouTube's own site makes,
    and the field mask keeps each answer under 200 bytes. "player" leaves some videos out, "next" (the text under the video) has those.
    Two calls a video at most, so 20 videos stay under Cloudflare's 50 calls a request. */
-async function ytAsk(what, id, mask) {
+async function ytAsk(what, ask, mask) {
   const r = await fetch("https://www.youtube.com/youtubei/v1/" + what + "?prettyPrint=false", {
     method: "POST", headers: { "Content-Type": "application/json", "X-Goog-FieldMask": mask },
-    body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion: "2.20250101.00.00", hl: "en", gl: "US" } }, videoId: id })
+    body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion: "2.20250101.00.00", hl: "en", gl: "US" } }, ...ask })
   });
   const t = await r.text();
   if (!r.ok) throw new Error("YouTube error " + r.status);
   return t;
 }
 async function videoDate(id) {
-  const a = await ytAsk("player", id, "microformat.playerMicroformatRenderer(publishDate,uploadDate)").catch(() => "");
+  const a = await ytAsk("player", { videoId: id }, "microformat.playerMicroformatRenderer(publishDate,uploadDate)").catch(() => "");
   const m = a.match(/"publishDate":"(\d{4}-\d{2}-\d{2})/) || a.match(/"uploadDate":"(\d{4}-\d{2}-\d{2})/);
   if (m) return m[1];
-  const b = await ytAsk("next", id, "contents.twoColumnWatchNextResults.results.results.contents.videoPrimaryInfoRenderer.dateText");
+  const b = await ytAsk("next", { videoId: id }, "contents.twoColumnWatchNextResults.results.results.contents.videoPrimaryInfoRenderer.dateText");
   const d = b.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}), (\d{4})/); /* "Premiered Dec 16, 2026" */
   return d ? d[3] + "-" + String("JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(d[1]) / 3 + 1).padStart(2, "0") + "-" + d[2].padStart(2, "0") : "";
 }

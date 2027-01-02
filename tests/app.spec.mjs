@@ -580,6 +580,15 @@ test.describe("Trailers and games show their release dates", () => {
     await expect(page.locator("#tUpd")).toContainText("2 new trailers");
   });
 
+  test("YouTube's rough day sorts a trailer until the exact one is known", async ({ hb, page }) => {
+    const g = (id, v) => game({ id, name: "Game " + id, videos: [{ name: "Trailer", ...v }] });
+    await hb.open({ storage: { "hb-trlseen": { at: { 1: 0 }, played: [] } }, art: { "/trailers": { dated: true, results: [g(1, { vid: 1e10 + 5, id: "yt_video_01", near: "2026-12-14" }), g(2, { vid: 1e10 + 9, id: "yt_video_02", near: "2026-11-21" }), g(3, { vid: 90, id: "igdb_video1", date: "2026-12-10" }), g(4, { vid: 80, id: "igdb_video2" })] }, "/vdates": { dates: { yt_video_01: "2026-12-13" } } } });
+    await go(hb);
+    await expect(page.locator(".tname")).toHaveText(["Game 1", "Game 3", "Game 4", "Game 2"]);
+    await expect(page.locator(".tnew")).toHaveCount(2);
+    await expect(page.locator(".tvd").first()).toHaveText("Trailer released 13 Dec 2026 · 2 days ago");
+  });
+
   test("Picking another video shows that one's date", async ({ hb, page }) => {
     await page.route("https://www.youtube-nocookie.com/**", r => r.fulfill({ contentType: "text/html", body: "video" }));
     await hb.open({ art: art([game()], { abcdefghijk: "2026-12-12", older_video: "2025-06-01" }) });
