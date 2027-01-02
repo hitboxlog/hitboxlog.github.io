@@ -154,7 +154,7 @@ Names and addresses as they stand today. Secret values are never written here, o
 | App | https://hitboxlog.github.io |
 | Repo | `hitboxlog/hitboxlog.github.io`, branch `main`; `tests.yml` publishes the repo root to Pages after the tests pass (Pages source: GitHub Actions) |
 | Firebase project | `hitbox-f91bd` (Google sign-in, Firestore in production mode) |
-| Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2027.1.2.3 |
+| Poster service | `hitbox-art` at https://hitbox-art.maximn93.workers.dev, version 2027.1.2.4 |
 | Poster service secrets | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `SGDB_KEY`, `CF_TOKEN`; text `CF_ACCOUNT` |
 | PS5 and PC service | `hitbox-psn` at https://hitbox-psn.maximn93.workers.dev, version 2026.12.25.5 |
 | PS5 and PC service setup | KV binding `PSN`, cron `* * * * *`, secrets `KEY` and `CF_TOKEN` (an older `NPSSO` secret is only a fallback); text `CF_ACCOUNT` |
@@ -304,7 +304,7 @@ Answers only hitboxlog.github.io (and localhost for tests). IGDB is reached with
 | `/games?ids=` | the same for up to 500 IGDB ids |
 | `/discover?from&to&plat&genre&theme&min&sort&offset` | 30 results + `more` |
 | `/game?id=` | full page: banner, screenshots, videos, similar, releases, companies, links, rating, hype |
-| `/trailers` | unreleased games with videos. YouTube first: the last 100 uploads of each channel (200 for GameTrailers) through `youtubei/v1/browse` on the uploads playlist, titles with trailer / teaser / reveal, the game name cut out of the title, turned into an IGDB slug and looked up (longest name that is a game wins; games already out are dropped; the same trailer on two channels counts once; those videos get a made-up `vid` above 1e10 and a rough day `near`). Then IGDB with hypes ≥ 3: the 100 with most hypes, plus the games behind the 200 newest `game_videos`. The newest 16 get their exact `date`; `notes` says what each source gave; at most 50 outside calls; 3h cache |
+| `/trailers` | unreleased games with videos. YouTube first: the last 100 uploads of each channel (200 for GameTrailers) through `youtubei/v1/browse` on the uploads playlist, titles with trailer / teaser / reveal, the game name cut out of the title, turned into an IGDB slug and looked up (longest name that is a game wins; of games sharing a name the most followed wins; games already out, and one-word names without a cover, are dropped; the same trailer on two channels counts once; those videos get a made-up `vid` above 1e10 and a rough day `near`). Then IGDB with hypes ≥ 3: the 100 with most hypes, plus the games behind the 200 newest `game_videos`. The newest 16 get their exact `date`; `notes` says what each source gave; at most 50 outside calls; 3h cache |
 | `/vdates?ids=` | `{dates: {videoId: "YYYY-MM-DD"}}` for up to 20 YouTube ids. IGDB has no video dates, so it asks YouTube’s own site calls without a key: `youtubei/v1/player` (publishDate), then `next` (dateText) for videos the first leaves out, each with an `X-Goog-FieldMask` so answers stay tiny. `""` = no date, left out = no answer, ask later |
 | `/ttb?ids=` | time to beat {h story, n usual, c 100%, count, src} from HowLongToBeat, IGDB as fallback; `more`/`wait` when rate-limited |
 | `/news?steam=` | RSS headlines plus Steam news for given app ids |

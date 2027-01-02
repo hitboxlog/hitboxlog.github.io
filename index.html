@@ -1538,7 +1538,7 @@ var rawgKeyVal = ""; try { rawgKeyVal = localStorage.getItem("hb-rawg") || ""; }
 /* game search and posters work for everyone out of the box through the built-in service; a custom address in Settings overrides it */
 var ART_DEFAULT = "https://hitbox-art.maximn93.workers.dev";
 /* the poster service version this app needs; if the service is older and can update itself, Hitbox asks it to (bump with WORKER_VERSION) */
-var ART_WANT = "2027.1.2.3", artVer = { v: "", self: false, upd: "" };
+var ART_WANT = "2027.1.2.4", artVer = { v: "", self: false, upd: "" };
 function verLess(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; }
 function artCheck() {
   if (!artUrl || offline()) return;

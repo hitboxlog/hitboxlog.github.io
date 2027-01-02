@@ -80,12 +80,13 @@ test("/trailers: a less followed game with a fresh IGDB video joins the popular 
 });
 test("/trailers: YouTube titles find their upcoming game", async () => {
   const r = await trailers({
-    games: [G(1, "ace-combat-8-wing-of-theve"), G(2, "star-wars-knights-of-the-old-republic-remake"), G(3, "gungrave-gore"), G(4, "ratchet-clank-two"), G(5, "babel", { first_release_date: 1 }), G(6, "babel--1"), G(7, "tainted-grail-a-king-foretold"), G(8, "midgardr")],
+    games: [G(1, "ace-combat-8-wing-of-theve"), G(2, "star-wars-knights-of-the-old-republic-remake"), G(3, "gungrave-gore"), G(4, "ratchet-clank-two"), G(5, "babel", { first_release_date: 1 }), G(6, "babel--1", { cover: 1, hypes: 2 }), G(9, "babel--2", { cover: 1 }), G(10, "jumanji"), G(7, "tainted-grail-a-king-foretold"), G(8, "midgardr", { cover: 1 })],
     uploads: [
       [PS, "Ace Combat 8: Wing of Theve - Demo Trailer | PS5 Games", "2 weeks ago", "video_aaaa1"],
       [PS, "STAR WARS: Knights of the Old Republic Remake™ – Announcement Trailer – Nintendo Switch 2", "10 days ago", "video_aaaa2"],
       [PS, "Gungrave G.O.R.E - Release Date Trailer | PS5 Games", "1 day ago", "video_aaaa3"],
       [PS, "Official Story Trailer | Ratchet & Clank Two", "5 hours ago", "video_aaaa4"],
+      [PS, "Jumanji: Open World - Final Trailer | PlayStation", "2 weeks ago", "video_aaaa6"],
       [GT, "Babel - Official Gameplay Teaser Trailer", "2 days ago", "video_aaaa5"],
       [GT, "Tainted Grail A King Foretold Announcement Trailer", "3 days ago", "video_aaaa7"],
       ["page2", "Midgardr - Official Release Date Trailer", "9 days ago", "video_aaaa8"]
@@ -97,7 +98,7 @@ test("/trailers: YouTube titles find their upcoming game", async () => {
 });
 test("/trailers: games already out, clips and repeats stay away", async () => {
   const r = await trailers({
-    games: [G(1, "fortnite", { first_release_date: 1 }), G(2, "fortnite-doomsday-show", { first_release_date: 1 }), G(3, "armatus", { videos: [{ id: 5, video_id: "video_bbbb3", name: "T" }] })],
+    games: [G(1, "fortnite", { first_release_date: 1 }), G(2, "fortnite-doomsday-show", { first_release_date: 1 }), G(3, "armatus", { cover: 1, videos: [{ id: 5, video_id: "video_bbbb3", name: "T" }] })],
     uploads: [[PS, "Fortnite - Winterfest Trailer | PS5 Games", "1 day ago", "video_bbbb1"], [PS, "Armatus gameplay clip #PS5 trailer", "1 day ago", "video_bbbb2"],
       [PS, "Armatus - Launch Trailer | PS5 Games", "3 days ago", "video_bbbb3"], [GT, "Armatus - Official Launch Trailer", "2 days ago", "video_bbbb4"]]
   });

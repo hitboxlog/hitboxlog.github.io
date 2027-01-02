@@ -9,7 +9,7 @@
 //   CF_TOKEN    Secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template
 //   CF_ACCOUNT  Text: your Cloudflare account ID
 // Every change to this file must bump WORKER_VERSION (and ART_WANT in index.html).
-const WORKER_VERSION = "2027.1.2.3";
+const WORKER_VERSION = "2027.1.2.4";
 const CODE_URL = "https://hitboxlog.github.io/worker/hitbox-art-worker.js";
 //
 // Routes (all GET):
@@ -178,13 +178,13 @@ async function ytTrailers(env, now, notes) {
   vids.forEach(v => v.names.forEach(n => { want.add(n.slug); if (n.slug.split("-").length < 3) { want.add(n.slug + "--1"); want.add(n.slug + "--2"); } })); /* short names are often shared: babel, babel--1 */
   const all = [...want].slice(0, 2000), by = {};
   for (let i = 0; i < all.length; i += 500)
-    (await igdb(env, "games", 'fields slug,first_release_date; where slug = ("' + all.slice(i, i + 500).join('","') + '"); limit 500;')).forEach(g => { const k = g.slug.replace(/--\d+$/, ""); (by[k] = by[k] || []).push(g); });
+    (await igdb(env, "games", 'fields slug,first_release_date,hypes,cover; where slug = ("' + all.slice(i, i + 500).join('","') + '"); limit 500;')).forEach(g => { const k = g.slug.replace(/--\d+$/, ""); (by[k] = by[k] || []).push(g); });
   const found = {};
   vids.forEach(v => {
     const n = v.names.find(x => by[x.slug]); if (!n) return;
     /* the longest name that is a game decides: a trailer for something already out is left out, not given to a shorter name */
-    const g = by[n.slug].filter(x => !x.first_release_date || x.first_release_date > now).sort((a, b) => !!b.first_release_date - !!a.first_release_date || b.id - a.id)[0];
-    if (!g) return;
+    const g = by[n.slug].filter(x => !x.first_release_date || x.first_release_date > now).sort((a, b) => (b.hypes || 0) - (a.hypes || 0) || !!b.first_release_date - !!a.first_release_date || b.id - a.id)[0];
+    if (!g || (!g.cover && !n.slug.includes("-"))) return; /* a one-word name without even a cover is usually something else: Jumanji, the film */
     const list = found[g.id] = found[g.id] || [], name = ytLabel(n.rest, v.title), key = slugOf(name);
     if (list.some(x => x.id === v.id || (slugOf(x.name) === key && Math.abs(x.days - v.days) < 6))) return; /* the same trailer on another channel */
     list.push({ vid: ytVid(v.id), id: v.id, name, days: v.days, near: new Date(Date.now() - v.days * 864e5).toISOString().slice(0, 10) });
